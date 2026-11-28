@@ -56,14 +56,11 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
 
   // KZ-UTT: mod ujian tidak memulangkan bilangan betul atau salah.
   if (selesai.test_mode === true) {
-    return NextResponse.json({
-      score: selesai.score,
-      elapsedMs: selesai.elapsed_ms,
-      rank,
-      best,
-      testMode: true,
-    });
+    // KZ-UTT: mod ujian tidak mendedahkan mata, kedudukan atau rekod terbaik,
+    // kerana itu memberi petunjuk tentang jawapan betul sebelum T2 dan T3.
+    return NextResponse.json({ finished: true, testMode: true, elapsedMs: selesai.elapsed_ms });
   }
+
 
   return NextResponse.json({
     score: selesai.score,

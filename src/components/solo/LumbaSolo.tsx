@@ -1019,7 +1019,7 @@ export default function LumbaSolo({ kod }: { kod: string }) {
               </div>
             )}
           </div>
-          {info && paparPapan(info.leaderboard)}
+          {info && !info.testMode && paparPapan(info.leaderboard)}
         </div>
       </div>
     );
@@ -1104,14 +1104,18 @@ export default function LumbaSolo({ kod }: { kod: string }) {
             <p className="text-[11px] font-bold uppercase tracking-wider text-violet-600">
               {t("solo.finishTitle")}
             </p>
-            <p className="text-[40px] leading-none font-bold text-ink mt-2">
-              {k ? k.score : 0}
-            </p>
-            <p className="text-[12px] text-ink-faint mt-1">{t("solo.points")}</p>
-            {k?.testMode && (
-              <p className="mt-3 text-[13px] text-ink">{t("solo.testThanks")}</p>
+            {k?.testMode ? (
+              <p className="mt-3 text-[15px] font-semibold text-ink">{t("solo.testThanks")}</p>
+            ) : (
+              <>
+                <p className="text-[40px] leading-none font-bold text-ink mt-2">
+                  {k ? k.score : 0}
+                </p>
+                <p className="text-[12px] text-ink-faint mt-1">{t("solo.points")}</p>
+              </>
             )}
 
+            {!k?.testMode && (
             <div className="grid grid-cols-2 gap-3 mt-4 text-center">
               {!k?.testMode && (
               <>
@@ -1138,8 +1142,9 @@ export default function LumbaSolo({ kod }: { kod: string }) {
                 <p className="text-[11px] text-violet-700/80">{t("solo.yourRank")}</p>
               </div>
             </div>
+            )}
 
-            {k && k.best != null && (
+            {!k?.testMode && k && k.best != null && (
               <p className="text-[12px] text-ink-faint mt-3">
                 {t("solo.best", { n: k.best })}
               </p>
@@ -1155,7 +1160,7 @@ export default function LumbaSolo({ kod }: { kod: string }) {
             </button>
             )}
           </div>
-          {paparPapan(papanSegar, k?.rank ?? null)}
+          {!k?.testMode && paparPapan(papanSegar, k?.rank ?? null)}
         </div>
       </div>
     );

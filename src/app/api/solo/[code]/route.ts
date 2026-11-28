@@ -69,7 +69,8 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
     title: kuiz.title,
     totalQuestions: ids.length,
     needLogin,
-    leaderboard: papan,
+    // KZ-UTT: tiada papan pendahulu dalam mod ujian (mata mendedahkan prestasi).
+    leaderboard: kuiz.test_mode ? [] : papan,
     testMode: kuiz.test_mode,
     measurePoint: titik,
     testOpen: !kuiz.test_mode || titik !== null,
