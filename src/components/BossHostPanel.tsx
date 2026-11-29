@@ -450,8 +450,8 @@ export default function BossHostPanel({
           className={`absolute left-1/2 -translate-x-1/2 bottom-4 w-36 h-36 sm:w-44 sm:h-44 ${goncang ? "motion-safe:animate-[kz013-goyang_0.5s_ease-in-out]" : ""}`}
         >
           {/* Tanduk */}
-          <div className="absolute top-0 left-8 w-6 h-6 rotate-45 rounded-[4px]" style={{ background: warna }} />
-          <div className="absolute top-0 right-8 w-6 h-6 -rotate-45 rounded-[4px]" style={{ background: warna }} />
+          <div className="absolute top-0 left-8 w-6 h-6 rotate-45 rounded-[14px]" style={{ background: warna }} />
+          <div className="absolute top-0 right-8 w-6 h-6 -rotate-45 rounded-[14px]" style={{ background: warna }} />
           {/* Badan bulat */}
           <div
             className="absolute inset-x-3 top-5 bottom-2 rounded-[46%] motion-safe:transition-colors motion-safe:duration-500"

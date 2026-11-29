@@ -29,7 +29,7 @@ export default function UserCard({
 }) {
   return (
     <div
-      className={`bg-white rounded-[4px] shadow-card p-6 flex flex-col items-center text-center ${className}`.trim()}
+      className={`bg-white rounded-[14px] border border-kz-line shadow-card p-[20px] flex flex-col items-center text-center ${className}`.trim()}
     >
       <Avatar name={name} size="lg" index={index} />
       <h3 className="text-[16.8px] font-bold text-ink mt-3">{name}</h3>

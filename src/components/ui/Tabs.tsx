@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 /**
- * Tab kit UI (KZ-021, gaya nav-tabs): 14px 700, teks #526484,
- * aktif #854fff dengan garis bawah 3px, jarak antara tab 32px,
+ * Tab kit UI (KZ-V4-1, gaya nav-tabs v4): 15px 700, teks #526484,
+ * aktif #5a2bd6 dengan garis bawah 3px #854fff, jarak antara tab 28px,
  * padding 16px 0, garis dasar #dbdfea.
  */
 
@@ -42,7 +42,7 @@ export default function Tabs({ items, className = "" }: { items: TabItem[]; clas
     <div
       role="tablist"
       aria-label="Tabs"
-      className={`flex items-center gap-8 border-b border-hairline overflow-x-auto ${className}`.trim()}
+      className={`flex items-center gap-7 border-b border-hairline overflow-x-auto ${className}`.trim()}
     >
       {items.map((t) => {
         const on = aktif(t);
@@ -57,8 +57,8 @@ export default function Tabs({ items, className = "" }: { items: TabItem[]; clas
             )}
           </>
         );
-        const kelas = `relative shrink-0 py-4 text-[14px] font-bold transition ${
-          on ? "text-brand-purple" : "text-ink-muted hover:text-ink"
+        const kelas = `relative shrink-0 py-4 text-[15px] font-bold transition ${
+          on ? "text-kz-menu-active-text" : "text-ink-muted hover:text-ink"
         }`;
         if (t.onSelect != null) {
           return (

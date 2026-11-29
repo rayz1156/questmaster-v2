@@ -26,7 +26,7 @@ export function InitialTile({
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] text-[13px] font-medium ${className}`.trim()}
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-[13px] font-medium ${className}`.trim()}
       style={{ backgroundColor: w.latar, color: w.teks }}
     >
       {inisial(name)}

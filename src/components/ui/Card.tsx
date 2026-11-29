@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 /**
- * Kad kit UI (KZ-021, nilai KZ-DS-v3 bahagian 2).
+ * Kad kit UI (KZ-V4-1, nilai v4).
  *
- * Card: putih, sudut 4px, tiada sempadan, bayang kad, padding dalaman 24px.
- * CardHead: tajuk 16.8px 700 ls -0.17px #364a63, subtajuk 13px #8094ae,
+ * Card: putih, sempadan 1px #e5e9f2, bayang kad, sudut 14px, padding 20px.
+ * CardHead: tajuk 16.8px 700 ls -0.17px #364a63, subtajuk 13px #6e7f99,
  * slot kanan (pautan "View All" 13px ungu / butang "..." dsb.).
  * CardSection: bahagian dipisah garis #e5e9f2; baris senarai padding 16px 24px.
  */
@@ -22,7 +22,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`bg-white rounded-[4px] shadow-card ${padat ? "" : "p-6"} ${className}`.trim()}
+      className={`bg-white rounded-[14px] border border-kz-line shadow-card ${padat ? "" : "p-[20px]"} ${className}`.trim()}
     >
       {children}
     </div>

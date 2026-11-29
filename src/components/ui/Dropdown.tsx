@@ -131,7 +131,7 @@ export default function Dropdown({
           ref={menuRef}
           role="menu"
           aria-label={label}
-          className={`absolute z-50 mt-1 min-w-[180px] bg-white rounded-[4px] py-1.5 ${
+          className={`absolute z-50 mt-1 min-w-[180px] bg-white rounded-[14px] border border-kz-line py-1.5 ${
             align === "right" ? "right-0" : "left-0"
           }`}
           style={{ boxShadow: "0 3px 12px 1px rgba(44, 55, 130, 0.15)" }}

@@ -33,7 +33,7 @@ export default function Alert({
   return (
     <div
       role="alert"
-      className={`relative rounded-[4px] border text-[14px] leading-[1.65] py-4 px-5 ${className}`.trim()}
+      className={`relative rounded-[14px] border text-[14px] leading-[1.65] py-4 px-5 ${className}`.trim()}
       style={{ backgroundColor: t.bg, borderColor: t.border, color: t.teks }}
     >
       {icon != null && (

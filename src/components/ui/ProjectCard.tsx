@@ -75,7 +75,7 @@ export default function ProjectCard({
 
   return (
     <div
-      className={`bg-white rounded-[4px] shadow-card p-6 flex flex-col gap-4 ${className}`.trim()}
+      className={`bg-white rounded-[14px] border border-kz-line shadow-card p-[20px] flex flex-col gap-4 ${className}`.trim()}
     >
       <div className="flex items-start gap-3">
         <InitialTile name={title} index={0} />
@@ -102,7 +102,7 @@ export default function ProjectCard({
                 aria-haspopup="menu"
                 aria-expanded={open}
                 aria-label={menuLabelAkhir}
-                className="shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-[4px] text-ink-faint hover:bg-[#ebeef2] hover:text-ink transition"
+                className="shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-ink-faint hover:bg-[#ebeef2] hover:text-ink transition"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </button>

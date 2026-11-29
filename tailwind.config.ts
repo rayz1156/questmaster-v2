@@ -1,11 +1,11 @@
 import type { Config } from "tailwindcss";
 
 /**
- * Sistem reka bentuk Kuizen, semakan Oktober 2026 (KZ-020).
+ * Sistem reka bentuk Kuizen, semakan v4 (KZ-V4-1).
  *
- * Aksen utama #854fff, tajuk #364a63, badan #526484, teks lembut
- * #8094ae, latar #f5f6fa, sempadan #dbdfea. Kad putih tanpa sempadan
- * dengan bayang lembut dan sudut 4px.
+ * Fon DM Sans dan aksen #854fff kekal daripada v3. Perubahan v4:
+ * tajuk gelap #1f2b3a (ink.strong), teks lembut #6e7f99 (kontras 4.5:1),
+ * item menu aktif #f2ecff / #5a2bd6. Sudut: kad 14px, butang/input 10px.
  */
 const config: Config = {
   content: [
@@ -36,9 +36,14 @@ const config: Config = {
           blue: "#854fff",
         },
         ink: {
+          // KZ-V4-1: tajuk besar guna `strong` (#1f2b3a, lebih gelap),
+          // tajuk kad kekal #364a63, badan #526484.
+          strong: "#1f2b3a",
           DEFAULT: "#364a63",
           muted: "#526484",
-          faint: "#8094ae",
+          // KZ-V4-1: #8094ae gagal kontras 4.5:1 pada putih, ditukar
+          // kepada #6e7f99.
+          faint: "#6e7f99",
         },
         hairline: "#dbdfea",
         canvas: "#f5f6fa",
@@ -49,7 +54,12 @@ const config: Config = {
           chart: "#6576ff",
           "chart-soft": "#e5e9ff",
           line: "#e5e9f2",
-          "menu-active": "#ebeef2",
+          // KZ-V4-1: item menu aktif latar #f2ecff, teks #5a2bd6.
+          "menu-active": "#f2ecff",
+          "menu-active-text": "#5a2bd6",
+          // Butang lembut v4: latar #f2ecff, teks #5a2bd6.
+          soft: "#f2ecff",
+          "soft-text": "#5a2bd6",
           up: "#1ee0ac",
           "up-soft": "#d2f9ee",
           down: "#e85347",

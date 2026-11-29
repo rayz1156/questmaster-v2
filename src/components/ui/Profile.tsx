@@ -76,7 +76,7 @@ export function ProfileLayout({
                 aria-haspopup="menu"
                 aria-expanded={open}
                 aria-label="Profile actions"
-                className="shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-[4px] text-ink-faint hover:bg-[#ebeef2] hover:text-ink transition"
+                className="shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-ink-faint hover:bg-[#ebeef2] hover:text-ink transition"
               >
                 <MoreVertical className="w-4 h-4" />
               </button>
@@ -138,7 +138,7 @@ export function ProfileLayout({
   );
 
   return (
-    <div className={`bg-white rounded-[4px] shadow-card md:grid md:grid-cols-[290px_1fr] overflow-hidden ${className}`.trim()}>
+    <div className={`bg-white rounded-[14px] border border-kz-line shadow-card md:grid md:grid-cols-[290px_1fr] overflow-hidden ${className}`.trim()}>
       {/* ===== Desktop: panel kiri statik ===== */}
       <aside className="hidden md:block border-r border-kz-line">{panel}</aside>
 
@@ -152,7 +152,7 @@ export function ProfileLayout({
           type="button"
           onClick={() => setLaci(true)}
           aria-expanded={laci}
-          className="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-hairline px-3 text-[13px] font-medium text-ink-muted hover:bg-canvas transition"
+          className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-hairline px-3 text-[13px] font-medium text-ink-muted hover:bg-canvas transition"
         >
           <ChevronRight className="w-4 h-4 rotate-90" aria-hidden="true" /> Menu
         </button>

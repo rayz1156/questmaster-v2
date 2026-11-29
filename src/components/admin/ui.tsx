@@ -62,9 +62,9 @@ export function initials(name?: string | null): string {
  * Komponen paparan
  * ========================================================= */
 
-/** Kad asas; token v3 (KZ-024): putih, sudut 4px, tiada sempadan, bayang kad. */
+/** Kad asas; token v4 (KZ-V4-1): putih, sempadan #e5e9f2, sudut 14px, bayang kad. */
 export function Card({ className = '', children }: { className?: string; children: ReactNode }) {
-  return <div className={`bg-white rounded-[4px] shadow-card ${className}`}>{children}</div>;
+  return <div className={`bg-white rounded-[14px] border border-kz-line shadow-card ${className}`}>{children}</div>;
 }
 
 /** Pil status: hijau Verified/Active, kuning Pending/Unverified, merah Suspended, violet peranan, kelabu neutral. */
@@ -97,7 +97,7 @@ export function StatCard({
   icon?: ReactNode;
 }) {
   const isi = (
-    <div className="bg-white rounded-[4px] shadow-card p-6 h-full">
+    <div className="bg-white rounded-[14px] border border-kz-line shadow-card p-[20px] h-full">
       <div className="flex items-start justify-between gap-2">
         <span className="text-[14px] text-ink-muted">{label}</span>
         {icon && <span className="text-brand-purple shrink-0">{icon}</span>}
@@ -208,7 +208,7 @@ export function ReasonDialog({
           value={alasan}
           onChange={(e) => setAlasan(e.target.value)}
           placeholder={terjemah(bahasa, 'admin.reasonPlaceholder')}
-          className="w-full mt-3 border border-hairline rounded-[4px] p-3 text-sm text-ink resize-none focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+          className="w-full mt-3 border border-hairline rounded-[10px] p-3 text-sm text-ink resize-none focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
         />
         <div className="flex items-center justify-between mt-1">
           <span className="text-xs text-ink-faint">{bersih.length}/500</span>
@@ -218,7 +218,7 @@ export function ReasonDialog({
           <button
             type="button"
             onClick={onClose}
-            className="bg-white border border-hairline rounded-[4px] px-4 py-2 text-sm font-medium text-ink-muted hover:text-ink"
+            className="bg-white border border-hairline rounded-[10px] px-4 py-2 text-sm font-medium text-ink-muted hover:text-ink"
           >
             {terjemah(bahasa, 'common.cancel')}
           </button>
@@ -228,8 +228,8 @@ export function ReasonDialog({
             onClick={() => onConfirm(bersih)}
             className={
               tone === 'danger'
-                ? 'bg-red-600 text-white rounded-[4px] px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-40'
-                : 'bg-brand-purple text-white rounded-[4px] px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-40'
+                ? 'bg-red-600 text-white rounded-[10px] px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-40'
+                : 'bg-brand-purple text-white rounded-[10px] px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-40'
             }
           >
             {confirmLabel}

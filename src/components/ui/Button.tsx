@@ -2,12 +2,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
- * Butang kit UI (KZ-021, nilai KZ-DS-v3 bahagian 2).
+ * Butang kit UI (KZ-V4-1, nilai v4).
  *
- * 13px tebal 700 ls 0.26px, tinggi 36px, padding 7px 18px, sudut 4px.
+ * md 15px tebal 700, padding 12px 16px, sudut 10px.
  * Variasi: primary (#854fff), outline (putih + sempadan #dbdfea),
- * ghost (teks sahaja), icon (36x36), dim (latar lembut warna).
- * Saiz: sm (32px), md (36px, lalai), lg (44px untuk aksi utama telefon).
+ * ghost (teks sahaja), icon, dim (latar lembut warna).
+ * Saiz: sm (32px), md (40px, lalai), lg (44px untuk aksi utama telefon).
  *
  * `href` memulangkan pautan dengan rupa butang (corak asChild).
  */
@@ -22,7 +22,8 @@ export const WARNA_KIT: Record<WarnaKit, { pejal: string; dim: string; teks: str
   yellow: { pejal: "#f4bd0e", dim: "#fef6e0", teks: "#f4bd0e" },
   info: { pejal: "#09c2de", dim: "#e0f8fc", teks: "#09c2de" },
   blue: { pejal: "#6576ff", dim: "#e5e9ff", teks: "#6576ff" },
-  gray: { pejal: "#8094ae", dim: "#eff1f5", teks: "#8094ae" },
+  // KZ-V4-1: #8094ae -> #6e7f99 (kontras 4.5:1 pada putih).
+  gray: { pejal: "#6e7f99", dim: "#eff1f5", teks: "#6e7f99" },
   dark: { pejal: "#1f2b3a", dim: "#eff1f5", teks: "#1f2b3a" },
 };
 
@@ -32,18 +33,18 @@ export type ButtonSize = "sm" | "md" | "lg";
 const SAIZ: Record<ButtonSize, string> = {
   // sm: 32px.
   sm: "h-8 px-3 text-[12px]",
-  // md: 36px, 13px, padding 7px 18px (nilai lalai KZ-DS-v3).
-  md: "h-9 px-[18px] py-[7px] text-[13px]",
+  // md (v4): 40px, teks 15px, padding 12px 16px.
+  md: "h-10 px-4 py-[11px] text-[15px]",
   // lg: 44px, sasaran sentuh aksi utama pada telefon.
-  lg: "h-11 px-6 text-[14px]",
+  lg: "h-11 px-6 text-[15px]",
 };
 
 // Butang ikon segi empat: lg 44px untuk aksi utama telefon (sasaran sentuh).
-const SAIZ_IKON: Record<ButtonSize, string> = { sm: "h-8 w-8", md: "h-9 w-9", lg: "h-11 w-11" };
+const SAIZ_IKON: Record<ButtonSize, string> = { sm: "h-8 w-8", md: "h-10 w-10", lg: "h-11 w-11" };
 
 function kelasAsas(variant: ButtonVariant, size: ButtonSize, warna: WarnaKit): string {
   const asas =
-    "inline-flex items-center justify-center gap-2 font-bold tracking-[0.26px] rounded-[4px] transition select-none";
+    "inline-flex items-center justify-center gap-2 font-bold tracking-[0.26px] rounded-[10px] transition select-none";
   const saiz = variant === "icon" ? SAIZ_IKON[size] : SAIZ[size];
   const fokus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple";
   if (variant === "primary") {

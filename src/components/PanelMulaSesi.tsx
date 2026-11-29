@@ -337,7 +337,7 @@ export default function PanelMulaSesi({
     );
   };
 
-  const pilihGayaCls = "px-4 py-2 rounded-[4px] border-2 text-sm font-bold transition";
+  const pilihGayaCls = "px-4 py-2 rounded-[10px] border-2 text-sm font-bold transition";
   const pilihGayaDipilih = `${pilihGayaCls} border-[#854fff] text-[#854fff]`;
   const pilihGayaBiasa = `${pilihGayaCls} border-[#dbdfea] text-[#526484] hover:border-[#854fff]`;
 
@@ -357,7 +357,7 @@ export default function PanelMulaSesi({
           onClick={onBatal}
           aria-label="Close"
           title="Close"
-          className="w-11 h-11 shrink-0 flex items-center justify-center rounded-[4px] transition hover:bg-[#ebeef2]"
+          className="w-11 h-11 shrink-0 flex items-center justify-center rounded-[10px] transition hover:bg-[#ebeef2]"
           style={{ color: "#526484" }}
         >
           <X className="w-5 h-5" />
@@ -374,7 +374,7 @@ export default function PanelMulaSesi({
         </p>
         {!serasiLive && (
           <p
-            className="text-[13px] mt-2 rounded-[4px] px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200"
+            className="text-[13px] mt-2 rounded-[14px] px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200"
           >
             Kuiz ini tiada soalan untuk mod Langsung. Mod Langsung hanya memainkan soalan
             aneka pilihan (satu jawapan) dan Betul / Salah; tambah soalan itu dahulu.
@@ -410,7 +410,7 @@ export default function PanelMulaSesi({
               step={1}
               value={minitTeks}
               onChange={(e) => setMinitTeks(e.target.value)}
-              className={`input rounded-[4px] w-32 ${minit === null ? "border-red-400" : ""}`}
+              className={`input rounded-[10px] w-32 ${minit === null ? "border-red-400" : ""}`}
             />
             {minit === null && (
               <p className="text-xs text-red-600 mt-1">
@@ -432,7 +432,7 @@ export default function PanelMulaSesi({
                   role="radio"
                   aria-checked={bonusSec === n}
                   onClick={() => setBonusSec(n)}
-                  className={`px-4 py-3 rounded-[4px] border-2 text-sm font-bold transition
+                  className={`px-4 py-3 rounded-[10px] border-2 text-sm font-bold transition
                     ${bonusSec === n
                       ? "border-[#854fff] text-[#854fff]"
                       : "border-[#dbdfea] text-[#526484] hover:border-[#854fff]"}`}
@@ -461,7 +461,7 @@ export default function PanelMulaSesi({
                       role="radio"
                       aria-checked={tahap === t}
                       onClick={() => setTahap(t)}
-                      className={`px-4 py-3 rounded-[4px] border-2 text-sm font-bold transition
+                      className={`px-4 py-3 rounded-[10px] border-2 text-sm font-bold transition
                         ${tahap === t
                           ? "border-[#854fff] text-[#854fff]"
                           : "border-[#dbdfea] text-[#526484] hover:border-[#854fff]"}`}
@@ -479,13 +479,13 @@ export default function PanelMulaSesi({
           )}
 
           {mod === "race" && cadangan && (
-            <div className="rounded-[4px] p-4" style={{ backgroundColor: "#f5f6fa", border: "1px solid #e5e9f2" }}>
+            <div className="rounded-[14px] p-4" style={{ backgroundColor: "#f5f6fa", border: "1px solid #e5e9f2" }}>
               <div className="text-sm" style={{ color: "#364a63" }}>
                 Recommended: at least <strong className="text-lg">{cadangan.disyorkan}</strong> questions so no
                 question repeats in a {minit}-minute race.
               </div>
               <div
-                className={`text-sm rounded-[4px] px-3 py-1.5 mt-2 inline-block ${cukup ? "bg-green-50 text-green-800 border border-green-200" : "bg-amber-50 text-amber-800 border border-amber-200"}`}
+                className={`text-sm rounded-full px-3 py-1.5 mt-2 inline-block ${cukup ? "bg-green-50 text-green-800 border border-green-200" : "bg-amber-50 text-amber-800 border border-amber-200"}`}
               >
                 {cukup
                   ? `This quiz has ${bilSoalan} questions. Enough, no repeats.`
@@ -505,13 +505,13 @@ export default function PanelMulaSesi({
           )}
 
           {mod === "boss" && cadanganRaksasa !== null && (
-            <div className="rounded-[4px] p-4" style={{ backgroundColor: "#f5f6fa", border: "1px solid #e5e9f2" }}>
+            <div className="rounded-[14px] p-4" style={{ backgroundColor: "#f5f6fa", border: "1px solid #e5e9f2" }}>
               <div className="text-sm" style={{ color: "#364a63" }}>
                 Recommended: at least <strong className="text-lg">{cadanganRaksasa}</strong> questions so no
                 question repeats in a {minit}-minute battle.
               </div>
               <div
-                className={`text-sm rounded-[4px] px-3 py-1.5 mt-2 inline-block ${cukup ? "bg-green-50 text-green-800 border border-green-200" : "bg-amber-50 text-amber-800 border border-amber-200"}`}
+                className={`text-sm rounded-full px-3 py-1.5 mt-2 inline-block ${cukup ? "bg-green-50 text-green-800 border border-green-200" : "bg-amber-50 text-amber-800 border border-amber-200"}`}
               >
                 {cukup
                   ? `This quiz has ${bilSoalan} questions. Enough, no repeats.`
@@ -608,7 +608,7 @@ export default function PanelMulaSesi({
                 id="arena-map"
                 value={mapId}
                 onChange={(e) => setMapId(e.target.value)}
-                className="input rounded-[4px] w-56"
+                className="input rounded-[10px] w-56"
               >
                 {ARENA_MAPS.map((m) => (
                   <option key={m.id} value={m.id}>{m.name}</option>
@@ -630,7 +630,7 @@ export default function PanelMulaSesi({
                 id="arena-pulau"
                 value={pulauId}
                 onChange={(e) => setPulauId(e.target.value)}
-                className="input rounded-[4px] w-56"
+                className="input rounded-[10px] w-56"
               >
                 {PULAU_PETA.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
@@ -652,7 +652,7 @@ export default function PanelMulaSesi({
                 id="arena-team"
                 value={teamCount}
                 onChange={(e) => setTeamCount(Number(e.target.value))}
-                className="input rounded-[4px] w-56"
+                className="input rounded-[10px] w-56"
               >
                 {[2, 3, 4].map((n) => (
                   <option key={n} value={n}>{n}</option>
@@ -662,7 +662,7 @@ export default function PanelMulaSesi({
           )}
 
           {ralatArena && (
-            <p className="text-sm text-red-700 rounded-[4px] px-3 py-2 bg-red-50 border border-red-200">
+            <p className="text-sm text-red-700 rounded-[14px] px-3 py-2 bg-red-50 border border-red-200">
               {ralatArena}
             </p>
           )}

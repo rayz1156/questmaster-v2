@@ -37,7 +37,7 @@ export default function Badge({
     variant === "solid" ? { backgroundColor: w.pejal, color: "#fff" } : { backgroundColor: w.dim, color: w.teks };
   return (
     <span
-      className={`inline-flex items-center h-5 px-1.5 rounded-[3px] text-[10.8px] font-medium whitespace-nowrap ${className}`.trim()}
+      className={`inline-flex items-center h-5 px-1.5 rounded-full text-[10.8px] font-medium whitespace-nowrap ${className}`.trim()}
       style={style}
     >
       {children}

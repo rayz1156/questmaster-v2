@@ -95,7 +95,7 @@ export default function DataTable<T>({
 
   return (
     <div
-      className={`bg-white rounded-[4px] shadow-card overflow-hidden ${className}`.trim()}
+      className={`bg-white rounded-[14px] border border-kz-line shadow-card overflow-hidden ${className}`.trim()}
     >
       {head != null && (
         <div className="flex flex-wrap items-center gap-3 px-6 py-4 border-b border-kz-line">
@@ -194,7 +194,7 @@ export default function DataTable<T>({
                             aria-haspopup="menu"
                             aria-expanded={open}
                             aria-label={menuLabelAkhir}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-[4px] text-ink-faint hover:bg-[#ebeef2] hover:text-ink transition"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-ink-faint hover:bg-[#ebeef2] hover:text-ink transition"
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </button>

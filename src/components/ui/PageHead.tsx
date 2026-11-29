@@ -60,12 +60,15 @@ export default function PageHead({
 
   const tajuk =
     crumb && name != null ? (
-      <h1 className="text-[28px] font-bold tracking-[-0.84px] text-ink leading-tight">
-        <span className="text-ink font-normal">{crumb} / </span>
-        <span className="text-brand-purple font-normal">{name}</span>
+      <h1 className="text-[28px] font-bold tracking-[-0.84px] text-ink-strong leading-tight">
+        {/* KZ-V4-1: laluan 14px di atas, nama kelas 28px tebal #1f2b3a. */}
+        <span className="block text-[14px] font-medium tracking-normal text-ink-muted">
+          {crumb} /
+        </span>
+        <span className="block truncate">{name}</span>
       </h1>
     ) : (
-      <h1 className="text-[28px] font-bold tracking-[-0.84px] text-ink leading-tight">{title}</h1>
+      <h1 className="text-[28px] font-bold tracking-[-0.84px] text-ink-strong leading-tight">{title}</h1>
     );
 
   return (
@@ -115,7 +118,7 @@ export default function PageHead({
                   aria-haspopup="menu"
                   aria-expanded={open}
                   aria-label="More actions"
-                  className="flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-muted hover:bg-[#ebeef2] transition"
+                  className="flex h-11 w-11 items-center justify-center rounded-[10px] text-ink-muted hover:bg-[#ebeef2] transition"
                 >
                   <MoreHorizontal className="h-5 w-5" />
                 </button>

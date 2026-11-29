@@ -28,9 +28,9 @@ export default function Pagination({
   const boleh = (h: number) => h >= 1 && h <= jum;
 
   const kotak =
-    "inline-flex h-9 min-w-9 items-center justify-center px-2 rounded-[4px] border border-kz-line bg-white text-[13px] font-medium text-ink-muted transition hover:text-ink";
+    "inline-flex h-9 min-w-9 items-center justify-center px-2 rounded-[10px] border border-kz-line bg-white text-[13px] font-medium text-ink-muted transition hover:text-ink";
   const aktifKotak =
-    "inline-flex h-9 min-w-9 items-center justify-center px-2 rounded-[4px] bg-brand-purple text-white text-[13px] font-bold";
+    "inline-flex h-9 min-w-9 items-center justify-center px-2 rounded-[10px] bg-brand-purple text-white text-[13px] font-bold";
 
   return (
     <nav aria-label="Pagination" className={`flex flex-wrap items-center gap-1.5 ${className}`.trim()}>
@@ -79,7 +79,7 @@ export function PageOf({ halaman, jumlah }: { halaman: number; jumlah: number })
   return (
     <span className="text-[11px] uppercase tracking-[1.4px] text-ink-faint flex items-center gap-1.5">
       {t('ui.pageOf')}
-      <span className="inline-flex h-7 items-center rounded-[4px] border border-kz-line bg-white px-2 text-[11px] font-bold text-ink">
+      <span className="inline-flex h-7 items-center rounded-full border border-kz-line bg-white px-2 text-[11px] font-bold text-ink">
         {halaman}
       </span>
       {t('ui.pageOfJoin')} {jumlah}

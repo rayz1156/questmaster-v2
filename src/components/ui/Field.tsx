@@ -12,7 +12,7 @@ import { ChevronDown } from "lucide-react";
  */
 
 const INPUT_ASAS =
-  "w-full rounded-[4px] bg-white px-4 py-[7px] text-[13px] text-[#3c4d62] outline-none transition placeholder:text-ink-faint border border-hairline focus:border-brand-purple";
+  "w-full rounded-[10px] bg-white px-4 py-[7px] text-[13px] text-[#3c4d62] outline-none transition placeholder:text-ink-faint border border-hairline focus:border-brand-purple";
 const FOKUS = "focus:shadow-[0_0_0_3px_rgba(133,79,255,.1)]";
 const RALAT = "border-[#e85347]";
 

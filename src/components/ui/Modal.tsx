@@ -87,7 +87,7 @@ export default function Modal({
         aria-label={typeof title === "string" ? title : "Dialog"}
         tabIndex={-1}
         onKeyDown={onTab}
-        className={`relative w-full max-w-lg bg-white rounded-[5px] outline-none ${className}`.trim()}
+        className={`relative w-full max-w-lg bg-white rounded-[14px] outline-none ${className}`.trim()}
         style={{ boxShadow: "0 3px 12px 1px rgba(44, 55, 130, 0.15)" }}
       >
         <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-0 sm:px-10 sm:pt-7">
