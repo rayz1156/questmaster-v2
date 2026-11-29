@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * Shell aplikasi, rupa Oktober 2026 (KZ-020).
+ * Shell aplikasi, rupa v4 (KZ-V4-1).
  *
  * Susun atur bar sisi + kepala di atas kandungan: bar sisi kiri
- * 290px pada desktop (>= 1200px), kepala 65px dengan hamburger,
- * Help dan menu akaun. Pada skrin kecil bar sisi tersembunyi dan
- * dibuka sebagai laci di atas lapisan gelap lutsinar; laci tutup
- * bila klik luar atau Escape.
+ * 248px pada desktop (>= 1200px), kepala putih dengan sempadan bawah,
+ * medan carian, butang "Mula kuiz langsung" (pendidik sahaja) dan menu
+ * akaun. Pada skrin kecil bar sisi tersembunyi dan dibuka sebagai laci
+ * di atas lapisan gelap lutsinar; laci tutup bila klik luar atau Escape.
  *
  * Tandatangan komponen ini TIDAK berubah. Ia masih menerima `tabs`, jadi
  * setiap halaman sedia ada yang memanggil <Shell tabs={EDU_TABS}> terus
@@ -19,10 +19,11 @@ import { useBenderaUi } from "@/lib/benderaUi";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LogOut, HelpCircle, ChevronDown, Menu, X, User as UserIcon, CircleDot, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LogOut, HelpCircle, ChevronDown, Menu, X, User as UserIcon, CircleDot, PanelLeftClose, PanelLeftOpen, Search, Play } from "lucide-react";
 import { useBarSisiKecil } from "@/lib/barSisi";
 import { useTabPapanPendidik } from "@/lib/papanPendidikNav";
 import { getSession, clearSession } from "@/lib/session";
+import { pelanSaya, tanpaHad, type RingkasanPelan } from "@/lib/pelan";
 import { LogoMark } from "@/components/Logo";
 import { useBahasa } from "@/lib/i18n/BahasaProvider";
 import PemilihBahasa from "@/components/PemilihBahasa";
@@ -102,8 +103,12 @@ export default function Shell({
   const { t: tr } = useBahasa();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  // KZ-V4-1: kad pelan di bahagian bawah bar sisi pendidik.
+  const [pelan, setPelan] = useState<RingkasanPelan | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // KZ-V4-1: medan carian bar atas; menapis halaman kelas (?q=).
+  const [carian, setCarian] = useState("");
   // Sub-item bar sisi yang dibuka secara manual (KZ-021).
   const [subTerbuka, setSubTerbuka] = useState<string[]>([]);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -115,6 +120,29 @@ export default function Shell({
   const tabsPenuh = useTabPapanPendidik(tabs).filter(
     (t) => !hideCertificates || t.href !== "/educator/certificates",
   );
+
+  // KZ-V4-1: bar atas pendidik (carian + butang Mula kuiz langsung) hanya
+  // untuk peranan pendidik dan pentadbir; peserta tidak melihatnya.
+  const pendidik =
+    !!user &&
+    (user.role === "educator" || user.role === "admin" || user.role === "superadmin");
+
+  // KZ-V4-1: pelan semasa untuk kad kecil di bawah bar sisi. Data sedia ada
+  // melalui pelanSaya() (RPC qm_my_plan_usage); jika gagal, kad tidak dipapar.
+  useEffect(() => {
+    if (!pendidik) return;
+    let alive = true;
+    pelanSaya()
+      .then((p) => {
+        if (alive) setPelan(p);
+      })
+      .catch(() => {
+        /* tiada kad pelan */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [pendidik]);
 
   useEffect(() => {
     let cancelled = false;
@@ -207,6 +235,44 @@ export default function Shell({
 
   const tahun = new Date().getFullYear();
 
+  // KZ-V4-1: kad kecil pelan semasa di bahagian bawah bar sisi pendidik.
+  // Hanya dipapar bila data pelan berjaya dimuat melalui pelanSaya()
+  // (RPC sedia ada qm_my_plan_usage); tiada permintaan baharu dicipta.
+  const peratusPelan =
+    pelan == null
+      ? 0
+      : pelan.hadKelas == null || tanpaHad(pelan.hadKelas)
+        ? 100
+        : Math.min(100, Math.round((pelan.kelasDigunakan / pelan.hadKelas) * 100));
+  const kadPelan = pendidik && pelan ? (
+    <div className="border-t border-kz-line p-3">
+      <div className="rounded-[14px] border border-kz-line bg-white p-[14px]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] font-bold uppercase tracking-[0.8px] text-ink-faint">
+            {tr('nav.pelanSemasa')}
+          </span>
+          <span className="rounded-full bg-kz-soft px-2 py-0.5 text-[11px] font-bold capitalize text-kz-soft-text">
+            {pelan.pelan}
+          </span>
+        </div>
+        <div className="mt-2 flex items-center justify-between text-[12px] text-ink-muted">
+          <span>{tr('nav.penggunaanKelas')}</span>
+          <span className="font-semibold text-ink">
+            {pelan.hadKelas == null || tanpaHad(pelan.hadKelas)
+              ? pelan.kelasDigunakan
+              : `${pelan.kelasDigunakan} / ${pelan.hadKelas}`}
+          </span>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-kz-line">
+          <div
+            className="h-full rounded-full bg-brand-purple transition-[width]"
+            style={{ width: `${peratusPelan}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   // Bar sisi dipaparkan dua kali: statik pada desktop dan laci pada
   // telefon/tablet. Kedua-duanya guna blok menu yang sama.
   const logoBarSisi = profile?.logo_url ? (
@@ -242,11 +308,11 @@ export default function Shell({
           aria-current={aktif ? "page" : undefined}
           aria-label={t.label}
           title={t.label}
-          className={`mx-auto flex h-11 w-11 items-center justify-center rounded-md transition ${
-            aktif ? "bg-kz-menu-active text-brand-purple" : "text-ink-faint hover:bg-canvas hover:text-ink"
+          className={`mx-auto flex h-11 w-11 items-center justify-center rounded-lg transition ${
+            aktif ? "bg-kz-menu-active text-kz-menu-active-text" : "text-ink-faint hover:bg-canvas hover:text-ink"
           }`}
         >
-          {t.icon ?? <CircleDot className="h-5 w-5" />}
+          {t.icon ?? <CircleDot className="h-[18px] w-[18px]" />}
         </Link>
       );
     }
@@ -256,17 +322,17 @@ export default function Shell({
           <Link
             href={t.href}
             aria-current={aktif ? "page" : undefined}
-            className={`flex h-11 flex-1 items-center gap-2 rounded-md px-3 text-[15px] font-bold tracking-[0.15px] transition ${
-              aktif ? "bg-kz-menu-active text-brand-purple" : "text-ink hover:bg-canvas"
+            className={`flex flex-1 items-center gap-2.5 rounded-lg px-3 py-[11px] text-[15px] transition ${
+              aktif ? "bg-kz-menu-active font-bold text-kz-menu-active-text" : "font-medium text-ink hover:bg-canvas"
             }`}
           >
             <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center ${
-                aktif ? "text-brand-purple" : "text-ink-faint"
+              className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center ${
+                aktif ? "text-kz-menu-active-text" : "text-ink-faint"
               }`}
             >
               {/* Tab tanpa ikon guna ikon lalai. */}
-              {t.icon ?? <CircleDot className="h-5 w-5" />}
+              {t.icon ?? <CircleDot className="h-[18px] w-[18px]" />}
             </span>
             <span className="truncate">{t.label}</span>
           </Link>
@@ -280,7 +346,7 @@ export default function Shell({
               }
               aria-expanded={subTerbukaFn(t)}
               aria-label={`${t.label} ${tr('nav.submenu')}`}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-faint hover:text-ink"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-faint hover:text-ink"
             >
               <ChevronDown
                 className={`h-4 w-4 transition-transform ${subTerbukaFn(t) ? "rotate-180" : ""}`}
@@ -298,8 +364,8 @@ export default function Shell({
                   key={s.href}
                   href={s.href}
                   aria-current={subAkt ? "page" : undefined}
-                  className={`flex h-9 items-center rounded-md px-3 text-[14px] font-normal transition ${
-                    subAkt ? "text-brand-purple font-medium" : "text-ink-muted hover:text-ink hover:bg-canvas"
+                  className={`flex h-9 items-center rounded-lg px-3 text-[14px] font-normal transition ${
+                    subAkt ? "text-kz-menu-active-text font-medium" : "text-ink-muted hover:text-ink hover:bg-canvas"
                   }`}
                 >
                   <span className="truncate">{s.label}</span>
@@ -317,16 +383,16 @@ export default function Shell({
       {/* Tajuk "Menu" lama hanya dipaparkan bila tiada kumpulan, supaya
           pemanggil lama mendapat rupa yang sama seperti sebelum ini. */}
       {!adaKumpulan && !padat && (
-        <div className="px-3 pb-2 pt-4 text-[11px] font-bold uppercase tracking-[2.2px] text-ink-faint">
+        <div className="px-3 pb-2 pt-4 text-[12px] font-bold uppercase tracking-[0.8px] text-ink-faint">
           {tr('nav.menu')}
         </div>
       )}
       {blokMenu.map((k, i) => (
         <div key={k.label ?? `blok-${i}`}>
-          {/* Tajuk kumpulan: overline 11px 700 uppercase ls 2.2px, padding 24px. */}
+          {/* Tajuk kumpulan v4: 12px tebal #6e7f99 uppercase, jarak huruf 0.8px. */}
           {k.label && padat && i > 0 && <div className="mx-3 my-2 h-px bg-hairline" />}
           {k.label && !padat && (
-            <div className="px-6 pt-6 pb-2 text-[11px] font-bold uppercase tracking-[2.2px] text-ink-faint">
+            <div className="px-6 pt-6 pb-2 text-[12px] font-bold uppercase tracking-[0.8px] text-ink-faint">
               {k.label}
             </div>
           )}
@@ -340,9 +406,9 @@ export default function Shell({
 
   return (
     <div className="min-h-screen bg-canvas flex">
-      {/* ===== Bar sisi desktop (>= 1200px): penuh 290px atau lajur ikon 72px ===== */}
+      {/* ===== Bar sisi desktop (>= 1200px): penuh 248px atau lajur ikon 72px ===== */}
       <aside
-        className={`hidden xl:flex ${kecil ? "w-[72px]" : "w-[290px]"} shrink-0 flex-col bg-white shadow-bar sticky top-0 h-screen transition-[width] duration-200`}
+        className={`hidden xl:flex ${kecil ? "w-[72px]" : "w-[248px]"} shrink-0 flex-col bg-white shadow-bar sticky top-0 h-screen transition-[width] duration-200`}
       >
         <div className={`flex h-[65px] shrink-0 items-center gap-2.5 ${kecil ? "justify-center px-2" : "px-6"}`}>
           {!kecil && (
@@ -362,6 +428,8 @@ export default function Shell({
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">{binaMenu(kecil)}</div>
+        {/* KZ-V4-1: kad pelan di bahagian bawah bar sisi penuh pendidik. */}
+        {!kecil && kadPelan}
       </aside>
 
       {/* ===== Laci telefon/tablet: lapisan gelap lutsinar + panel ===== */}
@@ -372,7 +440,7 @@ export default function Shell({
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
-          <div className="absolute inset-y-0 left-0 flex w-[290px] flex-col bg-white shadow-raised">
+          <div className="absolute inset-y-0 left-0 flex w-[248px] flex-col bg-white shadow-raised">
             <div className="flex h-[65px] shrink-0 items-center gap-2.5 px-6">
               <Link href="/educator/classes" className="inline-flex items-center gap-2.5" aria-label="Kuizen">
                 {logoBarSisi}
@@ -387,19 +455,21 @@ export default function Shell({
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">{binaMenu(false)}</div>
+            {kadPelan}
           </div>
         </div>
       )}
 
       {/* ===== Kolum kandungan ===== */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 h-[65px] shrink-0 bg-white shadow-bar">
-          <div className="flex h-full items-center gap-3 px-[22px]">
+        {/* KZ-V4-1: bar atas putih, sempadan bawah #e5e9f2, padding 14px 32px. */}
+        <header className="sticky top-0 z-40 shrink-0 border-b border-kz-line bg-white px-6 py-[14px] md:px-8">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label={tr('nav.openMenu')}
-              className="xl:hidden flex h-9 w-9 items-center justify-center rounded-md text-ink-muted hover:text-ink"
+              className="xl:hidden flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:text-ink"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -408,10 +478,44 @@ export default function Shell({
               <span className="text-[17px] font-bold tracking-tight text-ink">Kuizen</span>
             </Link>
 
+            {/* KZ-V4-1: medan carian bar atas pendidik. Tiada API carian baharu:
+                medan ini memaut ke halaman kelas dengan ?q= sahaja. */}
+            {pendidik && (
+              <form
+                role="search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const q = carian.trim();
+                  router.push(q ? `/educator/classes?q=${encodeURIComponent(q)}` : "/educator/classes");
+                }}
+                className="hidden md:flex h-11 w-[280px] max-w-[32vw] items-center gap-2 rounded-[10px] bg-canvas px-3"
+              >
+                <Search className="h-4 w-4 shrink-0 text-ink-faint" />
+                <input
+                  value={carian}
+                  onChange={(e) => setCarian(e.target.value)}
+                  placeholder={tr('nav.carianKelas')}
+                  aria-label={tr('nav.carianKelas')}
+                  className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-faint"
+                />
+                <span className="hidden shrink-0 items-center rounded-full border border-hairline bg-white px-2 py-0.5 text-[10px] font-semibold text-ink-faint lg:inline-flex">
+                  {tr('nav.kbCtrlK')}
+                </span>
+              </form>
+            )}
+
             <div className="ml-auto flex items-center gap-2 shrink-0">
+              {/* KZ-V4-1: butang utama Mula kuiz langsung, pendidik sahaja. */}
+              {pendidik && (
+                <Link href="/educator/live" className="btn-primary hidden sm:inline-flex">
+                  <Play className="h-4 w-4" />
+                  {tr('nav.mulaKuizLangsung')}
+                </Link>
+              )}
+
               <Link
                 href="/help"
-                className={`hidden sm:inline-flex items-center gap-1.5 px-2 py-2 rounded-md text-[15px] font-bold transition ${
+                className={`hidden sm:inline-flex items-center gap-1.5 px-2 py-2 rounded-lg text-[15px] font-bold transition ${
                   active("/help") ? "text-brand-purple" : "text-ink-faint hover:text-ink"
                 }`}
               >

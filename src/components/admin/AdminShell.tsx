@@ -3,8 +3,8 @@
 // AdminShell.tsx
 // Shell ruang kerja admin (V2-011b). Admin datang untuk tiga perkara: tahu
 // apa yang perlu perhatian, cari seseorang dengan pantas, dan bertindak
-// dengan selamat. Bar sisi 240px senyap, bar atas 64px dengan breadcrumb,
-// carian dan menu akaun; pada skrin kecil bar sisi menjadi laci.
+// dengan selamat. Bar sisi 248px senyap (KZ-V4-1), bar atas 64px dengan
+// breadcrumb, carian dan menu akaun; pada skrin kecil bar sisi menjadi laci.
 //
 // Kawalan akses di sini hanyalah UX: data sebenar tetap dilindungi RLS
 // dan RPC di pelayan. Profil bukan admin/superadmin atau digantung
@@ -229,10 +229,11 @@ export default function AdminShell({
   const aktif = (href: string) => pathname === href || !!pathname?.startsWith(href + '/');
 
   // ===== Kandungan bar sisi, dikongsi desktop dan laci =====
-  // Kumpulan mengikut medan `group` adminTabs (KZ-021): tajuk overline
-  // 11px 700 uppercase ls 2.2px, padding 24px. Item menu 15px 700 dengan
-  // kotak ikon 36px, aktif latar kz-menu-active (#ebeef2) teks ungu,
-  // sama seperti Shell.tsx (KZ-DS-v3 bahagian 3).
+  // Kumpulan mengikut medan `group` adminTabs (KZ-021): tajuk kumpulan v4
+  // 12px 700 uppercase ls 0.8px, padding 24px. Item menu 15px dengan
+  // ikon 18px, padding 11px 12px, sudut 8px; aktif latar kz-menu-active
+  // (#f2ecff) teks kz-menu-active-text (#5a2bd6), selari dengan Shell.tsx
+  // (KZ-V4-1).
   const blok: { label?: string; items: typeof NAV }[] = [];
   for (const t of NAV) {
     const label = (t as { group?: string }).group;
@@ -246,7 +247,7 @@ export default function AdminShell({
       {blok.map((k, i) => (
         <div key={k.label ?? `blok-${i}`}>
           {k.label && !padat && (
-            <div className="px-6 pt-6 pb-2 text-[11px] font-bold uppercase tracking-[2.2px] text-ink-faint">
+            <div className="px-6 pt-6 pb-2 text-[12px] font-bold uppercase tracking-[0.8px] text-ink-faint">
               {k.label}
             </div>
           )}
@@ -262,19 +263,19 @@ export default function AdminShell({
                 aria-current={on ? 'page' : undefined}
                 aria-label={padat ? t.label : undefined}
                 title={padat ? t.label : undefined}
-                className={`relative flex items-center rounded-md transition ${
+                className={`relative flex items-center rounded-lg transition ${
                   padat
                     ? `mx-auto h-11 w-11 justify-center ${
-                        on ? 'bg-kz-menu-active text-brand-purple' : 'text-ink-faint hover:bg-canvas hover:text-ink'
+                        on ? 'bg-kz-menu-active text-kz-menu-active-text' : 'text-ink-faint hover:bg-canvas hover:text-ink'
                       }`
-                    : `h-11 gap-2 px-3 text-[15px] font-bold tracking-[0.15px] ${
-                        on ? 'bg-kz-menu-active text-brand-purple' : 'text-ink hover:bg-canvas'
+                    : `gap-2.5 px-3 py-[11px] text-[15px] ${
+                        on ? 'bg-kz-menu-active font-bold text-kz-menu-active-text' : 'font-medium text-ink hover:bg-canvas'
                       }`
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center ${on ? 'text-brand-purple' : 'text-ink-faint'}`}
+                  className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center ${on ? 'text-kz-menu-active-text' : 'text-ink-faint'}`}
                 >
                   {t.icon}
                 </span>
@@ -297,21 +298,21 @@ export default function AdminShell({
         href="/help"
         aria-label={padat ? tr('nav.help') : undefined}
         title={padat ? tr('nav.help') : undefined}
-        className={`flex items-center rounded-md transition ${
+        className={`flex items-center rounded-lg transition ${
           padat
             ? `mx-auto h-11 w-11 justify-center ${
-                aktif('/help') ? 'bg-kz-menu-active text-brand-purple' : 'text-ink-faint hover:bg-canvas hover:text-ink'
+                aktif('/help') ? 'bg-kz-menu-active text-kz-menu-active-text' : 'text-ink-faint hover:bg-canvas hover:text-ink'
               }`
-            : `h-11 gap-2 px-3 text-[15px] font-bold tracking-[0.15px] ${
-                aktif('/help') ? 'bg-kz-menu-active text-brand-purple' : 'text-ink hover:bg-canvas'
+            : `gap-2.5 px-3 py-[11px] text-[15px] ${
+                aktif('/help') ? 'bg-kz-menu-active font-bold text-kz-menu-active-text' : 'font-medium text-ink hover:bg-canvas'
               }`
         }`}
       >
         <span
           aria-hidden="true"
-          className={`flex h-9 w-9 shrink-0 items-center justify-center ${aktif('/help') ? 'text-brand-purple' : 'text-ink-faint'}`}
+          className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center ${aktif('/help') ? 'text-kz-menu-active-text' : 'text-ink-faint'}`}
         >
-          <HelpCircle className="w-5 h-5" />
+          <HelpCircle className="w-[18px] h-[18px]" />
         </span>
         {!padat && <span>{tr('nav.help')}</span>}
       </Link>
@@ -319,11 +320,11 @@ export default function AdminShell({
   );
 
   // ===== Rangka semasa memuat / tiada kebenaran =====
-  // (Rupa mengikut Shell v3: bar sisi 290px, kepala 65px.)
+  // (Rupa mengikut Shell v4: bar sisi 248px, kepala putih.)
   if (!dibenarkan) {
     return (
       <div className="min-h-screen bg-canvas flex">
-        <div className="hidden xl:block w-[290px] shrink-0 bg-white shadow-bar p-4">
+        <div className="hidden xl:block w-[248px] shrink-0 bg-white shadow-bar p-4">
           <div className="h-7 w-32 bg-[#F4F4F6] rounded-lg animate-pulse mb-8" />
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
             <div key={i} className="h-11 bg-[#F4F4F6] rounded-xl animate-pulse mb-2" />
@@ -346,9 +347,9 @@ export default function AdminShell({
 
   return (
     <div className="min-h-screen bg-canvas flex">
-      {/* ===== Bar sisi desktop (>= 1200px): penuh 290px atau lajur ikon 72px ===== */}
+      {/* ===== Bar sisi desktop (>= 1200px): penuh 248px atau lajur ikon 72px ===== */}
       <aside
-        className={`hidden xl:flex flex-col ${kecil ? 'w-[72px]' : 'w-[290px]'} shrink-0 bg-white shadow-bar sticky top-0 h-screen transition-[width] duration-200`}
+        className={`hidden xl:flex flex-col ${kecil ? 'w-[72px]' : 'w-[248px]'} shrink-0 bg-white shadow-bar sticky top-0 h-screen transition-[width] duration-200`}
       >
         <div className={`flex h-[65px] shrink-0 items-center gap-2.5 ${kecil ? 'justify-center px-2' : 'px-6'}`}>
           {!kecil && (
@@ -382,7 +383,7 @@ export default function AdminShell({
       {laciOpen && (
         <div className="xl:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={tr('nav.dialogMenu')}>
           <div className="absolute inset-0 bg-black/50" onClick={() => setLaciOpen(false)} aria-hidden="true" />
-          <aside className="absolute left-0 top-0 bottom-0 w-[290px] max-w-[85vw] bg-white shadow-raised flex flex-col">
+          <aside className="absolute left-0 top-0 bottom-0 w-[248px] max-w-[85vw] bg-white shadow-raised flex flex-col">
             <div className="px-6 h-[65px] flex items-center justify-between shrink-0">
               <span className="inline-flex items-center gap-2.5">
                 <LogoMark size={28} />

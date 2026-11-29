@@ -103,6 +103,12 @@ export const en = {
     eduInvites: 'Invites',
     groupTeaching: 'Teaching',
     groupAssessment: 'Assessment',
+    // KZ-V4-1: bar atas pendidik dan kad pelan bar sisi.
+    mulaKuizLangsung: 'Start live quiz',
+    carianKelas: 'Search classes, quizzes or students',
+    kbCtrlK: 'Ctrl K',
+    pelanSemasa: 'Current plan',
+    penggunaanKelas: 'Class usage',
   },
   auth: {
     // Log masuk (src/app/login/page.tsx).
@@ -532,6 +538,7 @@ export const en = {
     codeCopied: 'Class code copied',
     classCodeOf: 'Class code {kod}',
     invitePeople: 'Invite people',
+    qrCode: 'Invite QR',
     studentOne: '{n} student',
     studentOther: '{n} students',
   },

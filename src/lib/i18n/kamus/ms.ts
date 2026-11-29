@@ -97,6 +97,12 @@ export const ms: Kamus = {
     eduInvites: 'Jemputan',
     groupTeaching: 'Pengajaran',
     groupAssessment: 'Penilaian',
+    // KZ-V4-1: bar atas pendidik dan kad pelan bar sisi.
+    mulaKuizLangsung: 'Mula kuiz langsung',
+    carianKelas: 'Cari kelas, kuiz atau pelajar',
+    kbCtrlK: 'Ctrl K',
+    pelanSemasa: 'Pelan semasa',
+    penggunaanKelas: 'Penggunaan kelas',
   },
   auth: {
     welcomeBack: 'Selamat datang kembali.',
@@ -501,6 +507,7 @@ export const ms: Kamus = {
     codeCopied: 'Kod kelas disalin',
     classCodeOf: 'Kod kelas {kod}',
     invitePeople: 'Jemput ahli',
+    qrCode: 'QR jemputan',
     studentOne: '{n} pelajar',
     studentOther: '{n} pelajar',
   },
