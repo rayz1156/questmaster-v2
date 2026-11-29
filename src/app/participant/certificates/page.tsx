@@ -176,7 +176,7 @@ export default function CertificatesPage() {
       )}
 
       {sijil.length === 0 ? (
-        <div className="bg-white rounded-[4px] shadow-card">
+        <div className="bg-white rounded-[14px] shadow-card">
           <EmptyState
             icon={<Award className="w-6 h-6" />}
             title={t("participant.noCertificatesYet")}
@@ -220,7 +220,7 @@ export default function CertificatesPage() {
                     <Link
                       href={`/sijil/${s.code}`}
                       target="_blank"
-                      className="inline-flex items-center justify-center gap-2 rounded-[4px] border border-hairline bg-white h-8 px-3 text-[12px] font-bold tracking-[0.26px] text-ink-muted hover:bg-canvas transition"
+                      className="inline-flex items-center justify-center gap-2 rounded-[10px] border border-hairline bg-white h-8 px-3 text-[12px] font-bold tracking-[0.26px] text-ink-muted hover:bg-canvas transition"
                     >
                       {t("common.verify")}
                     </Link>

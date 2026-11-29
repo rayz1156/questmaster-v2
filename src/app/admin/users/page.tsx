@@ -318,12 +318,12 @@ function SenaraiPengguna({
 
       {/* Bar tindakan pukal: hanya timbul bila ada emel belum sah dalam paparan */}
       {belumSahDalam.length > 0 && (
-        <div className="my-4 flex flex-wrap items-center gap-2 rounded-[4px] bg-amber-50 border border-amber-200 px-4 py-3 text-[14px]">
+        <div className="my-4 flex flex-wrap items-center gap-2 rounded-[14px] bg-amber-50 border border-amber-200 px-4 py-3 text-[14px]">
           <span className="font-bold text-amber-900">{t("admin.users.unverifiedCount", { n: belumSahDalam.length })}</span>
           <button
             type="button"
             onClick={() => setSelected(new Set(belumSahDalam))}
-            className="px-2 py-1 rounded-[4px] bg-white border border-amber-200 text-[12px] font-medium text-amber-900 hover:bg-amber-100"
+            className="px-2 py-1 rounded-[10px] bg-white border border-amber-200 text-[12px] font-medium text-amber-900 hover:bg-amber-100"
           >
             {t("admin.users.selectAll")}
           </button>
@@ -331,7 +331,7 @@ function SenaraiPengguna({
             <button
               type="button"
               onClick={() => setSelected(new Set())}
-              className="px-2 py-1 rounded-[4px] bg-white border border-amber-200 text-[12px] font-medium text-amber-900 hover:bg-amber-100"
+              className="px-2 py-1 rounded-[10px] bg-white border border-amber-200 text-[12px] font-medium text-amber-900 hover:bg-amber-100"
             >
               {t("admin.users.clear")}
             </button>
@@ -344,7 +344,7 @@ function SenaraiPengguna({
             type="button"
             disabled={selected.size === 0 || verifying}
             onClick={() => verifyEmails(Array.from(selected))}
-            className="ml-auto px-3 py-1.5 rounded-[4px] bg-green-600 text-white text-[13px] font-bold hover:bg-green-700 disabled:opacity-40"
+            className="ml-auto px-3 py-1.5 rounded-[10px] bg-green-600 text-white text-[13px] font-bold hover:bg-green-700 disabled:opacity-40"
           >
             {verifying ? t("admin.users.verifying") : t("admin.users.verifySelected", { n: selected.size })}
           </button>

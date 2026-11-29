@@ -599,7 +599,7 @@ export default function PeerReviewPage() {
             membuka justifikasi terima (penilai kekal tanpa nama). */}
         {keputusan && (
           penapis === "belum" ? (
-            <div className="bg-white rounded-[4px] shadow-card">
+            <div className="bg-white rounded-[14px] shadow-card">
               <CardHead
                 title={t('educator.peerReview.resultsFor', { nama: keputusan.round.name })}
                 subtitle={
@@ -679,7 +679,7 @@ export default function PeerReviewPage() {
                 if (barisTerbuka !== b.user_id) return null;
                 const just = justifikasiMengikut.get(b.user_id) ?? [];
                 return (
-                  <div className="rounded-[4px] border border-hairline bg-[#f8f9fc] p-4 text-[12px]">
+                  <div className="rounded-[14px] border border-hairline bg-[#f8f9fc] p-4 text-[12px]">
                     <div className="font-bold text-ink mb-1">
                       {t('educator.peerReview.justificationsFor', { nama: b.name || t('educator.peerReview.thisStudent') })}
                     </div>

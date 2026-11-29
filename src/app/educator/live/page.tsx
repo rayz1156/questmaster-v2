@@ -204,7 +204,7 @@ function QuizList() {
         <span className="flex items-center gap-3 py-3">
           <span
             aria-hidden="true"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] bg-[#ebe2ff] text-brand-purple"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#ebe2ff] text-brand-purple"
           >
             <Zap className="w-[18px] h-[18px]" />
           </span>
@@ -299,7 +299,7 @@ function QuizList() {
         {loading && <p className="text-sm text-ink-muted">{t("common.loading")}</p>}
 
         {!loading && senarai.length === 0 ? (
-          <div className="bg-white rounded-[4px] shadow-card">
+          <div className="bg-white rounded-[14px] shadow-card">
             <EmptyState
               icon={<Zap className="w-7 h-7" />}
               title={t("live.educatorList.firstTitle")}
@@ -355,7 +355,7 @@ function QuizList() {
       {loading && <p className="text-sm text-ink-muted">{t("common.loading")}</p>}
 
       {!loading && senarai.length === 0 ? (
-        <div className="bg-white rounded-[4px] shadow-card">
+        <div className="bg-white rounded-[14px] shadow-card">
           <EmptyState
             icon={<Zap className="w-7 h-7" />}
             title={t("live.educatorList.firstTitle")}

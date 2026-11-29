@@ -275,11 +275,11 @@ function Inner() {
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-7">
             {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-24 rounded-[4px] bg-canvas animate-pulse" />
+              <div key={i} className="h-24 rounded-[14px] bg-canvas animate-pulse" />
             ))}
           </div>
         ) : teams.length === 0 ? (
-          <div className="bg-white rounded-[4px] shadow-card">
+          <div className="bg-white rounded-[14px] shadow-card">
             <EmptyState
               icon={<Users className="w-6 h-6" />}
               title={t("participant.noTeamsInClassYet")}
@@ -334,7 +334,7 @@ function Inner() {
                               autoFocus
                               value={renameVal}
                               onChange={(e) => setRenameVal(e.target.value)}
-                              className="w-32 rounded-[4px] border border-hairline px-1 py-0.5 text-sm focus:border-brand-purple focus:outline-none"
+                              className="w-32 rounded-[10px] border border-hairline px-1 py-0.5 text-sm focus:border-brand-purple focus:outline-none"
                             />
                             <button
                               type="submit"

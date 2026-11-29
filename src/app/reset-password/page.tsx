@@ -50,13 +50,13 @@ function ResetInner(){
         <h1 className="text-[20px] font-bold tracking-tight text-ink">{t('auth.setNewPassword')}</h1>
       </div>
       {done?
-        <div className="bg-white rounded-[4px] border border-hairline p-6 space-y-3 shadow-card">
+        <div className="bg-white rounded-[14px] border border-hairline p-6 space-y-3 shadow-card">
           <h2 className="text-[16px] font-bold text-ink">{t('auth.passwordUpdated')}</h2>
           <p className="text-sm text-ink-muted">{t('auth.redirectingToSignIn')}</p>
         </div>
         :
-        <form onSubmit={submit} className="bg-white rounded-[4px] border border-hairline p-6 space-y-4 shadow-card">
-          {!ready && <p className="text-sm text-[#8A6100] bg-[#FEF6E7] rounded-[4px] px-3.5 py-2.5">{t('auth.validatingResetLink')}</p>}
+        <form onSubmit={submit} className="bg-white rounded-[14px] border border-hairline p-6 space-y-4 shadow-card">
+          {!ready && <p className="text-sm text-[#8A6100] bg-[#FEF6E7] rounded-[14px] px-3.5 py-2.5">{t('auth.validatingResetLink')}</p>}
           <div>
             <label className="block text-sm font-medium text-ink mb-1.5" htmlFor="password">{t('auth.newPassword')}</label>
             <input id="password" type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required className="input" placeholder={t('auth.newPasswordPlaceholder')}/>

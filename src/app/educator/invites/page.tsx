@@ -87,7 +87,7 @@ function EducatorInvitesPageInner() {
         <span className="flex items-center gap-3 py-3">
           <span
             aria-hidden="true"
-            className="h-10 w-10 shrink-0 rounded-[4px]"
+            className="h-10 w-10 shrink-0 rounded-[10px]"
             style={{ backgroundColor: i.class_color || "#6366f1" }}
           />
           <span className="min-w-0">
@@ -113,7 +113,7 @@ function EducatorInvitesPageInner() {
       key: "code",
       header: t('educator.invites.colCode'),
       render: (i) => (
-        <code className="font-mono text-[12px] bg-canvas border border-hairline rounded-[4px] px-2 py-1 text-ink-muted">
+        <code className="font-mono text-[12px] bg-canvas border border-hairline rounded-[10px] px-2 py-1 text-ink-muted">
           {i.code}
         </code>
       ),

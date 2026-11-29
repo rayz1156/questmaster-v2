@@ -157,8 +157,8 @@ function ButangTindakan({
       onClick={onClick}
       className={
         bahaya
-          ? "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[4px] border border-red-200 bg-white text-[13px] font-bold text-red-600 hover:bg-[#fce4e2] transition"
-          : "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[4px] border border-hairline bg-white text-[13px] font-bold text-ink-muted hover:bg-canvas transition"
+          ? "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[10px] border border-red-200 bg-white text-[13px] font-bold text-red-600 hover:bg-[#fce4e2] transition"
+          : "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[10px] border border-hairline bg-white text-[13px] font-bold text-ink-muted hover:bg-canvas transition"
       }
     >
       <span className="text-ink-faint shrink-0">{ikon}</span>
@@ -798,7 +798,7 @@ export default function Page({ params }: { params: { id: string } }) {
               type="button"
               disabled={pengesahanHapus !== namaPaparan}
               onClick={hapus}
-              className="inline-flex items-center justify-center gap-2 font-bold tracking-[0.26px] rounded-[4px] transition select-none h-9 px-[18px] py-[7px] text-[13px] bg-red-600 text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-2 font-bold tracking-[0.26px] rounded-[10px] transition select-none h-9 px-[18px] py-[7px] text-[13px] bg-red-600 text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Trash2 className="w-4 h-4" /> {t("admin.userDetail.deleteButton")}
             </button>

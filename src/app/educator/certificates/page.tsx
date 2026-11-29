@@ -154,7 +154,7 @@ export default function MyCertificateTemplatesPage() {
         description={t("certificates.list.description")}
       />
 
-      {msg && <div className="mb-4 rounded-[4px] border border-violet-200 bg-violet-50 p-4 text-sm text-ink-muted">{msg}</div>}
+      {msg && <div className="mb-4 rounded-[14px] border border-violet-200 bg-violet-50 p-4 text-sm text-ink-muted">{msg}</div>}
 
       {loading ? (
         <p className="text-sm text-ink-muted">{t("common.loadingDots")}</p>

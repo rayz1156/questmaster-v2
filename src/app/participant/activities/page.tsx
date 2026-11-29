@@ -174,7 +174,7 @@ function Inner() {
       {busy && hunts.length === 0 ? (
         <p className="text-sm text-ink-muted">{t("common.loading")}</p>
       ) : filteredHunts.length === 0 ? (
-        <div className="bg-white rounded-[4px] shadow-card">
+        <div className="bg-white rounded-[14px] shadow-card">
           <EmptyState
             icon={<ListChecks className="w-6 h-6" />}
             title={t("participant.noActivitiesYet")}

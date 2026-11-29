@@ -735,7 +735,7 @@ export default function Page({ params }: { params: { id: string } }) {
                         type="button"
                         onClick={() => togolCompletion(pas.id, sudah)}
                         disabled={toggling === pas.id}
-                        className={`w-full flex items-center gap-2 p-2 rounded-[4px] text-left transition ${
+                        className={`w-full flex items-center gap-2 p-2 rounded-[10px] text-left transition ${
                           sudah ? "bg-green-50" : "bg-[#f8f9fc] hover:bg-[#eff1f5]"
                         }`}
                       >

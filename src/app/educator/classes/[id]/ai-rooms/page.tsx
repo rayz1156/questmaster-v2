@@ -308,7 +308,7 @@ export default function HalamanBilikAiKelas() {
                 right={
                   <span
                     className={
-                      "text-[12px] font-bold px-2 py-1 rounded-[4px] " +
+                      "text-[12px] font-bold px-2 py-1 rounded-full " +
                       (room.status === "open"
                         ? "bg-[#e6fcf6] text-[#0e9f6e]"
                         : "bg-[#eff1f5] text-ink-faint")
@@ -355,7 +355,7 @@ export default function HalamanBilikAiKelas() {
                 <img
                   src={qr.dataUrl}
                   alt={t("aiRooms.classPage.qrAlt", { kod: qr.bilik.join_code })}
-                  className="mx-auto rounded-[4px]"
+                  className="mx-auto rounded-[10px]"
                   width={260}
                   height={260}
                 />

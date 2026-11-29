@@ -96,7 +96,7 @@ export default function Register() {
         </div>
 
         {done ? (
-          <div className="bg-white rounded-[4px] border border-hairline p-6 shadow-card">
+          <div className="bg-white rounded-[14px] border border-hairline p-6 shadow-card">
               <p className="text-sm text-ink-muted">
                 {t('auth.openLinkToConfirm')}
               </p>

@@ -315,7 +315,7 @@ function OutcomesPageInner() {
                   </div>
                 )}
                 {isTagging && (
-                  <div className="rounded-[4px] border border-hairline p-3 bg-canvas">
+                  <div className="rounded-[14px] border border-hairline p-3 bg-canvas">
                     <div className="text-[11px] font-bold uppercase tracking-[2.2px] text-ink-faint mb-2">{t('educator.outcomes.tagTitle')}</div>
                     {hunts.length === 0 && <div className="text-xs text-ink-faint">{t('educator.outcomes.noHunts')}</div>}
                     {hunts.map((h) => {

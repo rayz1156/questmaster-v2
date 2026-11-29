@@ -342,7 +342,7 @@ export default function ClassDetail() {
 
         {/* class-end-banner */}
         {klass.ended_at ? (
-          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-[4px] border border-[#f4bd0e]/50 bg-[#fef6e0] px-4 py-3 text-[13px] text-[#1f2b3a]">
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-[14px] border border-[#f4bd0e]/50 bg-[#fef6e0] px-4 py-3 text-[13px] text-[#1f2b3a]">
             <Inbox className="w-4 h-4 shrink-0 text-[#96661a]" />
             <span className="flex-1 min-w-0">
               <span className="font-bold">{t('educator.classDetail.endedTitle')}</span>
@@ -435,7 +435,7 @@ export default function ClassDetail() {
           subtitle={t('educator.classDetail.inviteSubtitle')}
         />
         <div className="mt-4 flex flex-wrap items-stretch gap-3">
-          <div className="flex-1 min-w-[180px] rounded-[4px] bg-[#f5f6fa] border border-hairline px-4 py-3 flex items-center justify-center font-mono text-lg tracking-[0.3em] font-bold text-ink">{klass.join_code}</div>
+          <div className="flex-1 min-w-[180px] rounded-[14px] bg-[#f5f6fa] border border-hairline px-4 py-3 flex items-center justify-center font-mono text-lg tracking-[0.3em] font-bold text-ink">{klass.join_code}</div>
           <Button
             variant="outline"
             onClick={() => { navigator.clipboard.writeText(klass.join_code); setMsg(t('educator.classDetail.codeCopied')); }}
@@ -544,7 +544,7 @@ export default function ClassDetail() {
         {marksFor && (
           <>
             <p className="text-[13px] text-ink-faint mb-4">{marksFor.name}</p>
-            <div className="bg-[#ebe2ff] border border-[#ebe2ff] rounded-[4px] px-4 py-3 mb-4 flex items-center justify-between">
+            <div className="bg-[#ebe2ff] border border-[#ebe2ff] rounded-[14px] px-4 py-3 mb-4 flex items-center justify-between">
               <span className="text-[14px] text-ink-muted">{t('educator.classDetail.adjustTotal')}</span>
               <span className={`font-extrabold text-[18px] ${marksAdj.reduce((t, a) => t + a.delta, 0) >= 0 ? 'text-[#1ee0ac]' : 'text-[#e85347]'}`}>
                 {marksAdj.reduce((t, a) => t + a.delta, 0) >= 0 ? '+' : ''}{marksAdj.reduce((t, a) => t + a.delta, 0)}
@@ -552,7 +552,7 @@ export default function ClassDetail() {
             </div>
             <div className="space-y-3 mb-4">
               <div className="flex gap-2">
-                <span className="inline-flex rounded-[4px] overflow-hidden border border-hairline">
+                <span className="inline-flex rounded-[10px] overflow-hidden border border-hairline">
                   <button
                     type="button"
                     onClick={() => setMarksSign(1)}
@@ -599,7 +599,7 @@ export default function ClassDetail() {
               {marksAdj.length === 0
                 ? <p className="text-[12px] text-ink-faint text-center py-3">{t('educator.classDetail.noAdjustments')}</p>
                 : marksAdj.map(a => (
-                  <div key={a.id} className="flex items-center gap-2 py-1.5 px-2 rounded-[4px] hover:bg-[#f8f9fc] text-[13px]">
+                  <div key={a.id} className="flex items-center gap-2 py-1.5 px-2 rounded-[10px] hover:bg-[#f8f9fc] text-[13px]">
                     <span className={`font-bold w-12 ${a.delta >= 0 ? 'text-[#1ee0ac]' : 'text-[#e85347]'}`}>{a.delta >= 0 ? '+' : ''}{a.delta}</span>
                     <span className="flex-1 text-ink-muted text-[12px] truncate">{a.reason || t('educator.classDetail.noReason')}</span>
                     <button

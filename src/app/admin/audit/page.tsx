@@ -474,7 +474,7 @@ export default function Page() {
 
                 <details className="border-t border-kz-line pt-3">
                   <summary className="text-[12px] font-medium text-ink-muted cursor-pointer">{t("admin.audit.rawData")}</summary>
-                  <pre className="mt-2 text-[11px] font-mono text-ink-muted whitespace-pre-wrap break-words bg-canvas rounded-[4px] p-3 overflow-x-auto">
+                  <pre className="mt-2 text-[11px] font-mono text-ink-muted whitespace-pre-wrap break-words bg-canvas rounded-[14px] p-3 overflow-x-auto">
                     {jsonRawat(item.meta)}
                   </pre>
                 </details>

@@ -648,7 +648,7 @@ export default function HalamanBilik() {
                 id="bilik-model"
                 value={bilik.modelId ?? ""}
                 onChange={(e) => void kemasBilik({ modelId: e.target.value || null })}
-                className="w-full h-9 rounded-[4px] border border-hairline bg-white px-3 text-[13px] mb-3"
+                className="w-full h-9 rounded-[10px] border border-hairline bg-white px-3 text-[13px] mb-3"
               >
                 <option value="">Model lalai pentadbir</option>
                 {models.map((m) => (

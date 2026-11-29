@@ -10,7 +10,7 @@ export default function Pending(){
   const { t } = useBahasa();
   return (<AuthSplit>
     <div className="w-full max-w-[380px]">
-      <div className="bg-white rounded-[4px] border border-hairline p-6 space-y-4 text-center shadow-card">
+      <div className="bg-white rounded-[14px] border border-hairline p-6 space-y-4 text-center shadow-card">
         <h1 className="text-[20px] font-bold tracking-tight text-ink">{t('auth.awaitingApproval')}</h1>
         <p className="text-sm text-ink-muted">{t('auth.awaitingBody')}</p>
         <button onClick={async()=>{ await supabase.auth.signOut(); window.location.href='/login'; }} className="btn-primary w-full">{t('common.signOut')}</button>

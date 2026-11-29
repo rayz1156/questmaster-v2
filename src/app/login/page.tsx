@@ -108,7 +108,7 @@ function LoginInner() {
           <p className="text-[14px] text-ink-muted mt-1">{t('auth.loginSubtitle')}</p>
         </div>
 
-        <div className="bg-white rounded-[4px] border border-hairline p-6 shadow-card">
+        <div className="bg-white rounded-[14px] border border-hairline p-6 shadow-card">
             <GoogleButton next={searchParams?.get('next') || undefined} className="mb-5 empty:hidden" />
 
             <form onSubmit={signIn}>

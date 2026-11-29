@@ -617,7 +617,7 @@ export default function Page() {
                         return (
                           <div key={q.id} className="list-row flex items-center gap-3">
                             <span
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] text-[14px] font-bold"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-[14px] font-bold"
                               style={{ backgroundColor: warna.latar, color: warna.teks }}
                               aria-hidden="true"
                             >
@@ -698,7 +698,7 @@ export default function Page() {
                       aria-disabled={!aktif}
                       className={`list-row flex items-center gap-3 transition hover:bg-canvas ${aktif ? "" : "pointer-events-none opacity-50"}`}
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] bg-kz-accent-soft text-brand-purple">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-kz-accent-soft text-brand-purple">
                         <Ikon className="h-5 w-5" aria-hidden="true" />
                       </span>
                       <span className="flex-1 text-[14px] font-medium text-ink">{p.label}</span>

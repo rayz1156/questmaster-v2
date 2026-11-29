@@ -361,7 +361,7 @@ const onPinToggle = async (k: EducatorClassRow) => {
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-3">
                               <span
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] text-[14px] font-bold"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-[14px] font-bold"
                                 style={{
                                   backgroundColor: k.color || warna.latar,
                                   color: k.color ? "#fff" : warna.teks,
@@ -412,9 +412,9 @@ const onPinToggle = async (k: EducatorClassRow) => {
                     {t("educator.classes.showing", { papar: senaraiPapar.length, jumlah: senaraiPapar.length })}
                   </span>
                   <div className="flex items-center gap-1" aria-label={t("educator.classes.pagination")}>
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-hairline text-[13px] text-ink-faint opacity-50">‹</span>
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] bg-brand-purple text-[13px] font-bold text-white">1</span>
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-hairline text-[13px] text-ink-faint opacity-50">›</span>
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-hairline text-[13px] text-ink-faint opacity-50">‹</span>
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand-purple text-[13px] font-bold text-white">1</span>
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-hairline text-[13px] text-ink-faint opacity-50">›</span>
                   </div>
                 </div>
               </div>
@@ -429,7 +429,7 @@ const onPinToggle = async (k: EducatorClassRow) => {
                     <div key={k.id} className="card p-4">
                       <div className="flex items-center gap-3">
                         <span
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] text-[14px] font-bold"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-[14px] font-bold"
                           style={{
                             backgroundColor: k.color || warna.latar,
                             color: k.color ? "#fff" : warna.teks,

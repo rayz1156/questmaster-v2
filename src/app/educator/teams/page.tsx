@@ -239,7 +239,7 @@ function TeamsInner() {
           {/* ── LEFT: Team list ── */}
           <div className={`flex flex-col ${sel ? "hidden" : ""}`}>
             {teams.length === 0 ? (
-              <div className="bg-white rounded-[4px] shadow-card">
+              <div className="bg-white rounded-[14px] shadow-card">
                 <EmptyState
                   icon={<Users className="w-6 h-6" />}
                   title={t('educator.people.teamsEmptyTitle')}
@@ -269,7 +269,7 @@ function TeamsInner() {
                 </div>
 
                 {selectMode && selected.size > 0 && (
-                  <div className="flex items-center gap-3 flex-wrap rounded-[4px] bg-[#f5f3fe] px-4 py-2.5 mb-4 border border-[#ebe2ff]">
+                  <div className="flex items-center gap-3 flex-wrap rounded-[14px] bg-[#f5f3fe] px-4 py-2.5 mb-4 border border-[#ebe2ff]">
                     <span className="text-sm text-ink">{t('educator.teams.nSelected', { n: selected.size })}</span>
                     {hunts.length > 0 && (
                       <>
@@ -396,7 +396,7 @@ function TeamsInner() {
                         hunts.map(h => {
                           const done = completions.find(c => c.hunt_id === h.id && c.team_id === sel.id);
                           return (
-                            <div key={h.id} className={`flex items-center gap-3 p-3 rounded-[4px] border transition ${done ? 'bg-[#e6fcf6] border-[#1ee0ac]/40' : 'bg-canvas border-hairline'}`}>
+                            <div key={h.id} className={`flex items-center gap-3 p-3 rounded-[14px] border transition ${done ? 'bg-[#e6fcf6] border-[#1ee0ac]/40' : 'bg-canvas border-hairline'}`}>
                               <input type="checkbox" checked={!!done} onChange={async()=>{
                                 try { if(done){if(!(await confirm({ title: t('educator.teams.unmarkConfirm', { nama: h.title }), tone: 'danger' })))return;await unmarkTeamCompletion(h.id,sel.id);}else{await markTeamCompletion(h.id,sel.id);} await reloadCompletions(); await reloadClassTeams(activeClassId); }catch(e:unknown){if(!String((e as { message?: string })?.message||'').toLowerCase().includes('duplicate'))alert((e as { message?: string }).message||t('educator.teams.failedGeneric'));await reloadCompletions();}
                               }} className="w-5 h-5 accent-brand-purple shrink-0"/>
@@ -413,9 +413,9 @@ function TeamsInner() {
                 {showBonusForm === sel.id ? (
                   <div className="space-y-2">
                     <div className="flex gap-2">
-                      <input type="number" placeholder={t('educator.teams.bonusPointsPlaceholder')} value={bonusInput} onChange={e=>setBonusInput(e.target.value)} className="input rounded-[4px] px-3 py-2 text-sm flex-1" data-testid="bonus-points-input"/>
+                      <input type="number" placeholder={t('educator.teams.bonusPointsPlaceholder')} value={bonusInput} onChange={e=>setBonusInput(e.target.value)} className="input rounded-[10px] px-3 py-2 text-sm flex-1" data-testid="bonus-points-input"/>
                     </div>
-                    <input type="text" placeholder={t('educator.teams.reasonPlaceholder')} value={bonusReason} onChange={e=>setBonusReason(e.target.value)} className="input rounded-[4px] px-3 py-2 text-sm w-full" data-testid="bonus-reason-input"/>
+                    <input type="text" placeholder={t('educator.teams.reasonPlaceholder')} value={bonusReason} onChange={e=>setBonusReason(e.target.value)} className="input rounded-[10px] px-3 py-2 text-sm w-full" data-testid="bonus-reason-input"/>
                     <div className="flex gap-2">
                       <Button size="sm" onClick={async()=>{
                         const n=parseInt(bonusInput,10);if(!Number.isFinite(n)||n===0)return;
@@ -480,8 +480,8 @@ function TeamsInner() {
 
       {/* ── CREATE MODAL ── */}
       <Modal open={showCreate} onClose={()=>setShowCreate(false)} title={t('educator.teams.createTitle')}>
-        {err && <div className="text-xs text-kz-down bg-[#fce4e2] rounded-[4px] px-3 py-2 mb-3">{err}</div>}
-        {!activeClassId && <div className="text-xs text-kz-warn bg-[#fef6e0] rounded-[4px] px-3 py-2 mb-3">{t('educator.teams.selectClassFirst')}</div>}
+        {err && <div className="text-xs text-kz-down bg-[#fce4e2] rounded-[14px] px-3 py-2 mb-3">{err}</div>}
+        {!activeClassId && <div className="text-xs text-kz-warn bg-[#fef6e0] rounded-[14px] px-3 py-2 mb-3">{t('educator.teams.selectClassFirst')}</div>}
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[2.2px] text-ink-faint mb-2">{t('educator.teams.singleTeam')}</p>
           <div className="space-y-3">

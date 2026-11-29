@@ -192,7 +192,7 @@ export default function UiKitPage() {
       />
 
       {/* ===== PageHead varian breadcrumb ===== */}
-      <Seksyen title="PageHead (breadcrumb)" note="Students / name with purple name, weight 400">
+      <Seksyen title="PageHead (breadcrumb)" note="v4: crumb 14px on top, name 28px bold #1f2b3a">
         <PageHead
           crumb="Students"
           name="Aisyah Rahman"
@@ -203,7 +203,7 @@ export default function UiKitPage() {
       </Seksyen>
 
       {/* ===== Butang ===== */}
-      <Seksyen title="Button" note="13px 700 ls 0.26px, height 36px, radius 4px; primary #854fff">
+      <Seksyen title="Button" note="v4: 15px 700, padding 12px 16px, radius 10px; primary #854fff">
         <Card>
           <div className="flex flex-wrap items-center gap-3">
             <Button>Primary</Button>
@@ -223,7 +223,7 @@ export default function UiKitPage() {
       </Seksyen>
 
       {/* ===== Kad ===== */}
-      <Seksyen title="Card, CardHead, CardSection" note="White, radius 4px, no border, card shadow, padding 24px">
+      <Seksyen title="Card, CardHead, CardSection" note="v4: white, border 1px #e5e9f2, radius 14px, card shadow, padding 20px">
         <Card>
           <CardHead
             title="Top Classes"
@@ -253,7 +253,7 @@ export default function UiKitPage() {
       </Seksyen>
 
       {/* ===== TileRow / PersonRow / Avatar ===== */}
-      <Seksyen title="TileRow, InitialTile, PersonRow, Avatar, AvatarGroup" note="Tile 40px radius 4px; avatar round; palette by index">
+      <Seksyen title="TileRow, InitialTile, PersonRow, Avatar, AvatarGroup" note="v4: tile 40px radius 10px; avatar round; palette by index">
         <Card>
           <div className="space-y-1">
             <TileRow title="Intro Quest" subtitle="12 challenges" value="1,240" valueSub="completions" index={2} />
@@ -276,7 +276,7 @@ export default function UiKitPage() {
       </Seksyen>
 
       {/* ===== Badge ===== */}
-      <Seksyen title="Badge" note="10.8px 500, height 20px, radius 3px; solid / dim / dot">
+      <Seksyen title="Badge" note="v4: 10.8px 500, height 20px, pill radius 999px; solid / dim / dot">
         <Card>
           <div className="flex flex-wrap items-center gap-3">
             {(Object.keys(WARNA_KIT) as (keyof typeof WARNA_KIT)[]).map((w) => (
@@ -311,7 +311,7 @@ export default function UiKitPage() {
       </Seksyen>
 
       {/* ===== Tabs ===== */}
-      <Seksyen title="Tabs" note="14px 700, active #854fff with 3px underline, gap 32px, base line #dbdfea; state tabs render buttons; `aktif` overrides path matching on link tabs (KZ-022b)">
+      <Seksyen title="Tabs" note="v4: 15px 700, active #5a2bd6 with 3px underline #854fff, gap 28px, base line #dbdfea; state tabs render buttons; `aktif` overrides path matching on link tabs (KZ-022b)">
         <Card>
           <Tabs
             items={[
@@ -408,7 +408,7 @@ export default function UiKitPage() {
       </Seksyen>
 
       {/* ===== Pagination berasingan ===== */}
-      <Seksyen title="Pagination" note="36px boxes with #e5e9f2 border, Prev 1 2 ... 6 7 Next">
+      <Seksyen title="Pagination" note="v4: 36px boxes radius 10px with #e5e9f2 border, Prev 1 2 ... 6 7 Next">
         <Card>
           <Pagination halaman={halaman} jumlah={7} onHalaman={setHalaman} />
         </Card>
@@ -532,7 +532,7 @@ export default function UiKitPage() {
       </Seksyen>
 
       {/* ===== Alert ===== */}
-      <Seksyen title="Alert" note="14px, padding 16px 20px (52px left with icon), radius 4px">
+      <Seksyen title="Alert" note="v4: 14px, padding 16px 20px (52px left with icon), radius 14px">
         <div className="space-y-3">
           <Alert tone="info" icon={<Info className="w-4 h-4" />}>Sample info alert with the exact info palette from the design system.</Alert>
           <Alert tone="success" icon={<CheckCircle2 className="w-4 h-4" />}>Sample success alert.</Alert>
@@ -542,7 +542,7 @@ export default function UiKitPage() {
       </Seksyen>
 
       {/* ===== Dropdown ===== */}
-      <Seksyen title="Dropdown" note="White, radius 4px, dropdown shadow, items 13px 500 padding 9px 20px, icon 16px left; keyboard accessible, Escape and outside click close it">
+      <Seksyen title="Dropdown" note="v4: white, radius 14px, border #e5e9f2, dropdown shadow, items 13px 500 padding 9px 20px, icon 16px left; keyboard accessible, Escape and outside click close it">
         <Card>
           <div className="flex flex-wrap gap-3">
             <Dropdown
@@ -563,7 +563,7 @@ export default function UiKitPage() {
       </Seksyen>
 
       {/* ===== Modal ===== */}
-      <Seksyen title="Modal" note="Radius 5px, head 18px 700 with icon close, body padding 28px (40px desktop), focus trapped, Escape closes">
+      <Seksyen title="Modal" note="v4: radius 14px, head 18px 700 with icon close, body padding 28px (40px desktop), focus trapped, Escape closes">
         <Card>
           <Button onClick={() => setModal(true)}>Open sample modal</Button>
         </Card>

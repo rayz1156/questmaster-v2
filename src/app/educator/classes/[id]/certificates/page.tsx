@@ -192,7 +192,7 @@ const MAX_SIG = 1024 * 1024;
 // yang meniru butang ghost sm kit. Komponen Button kit memulangkan <button>
 // atau <a>, jadi ia tidak boleh membungkus <input type="file" tersembunyi>.
 const LABEL_FAIL =
-  "inline-flex items-center justify-center gap-2 font-bold tracking-[0.26px] rounded-[4px] transition select-none h-8 px-3 text-[12px] text-ink-muted hover:bg-[#ebeef2] disabled:opacity-40";
+  "inline-flex items-center justify-center gap-2 font-bold tracking-[0.26px] rounded-[10px] transition select-none h-8 px-3 text-[12px] text-ink-muted hover:bg-[#ebeef2] disabled:opacity-40";
 
 export default function CertificatesPage() {
   const params = useParams<{ id: string }>();
@@ -1426,7 +1426,7 @@ export default function CertificatesPage() {
                 {(dialogTab === "gallery" ? pustaka.gallery : pustaka.mine).map((item) => (
                   <div
                     key={item.id}
-                    className={`rounded-[4px] border bg-white overflow-hidden flex flex-col ${
+                    className={`rounded-[14px] border bg-white overflow-hidden flex flex-col ${
                       item.locked ? "border-hairline" : "border-violet-200"
                     }`}
                   >
@@ -1707,7 +1707,7 @@ export default function CertificatesPage() {
 
                 {/* Panel medan isian (V2-016b) */}
                 {medanBuka === tpl.id && (
-                  <div className="mt-4 rounded-[4px] border border-kz-line bg-canvas p-6 space-y-4">
+                  <div className="mt-4 rounded-[14px] border border-kz-line bg-canvas p-6 space-y-4">
                     <div>
                       <h4 className="text-[16.8px] font-bold text-ink">{t("certificates.classPage.details")}</h4>
                       <p className="text-[13px] text-ink-faint mt-1">

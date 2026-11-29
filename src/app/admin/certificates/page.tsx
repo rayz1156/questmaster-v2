@@ -33,7 +33,7 @@ import { useBahasa } from "@/lib/i18n/BahasaProvider";
  * boleh membungkus input fail, jadi kelas butang outline disalin di sini).
  */
 const LABEL_BUTANG_FAIL =
-  "inline-flex items-center justify-center gap-2 h-9 px-[18px] py-[7px] text-[13px] font-bold tracking-[0.26px] rounded-[4px] bg-white border border-hairline text-ink-muted hover:bg-canvas transition cursor-pointer select-none disabled:opacity-40";
+  "inline-flex items-center justify-center gap-2 h-9 px-[18px] py-[7px] text-[13px] font-bold tracking-[0.26px] rounded-[10px] bg-white border border-hairline text-ink-muted hover:bg-canvas transition cursor-pointer select-none disabled:opacity-40";
 
 /** Nisbah halaman A4 landskap untuk kad pratonton. */
 const A4_NISBAH = "841.89 / 595.28";
