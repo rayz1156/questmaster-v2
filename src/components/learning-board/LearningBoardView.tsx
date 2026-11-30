@@ -190,11 +190,11 @@ export default function LearningBoardView({ classId, isEditor }: { classId: stri
         <div className="mx-4 mt-2 mb-8 flex flex-col lg:flex-row gap-4 items-stretch">
           <SessionRail
             columns={snap.columns}
-            activeId={activeColumnId ?? snap.columns[0]?.id ?? null}
+            activeId={activeColumnId}
             isEditor={isEditor}
             dragCardId={null}
             atasGridKecil
-            onSelect={goToColumn}
+            onSelect={(cid) => setActiveColumnId((prev) => (prev === cid ? null : cid))}
           >
             {isEditor && <NewColumnButton classId={classId} onCreated={refresh} penuh />}
           </SessionRail>
@@ -202,7 +202,7 @@ export default function LearningBoardView({ classId, isEditor }: { classId: stri
             classId={classId}
             snap={snap}
             isEditor={isEditor}
-            activeColumnId={activeColumnId ?? snap.columns[0]?.id ?? null}
+            activeColumnId={activeColumnId}
             onPlayVideo={(fileId, title) => setPlayingFileId({ fileId, title })}
             onOpenImage={(src, title) => setOpenImage({ src, title })}
             onChanged={refresh}
@@ -1502,8 +1502,11 @@ function MoodBoardGrid({
   );
 
   // KZ-V4-4: sesi terpilih untuk pengepala v4; lalai ialah sesi pertama.
-  const sesiTerpilih = snap.columns.find((c) => c.id === activeColumnId) ?? snap.columns[0] ?? null;
-  const jumlahItem = sesiTerpilih ? (sesiTerpilih.cards || []).length : allCards.length;
+  // CTO: tiada sesi dipilih = semua kad (tingkah laku asal); sesi dipilih = grid ditapis ke sesi itu,
+  // supaya pengepala, bilangan dan kad sentiasa sepadan.
+  const sesiTerpilih = activeColumnId ? (snap.columns.find((c) => c.id === activeColumnId) ?? null) : null;
+  const kadPaparan = sesiTerpilih ? allCards.filter((x) => x.columnId === sesiTerpilih.id) : allCards;
+  const jumlahItem = kadPaparan.length;
 
   const ensureUncategorizedColumn = async (): Promise<string | null> => {
     // Terima tajuk English asal dan tajuk terlokalisasi supaya lajur sedia ada
@@ -1542,13 +1545,13 @@ function MoodBoardGrid({
   };
 
   const EmptyState = () => (
-    <div className="mx-4 my-6 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-800 p-12 text-center text-slate-300 text-sm shadow-inner">
+    <div className="my-6 rounded-[14px] border border-dashed border-[#c9b6ff] bg-[#faf8ff] p-12 text-center text-[#526484] text-sm">
       {isEditor ? (
         <div className="flex flex-col items-center gap-3">
           <div>{t('boards.learning.noBoardItemsEditor')}</div>
           <button
             onClick={() => setPickerOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-white hover:bg-[#f2ecff] border border-[#dbdfea] text-[#5a2bd6] text-xs font-semibold"
           >
             <span className="text-base leading-none">+</span> {t('boards.learning.addResource')}
           </button>
@@ -1561,11 +1564,7 @@ function MoodBoardGrid({
 
   return (
     <div
-      className="flex-1 min-w-0 rounded-3xl px-4 sm:px-6 pt-6 pb-10 min-h-[60vh] shadow-inner relative"
-      style={{
-        background:
-          'radial-gradient(1200px 600px at 20% -10%, rgba(124,58,237,0.18), transparent 60%), radial-gradient(900px 500px at 90% 10%, rgba(14,165,233,0.18), transparent 55%), linear-gradient(180deg, #0f172a 0%, #111827 100%)',
-      }}
+      className="flex-1 min-w-0 rounded-[14px] bg-white border border-[#e5e9f2] px-4 sm:px-6 pt-6 pb-10 min-h-[60vh] relative"
     >
       {/* KZ-V4-4: pengepala sesi terpilih gaya v4 (tajuk 22px, subtajuk item,
           petunjuk seret untuk penyunting, butang utama Tambah item memanggil
@@ -1591,11 +1590,11 @@ function MoodBoardGrid({
         )}
       </div>
 
-      {allCards.length === 0 ? (
+      {kadPaparan.length === 0 ? (
         <EmptyState />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
-          {allCards.map(({ card, columnTitle, columnId }, idx) => {
+          {kadPaparan.map(({ card, columnTitle, columnId }, idx) => {
             const grad = cardGradient(columnTitle || columnId);
             return (
               <div key={card.id} className="group">
@@ -1613,12 +1612,12 @@ function MoodBoardGrid({
                     <span className="max-w-[160px] truncate">{columnTitle || t('boards.learning.uncategorizedPlain')}</span>
                   </div>
 
-                  <div className="text-slate-100">
+                  <div className="text-[#364a63]">
                     <CardRenderer
                       classId={classId}
                       card={card}
                       cardIndex={idx}
-                      totalCards={allCards.length}
+                      totalCards={kadPaparan.length}
                       isEditor={isEditor}
                       mood
                       onPlayVideo={onPlayVideo}
