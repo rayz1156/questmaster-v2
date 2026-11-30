@@ -3,31 +3,28 @@ import Link from "next/link";
 import Shell from "@/components/Shell";
 import { EDU_TABS } from '@/lib/eduTabs';
 import { useEffect, useMemo, useState } from "react";
-import {Plus, Trash2, GraduationCap, Copy, User as UserIcon, Mail, Check, CopyPlus, Pin, PinOff} from "lucide-react";
-import { listMyEducatorClasses, createClass, deleteClass, listMyClassEducatorInvites, acceptClassEducatorInviteByCode, duplicateClass, leaveClassAsEducator, listMyClassActivity, pinClass, unpinClass, type MyClassActivityRow } from "@/lib/data";
-import type { EducatorClassRow, MyClassEducatorInvite } from "@/lib/types";
+import {Plus, Trash2, GraduationCap, Copy, User as UserIcon, Mail, Check, CopyPlus, Pin, PinOff, ChevronRight} from "lucide-react";
+import { listMyEducatorClasses, createClass, deleteClass, listSubmissionsForOwner, listMyClassEducatorInvites, acceptClassEducatorInviteByCode, duplicateClass, leaveClassAsEducator, listMyClassActivity, pinClass, unpinClass, type MyClassActivityRow } from "@/lib/data";
+import type { EducatorClassRow, MyClassEducatorInvite, Submission, Challenge } from "@/lib/types";
 import { statusKelas, susunKelas, tapisKelas } from "@/lib/kelasStatus";
 import { useConfirm } from '@/components/ui/ConfirmProvider';
-import RowMenu from "@/components/ui/RowMenu";
+import RowMenu, { type RowMenuItem } from "@/components/ui/RowMenu";
 import { pelanSaya, mesejHad, tanpaHad, HAD_PELAN, type RingkasanPelan } from "@/lib/pelan";
 import HadPelanNotis from "@/components/HadPelanNotis";
 import { HardDrive } from "lucide-react";
-import { inisial, warnaIndeks } from "@/lib/papanPemukaPeserta";
-import { useBahasa, type FungsiT } from "@/lib/i18n/BahasaProvider";
-import { LOKAL } from "@/lib/i18n";
+import { useBahasa } from "@/lib/i18n/BahasaProvider";
+import KadKelasV4 from "@/components/educator/KadKelasV4";
 
-// Label peranan pendidik ikut bahasa skrin; nilai teknikal role tidak diubah.
-function roleLabel(role: string, t: FungsiT): string {
-  if (role === "owner") return t("educator.classes.roleOwner");
-  if (role === "co-creator" || role === "co_creator") return t("educator.classes.roleCocreator");
-  if (role === "co-educator" || role === "co_educator") return t("educator.classes.roleCoeducator");
-  return role;
-}
+// Bentuk baris senarai hantaran pendidik (listSubmissionsForOwner).
+type HantaranPemilik = Submission & { challenge?: Challenge };
+
+// UMPAN bagi kad "aktiviti minggu ini": 7 hari ke belakang.
+const HARI_MINGGU = 7;
 
 export default function EduClasses() {
   const [classes, setClasses] = useState<EducatorClassRow[]>([]);
   const confirm = useConfirm();
-  const { t, bahasa } = useBahasa();
+  const { t } = useBahasa();
   const [invites, setInvites] = useState<MyClassEducatorInvite[]>([]);
   const [loading, setLoading] = useState(true);
   const [showNew, setShowNew] = useState(false);
@@ -39,24 +36,30 @@ export default function EduClasses() {
   const [inviteBusy, setInviteBusy] = useState<string | null>(null);
   const [inviteMsg, setInviteMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [pelan, setPelan] = useState<RingkasanPelan | null>(null);
-  // V2-005: pin, tab Aktif/Tamat dan carian
+  // V2-005: pin, tab Aktif/Tamat dan carian; KZ-V4-2: jalur perlu tindakan.
   const [aktiviti, setAktiviti] = useState<MyClassActivityRow[]>([]);
   const [tab, setTab] = useState<"aktif" | "tamat">("aktif");
   const [cari, setCari] = useState("");
   const [pinMsg, setPinMsg] = useState<string | null>(null);
+  // KZ-V4-2: hantaran tertunda untuk kad "perlu dinilai".
+  const [hantaran, setHantaran] = useState<HantaranPemilik[]>([]);
+  // KZ-V4-2: carian dari URL (?q=) dibaca sekali selepas muat.
+  const [urlDibaca, setUrlDibaca] = useState(false);
 
   const reload = async () => {
     try {
-      const [cls, inv, pl, ak] = await Promise.all([
+      const [cls, inv, pl, ak, sub] = await Promise.all([
         listMyEducatorClasses(),
         listMyClassEducatorInvites(),
         pelanSaya(),
         listMyClassActivity().catch(() => [] as MyClassActivityRow[]),
+        listSubmissionsForOwner().catch(() => [] as HantaranPemilik[]),
       ]);
       setClasses(cls);
       setInvites(inv);
       setPelan(pl);
       setAktiviti(ak);
+      setHantaran(sub);
     } catch (e: any) {
       setErr(e.message || t("papanKelas.failedToLoad"));
     } finally {
@@ -64,6 +67,18 @@ export default function EduClasses() {
     }
   };
   useEffect(() => { reload(); }, []);
+
+  // Nilai awal medan carian: parameter ?q= daripada URL (penemuan KZ-V4-1:
+  // bar atas memaut ke /educator/classes?q=). Dibaca sekali selepas muat supaya
+  // prerender terus lulus tanpa Suspense.
+  useEffect(() => {
+    if (urlDibaca) return;
+    setUrlDibaca(true);
+    try {
+      const q = new URLSearchParams(window.location.search).get("q");
+      if (q) setCari(q);
+    } catch { /* URL tidak sah: kekal nilai kosong */ }
+  }, [urlDibaca]);
 
   const onCreate = async () => {
     setErr(null);
@@ -77,7 +92,6 @@ export default function EduClasses() {
       setErr(mesejHad(e, t("educator.classes.createFailed")));
     } finally { setBusy(false); }
   };
-
 
   // --- Duplicate class state ---
   const [dupTarget, setDupTarget] = useState<EducatorClassRow | null>(null);
@@ -148,10 +162,10 @@ export default function EduClasses() {
   };
 
   // V2-005: semat atau tanggalkan sematan kelas. Had 3 pin dikira daripada
-// baris aktiviti; pada had, item Pin masih dipaparkan tetapi mesej jelas
-// ditunjukkan. Ralat pangkalan data (contoh perlumbaan pada had) dipaparkan
-// juga kerana pencetus mungkin menolak walaupun kiraan klien belum sampai 3.
-const onPinToggle = async (k: EducatorClassRow) => {
+  // baris aktiviti; pada had, item Pin masih dipaparkan tetapi mesej jelas
+  // ditunjukkan. Ralat pangkalan data (contoh perlumbaan pada had) dipaparkan
+  // juga kerana pencetus mungkin menolak walaupun kiraan klien belum sampai 3.
+  const onPinToggle = async (k: EducatorClassRow) => {
     const sudahPin = aktiviti.some(a => a.class_id === k.id && a.pinned);
     if (!sudahPin && aktiviti.filter(a => a.pinned).length >= 3) {
       setPinMsg(t("educator.classes.pinLimit"));
@@ -186,14 +200,33 @@ const onPinToggle = async (k: EducatorClassRow) => {
   const pinnedIds = useMemo(() => new Set(aktiviti.filter(a => a.pinned).map(a => a.class_id)), [aktiviti]);
   const kelasAktif = useMemo(() => susunKelas(classes.filter(k => statusKelas(k) === "aktif"), aktiviti), [classes, aktiviti]);
   const kelasTamat = useMemo(() => susunKelas(classes.filter(k => statusKelas(k) === "tamat"), aktiviti), [classes, aktiviti]);
-  // Medan carian hanya muncul apabila jumlah semua kelas melebihi 8.
-  const carianAktif = classes.length > 8;
   const senaraiTab = tab === "aktif" ? kelasAktif : kelasTamat;
-  const senaraiPapar = carianAktif ? tapisKelas(senaraiTab, cari) : senaraiTab;
+  const senaraiPapar = tapisKelas(senaraiTab, cari);
 
-  // Menu "..." setiap baris kelas (KZ-020): tindakan sedia ada daripada
-  // kad V2-005, ditambah "Copy class code" yang dahulunya butang Copy.
-  const menuTindakan = (k: EducatorClassRow, dipin: boolean) => [
+  // KZ-V4-2: peta class_id -> last_activity_at untuk bar penglibatan kad.
+  const aktivitiKelas = useMemo(() => {
+    const m = new Map<string, string | null>();
+    for (const a of aktiviti) m.set(a.class_id, a.last_activity_at);
+    return m;
+  }, [aktiviti]);
+
+  // KZ-V4-2: kiraan untuk jalur "perlu tindakan". Kad tanpa data
+  // boleh dipercayai disorok, bukan memaparkan sifar palsu.
+  const hantaranTertunda = useMemo(() => hantaran.filter(s => s.status === "pending"), [hantaran]);
+  const kelasAktifMinggu = useMemo(() => {
+    const sempadan = Date.now() - HARI_MINGGU * 86400000;
+    return aktiviti.filter(a => a.last_activity_at != null && new Date(a.last_activity_at).getTime() >= sempadan).length;
+  }, [aktiviti]);
+  // Pautan hantaran sedia ada bagi hantaran tertunda pertama.
+  const pautanHantaran = useMemo(() => {
+    const pertama = hantaranTertunda.find(s => s.challenge?.hunt_id);
+    return pertama?.challenge?.hunt_id
+      ? `/educator/activities/${pertama.challenge.hunt_id}/submissions`
+      : "/educator/activities";
+  }, [hantaranTertunda]);
+
+  // Menu "..." setiap kad kelas (KZ-020): tindakan sedia ada.
+  const menuTindakan = (k: EducatorClassRow, dipin: boolean): RowMenuItem[] => [
     ...(dipin
       ? [{ label: t("educator.classes.menuUnpin"), icon: <PinOff className="w-4 h-4"/>, onSelect: () => onPinToggle(k) }]
       : [{ label: t("educator.classes.menuPin"), icon: <Pin className="w-4 h-4"/>, onSelect: () => onPinToggle(k) }]),
@@ -206,18 +239,52 @@ const onPinToggle = async (k: EducatorClassRow) => {
     ]),
   ];
 
+  // Kad "perlu tindakan": label berwarna, nilai besar, huraian, boleh klik.
+  const kadTindakan: {
+    label: string; warna: string; nilai: number; huraian: string; href: string;
+  }[] = [
+    { label: t("educator.classes.needsGradingLabel"), warna: "#b5520f", nilai: hantaranTertunda.length, huraian: t("educator.classes.needsGradingDesc"), href: pautanHantaran },
+    { label: t("educator.classes.weeklyActivityLabel"), warna: "#2f6fde", nilai: kelasAktifMinggu, huraian: t("educator.classes.weeklyActivityDesc"), href: "#senarai-kelas" },
+    { label: t("educator.classes.inviteCardLabel"), warna: "#1f9254", nilai: invites.length, huraian: t("educator.classes.inviteCardDesc"), href: "#jemputan" },
+  ];
+  const kadTindakanPapar = kadTindakan.filter(k => k.nilai > 0);
+
   return (
     <Shell tabs={EDU_TABS}>
       <div className="flex items-end justify-between gap-4 flex-wrap mb-7">
         <div>
-          <h1 className="page-title">{t("educator.classes.title")}</h1>
-          <p className="page-subtitle">{t("educator.classes.subtitle")}</p>
+          <h1 className="text-[30px] font-bold text-[#1f2b3a] leading-tight">{t("educator.classes.title")}</h1>
+          <p className="text-[16px] text-[#526484] mt-1">{t("educator.classes.subtitle")}</p>
         </div>
-        <button onClick={() => setShowNew(s => !s)} className="btn-primary"><Plus className="w-4 h-4"/> {t("educator.classes.newClass")}</button>
+        <div className="flex items-center gap-2 flex-wrap">
+          {invites.length > 0 && (
+            <a href="#jemputan" className="btn-secondary">
+              <Mail className="w-4 h-4"/> {t("educator.classes.invitesBtn")} ({invites.length})
+            </a>
+          )}
+          <button onClick={() => setShowNew(s => !s)} className="btn-primary"><Plus className="w-4 h-4"/> {t("educator.classes.newClass")}</button>
+        </div>
       </div>
 
+      {/* Jalur "perlu tindakan" KZ-V4-2: kad tanpa data disorok. */}
+      {kadTindakanPapar.length > 0 && (
+        <div className="grid gap-4 mb-6 sm:grid-cols-2 lg:grid-cols-3">
+          {kadTindakanPapar.map((kad) => (
+            <a
+              key={kad.label}
+              href={kad.href}
+              className="block bg-white border border-[#e5e9f2] rounded-[14px] p-5 hover:border-[#c9b6ff] transition"
+            >
+              <div className="text-[13px] font-bold uppercase tracking-wide" style={{ color: kad.warna }}>{kad.label}</div>
+              <div className="text-[32px] font-bold text-[#1f2b3a] leading-tight my-1">{kad.nilai}</div>
+              <div className="text-[14px] text-[#526484]">{kad.huraian}</div>
+            </a>
+          ))}
+        </div>
+      )}
+
       {invites.length > 0 && (
-        <div className="surface p-5 mb-6">
+        <div id="jemputan" className="surface p-5 mb-6">
           <div className="flex items-center gap-2 mb-1">
             <Mail className="w-4 h-4 text-brand-purple"/>
             <div className="font-semibold text-ink">{t("educator.classes.invitedCoteach")}</div>
@@ -232,10 +299,7 @@ const onPinToggle = async (k: EducatorClassRow) => {
                 <span className="w-8 h-8 rounded-lg shrink-0" style={{ background: i.class_color || "#7057D9" }}/>
                 <div className="flex-1 min-w-0">
                   <div className="font-medium text-ink truncate">{i.class_name}</div>
-                  <div className="text-xs text-ink-faint truncate">{t("educator.classes.invitedBy", {
-                    nama: i.inviter_name || t("educator.classes.anotherEducator"),
-                    tarikh: new Date(i.expires_at).toLocaleDateString(LOKAL[bahasa]),
-                  })}</div>
+                  <div className="text-xs text-ink-faint truncate">{t("educator.classes.invitedBy", { nama: i.inviter_name || t("educator.classes.anotherEducator") })}</div>
                 </div>
                 <code className="code-chip text-xs hidden sm:block">{i.code}</code>
                 <button disabled={inviteBusy === i.code} onClick={() => onAcceptInvite(i.code)} className="btn-secondary py-1.5 px-3 text-sm"><Check className="w-4 h-4"/> {t("educator.classes.accept")}</button>
@@ -298,177 +362,71 @@ const onPinToggle = async (k: EducatorClassRow) => {
           <button onClick={() => setShowNew(true)} className="btn-primary">{t("educator.classes.createFirst")}</button>
         </div>
       ) : (
-        <>
-          {/* Tab Active/Ended dan mesej pin (V2-005) */}
-          <div className="flex items-center gap-2 mb-4 flex-wrap">
-            <button
-              onClick={() => setTab("aktif")}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition ${
-                tab === "aktif"
-                  ? "bg-violet-50 border border-violet-200 text-brand-purple"
-                  : "bg-white border-hairline text-ink-muted hover:text-ink"
-              }`}
-            >
-              {t("educator.classes.tabActive")} ({kelasAktif.length})
-            </button>
-            <button
-              onClick={() => setTab("tamat")}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition ${
-                tab === "tamat"
-                  ? "bg-violet-50 border border-violet-200 text-brand-purple"
-                  : "bg-white border-hairline text-ink-muted hover:text-ink"
-              }`}
-            >
-              {t("educator.classes.tabEnded")} ({kelasTamat.length})
-            </button>
-            {pinMsg && <span className="text-sm text-ink-muted">{pinMsg}</span>}
-          </div>
-
-          {carianAktif && (
+        <div id="senarai-kelas">
+          {/* Segmen status + carian; carian membaca ?q= sebagai nilai awal. */}
+          <div className="flex items-center gap-3 mb-4 flex-wrap">
+            <div className="inline-flex bg-white border border-[#dbdfea] rounded-[10px] p-1">
+              <button
+                onClick={() => setTab("aktif")}
+                className={`px-3.5 py-1.5 rounded-[7px] text-sm font-medium transition ${
+                  tab === "aktif" ? "bg-[#f2ecff] text-[#5a2bd6]" : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {t("educator.classes.tabActive")} ({kelasAktif.length})
+              </button>
+              <button
+                onClick={() => setTab("tamat")}
+                className={`px-3.5 py-1.5 rounded-[7px] text-sm font-medium transition ${
+                  tab === "tamat" ? "bg-[#f2ecff] text-[#5a2bd6]" : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {t("educator.classes.tabEnded")} ({kelasTamat.length})
+              </button>
+            </div>
             <input
-              className="input mb-4"
+              className="input mb-0 max-w-xs flex-1"
               placeholder={t("educator.classes.searchPlaceholder")}
               value={cari}
               onChange={e => setCari(e.target.value)}
+              aria-label={t("educator.classes.searchPlaceholder")}
             />
-          )}
+            {pinMsg && <span className="text-sm text-ink-muted">{pinMsg}</span>}
+          </div>
 
           {senaraiPapar.length === 0 ? (
             <div className="surface py-12 text-center text-sm text-ink-muted">
               {t("educator.classes.noMatch", { cari })}
             </div>
           ) : (
-            <>
-              {/* Jadual gaya Students (desktop >= 768px). Logik tindakan
-                  kekal sama; hanya rupa yang ditukar. */}
-              <div className="surface hidden md:block">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="t-head">
-                      <th className="px-6 py-4 font-normal">{t("educator.classes.colClass")}</th>
-                      <th className="px-6 py-4 font-normal">{t("educator.classes.colStatus")}</th>
-                      <th className="px-6 py-4 font-normal">{t("educator.classes.colCreated")}</th>
-                      <th className="w-14" aria-label={t("educator.classes.colActions")} />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {senaraiPapar.map((k, i) => {
-                      const tamat = statusKelas(k) === "tamat";
-                      const dipin = pinnedIds.has(k.id);
-                      const warna = warnaIndeks(i);
-                      return (
-                        <tr key={k.id} className="t-row">
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-3">
-                              <span
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-[14px] font-bold"
-                                style={{
-                                  backgroundColor: k.color || warna.latar,
-                                  color: k.color ? "#fff" : warna.teks,
-                                }}
-                                aria-hidden="true"
-                              >
-                                {inisial(k.name)}
-                              </span>
-                              <div className="min-w-0">
-                                <Link
-                                  href={`/educator/classes/${k.id}`}
-                                  className="flex items-center gap-1.5 text-[14px] font-medium text-ink hover:text-brand-purple transition"
-                                >
-                                  <span className="truncate">{k.name}</span>
-                                  {dipin && <Pin className="w-3.5 h-3.5 fill-current text-brand-purple shrink-0" aria-label={t("educator.classes.pinned")}/>}
-                                </Link>
-                                <div className="text-xs text-ink-faint truncate">
-                                  {t("educator.classes.codeRole", { kod: k.join_code, peranan: roleLabel(k.role, t) })}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4">
-                            <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted">
-                              <span
-                                className={`h-1.5 w-1.5 rounded-full ${tamat ? "bg-kz-down" : "bg-kz-up"}`}
-                                aria-hidden="true"
-                              />
-                              {tamat ? t("educator.classes.statusEnded") : t("educator.classes.statusActive")}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 text-[13px] text-ink-muted">
-                            {new Date(k.created_at).toLocaleDateString(LOKAL[bahasa])}
-                          </td>
-                          <td className="px-6 py-4 text-right align-middle">
-                            <RowMenu items={menuTindakan(k, dipin)} />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                {/* Bar bawah jadual: kiraan dan penombolan berkotak.
-                    Semua kelas muat satu halaman (tiada API penombolan),
-                    jadi Prev/Next dilumpuhkan jujur. */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-kz-line px-6 py-3">
-                  <span className="text-[13px] text-ink-faint">
-                    {t("educator.classes.showing", { papar: senaraiPapar.length, jumlah: senaraiPapar.length })}
-                  </span>
-                  <div className="flex items-center gap-1" aria-label={t("educator.classes.pagination")}>
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-hairline text-[13px] text-ink-faint opacity-50">‹</span>
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand-purple text-[13px] font-bold text-white">1</span>
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-hairline text-[13px] text-ink-faint opacity-50">›</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Telefon: senarai kad, bukan jadual. */}
-              <div className="flex flex-col gap-3 md:hidden">
-                {senaraiPapar.map((k, i) => {
-                  const tamat = statusKelas(k) === "tamat";
-                  const dipin = pinnedIds.has(k.id);
-                  const warna = warnaIndeks(i);
-                  return (
-                    <div key={k.id} className="card p-4">
-                      <div className="flex items-center gap-3">
-                        <span
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-[14px] font-bold"
-                          style={{
-                            backgroundColor: k.color || warna.latar,
-                            color: k.color ? "#fff" : warna.teks,
-                          }}
-                          aria-hidden="true"
-                        >
-                          {inisial(k.name)}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <Link
-                          href={`/educator/classes/${k.id}`}
-                          className="flex items-center gap-1.5 text-[14px] font-medium text-ink hover:text-brand-purple transition"
-                          >
-                          <span className="truncate">{k.name}</span>
-                          {dipin && <Pin className="w-3.5 h-3.5 fill-current text-brand-purple shrink-0" aria-label={t("educator.classes.pinned")}/>}
-                          </Link>
-                          <div className="text-xs text-ink-faint truncate">
-                          {t("educator.classes.codeRole", { kod: k.join_code, peranan: roleLabel(k.role, t) })}
-                          </div>
-                          </div>
-                          <RowMenu items={menuTindakan(k, dipin)} />
-                          </div>
-                          <div className="mt-3 flex items-center justify-between text-[13px] text-ink-muted">
-                          <span className="inline-flex items-center gap-1.5">
-                          <span
-                          className={`h-1.5 w-1.5 rounded-full ${tamat ? "bg-kz-down" : "bg-kz-up"}`}
-                          aria-hidden="true"
-                          />
-                          {tamat ? t("educator.classes.statusEnded") : t("educator.classes.statusActive")}
-                          </span>
-                          <span>{new Date(k.created_at).toLocaleDateString(LOKAL[bahasa])}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
+            <div className="grid gap-5 grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
+              {senaraiPapar.map((k, i) => {
+                const dipin = pinnedIds.has(k.id);
+                return (
+                  <KadKelasV4
+                    key={k.id}
+                    kelas={k}
+                    indeks={i}
+                    dipin={dipin}
+                    lastActivity={aktivitiKelas.get(k.id) ?? null}
+                    menuItems={menuTindakan(k, dipin)}
+                  />
+                );
+              })}
+              {/* Kad cipta kelas baharu: bergaris putus-putus. */}
+              <button
+                type="button"
+                onClick={() => setShowNew(true)}
+                className="min-h-[220px] border-2 border-dashed border-[#c9b6ff] rounded-[14px] p-5 flex flex-col items-center justify-center gap-2 text-[#5a2bd6] hover:bg-[#f8f5ff] transition"
+              >
+                <span className="w-11 h-11 rounded-full bg-[#f2ecff] flex items-center justify-center">
+                  <Plus className="w-5 h-5"/>
+                </span>
+                <span className="text-sm font-semibold">{t("educator.classes.newClassCard")}</span>
+                <ChevronRight className="w-4 h-4 opacity-60" aria-hidden="true"/>
+              </button>
+            </div>
           )}
-        </>
+        </div>
       )}
       {dupTarget && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => !dupBusy && setDupTarget(null)}>
