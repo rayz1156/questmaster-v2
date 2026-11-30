@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { formatDuration, hostnameFromUrl, type LearningCard, type LearningCardType, type LearningColumn } from '@/lib/learning-boards';
 import VideoLightbox from './VideoLightbox';
 import ImageLightbox from './ImageLightbox';
@@ -10,7 +10,7 @@ import { importLearningBoardFromClass, listMyEducatorClasses } from '@/lib/data'
 import { mampatImej } from '@/lib/mampatImej';
 import { FolderInput } from 'lucide-react';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
-import { terjemahBilangan } from '@/lib/i18n';
+import { terjemahBilangan, type KunciKamus } from '@/lib/i18n';
 import { useBahasa } from '@/lib/i18n/BahasaProvider';
 
 
@@ -147,17 +147,18 @@ export default function LearningBoardView({ classId, isEditor }: { classId: stri
   return (
     <div className="h-full">
       <div className="px-4 pt-3 flex items-center justify-end">
-        <div className="inline-flex rounded-xl border border-hairline bg-white overflow-hidden text-sm">
+        {/* KZ-V4-4: segmen susun atur gaya v4 (putih, sempadan #dbdfea, sudut 10px). */}
+        <div className="inline-flex rounded-[10px] border border-[#dbdfea] bg-white overflow-hidden text-[14px]">
           <button
             type="button"
             onClick={() => changeLayout('columns')}
-            className={`px-3.5 py-1.5 font-medium transition ${layoutMode === 'columns' ? 'bg-[#F4F2FD] text-brand-purple' : 'text-ink-muted hover:text-ink'}`}
+            className={`px-3.5 py-1.5 font-medium transition ${layoutMode === 'columns' ? 'bg-[#f2ecff] text-[#5a2bd6]' : 'text-ink-muted hover:text-ink'}`}
             title={t('boards.learning.layoutColumnsTitle')}
           >{t('boards.learning.layoutColumns')}</button>
           <button
             type="button"
             onClick={() => changeLayout('mood')}
-            className={`px-3.5 py-1.5 font-medium transition border-l border-hairline ${layoutMode === 'mood' ? 'bg-[#F4F2FD] text-brand-purple' : 'text-ink-muted hover:text-ink'}`}
+            className={`px-3.5 py-1.5 font-medium transition border-l border-[#dbdfea] ${layoutMode === 'mood' ? 'bg-[#f2ecff] text-[#5a2bd6]' : 'text-ink-muted hover:text-ink'}`}
             title={t('boards.learning.layoutMoodTitle')}
           >{t('boards.learning.layoutMood')}</button>
           {isEditor && (
@@ -185,20 +186,34 @@ export default function LearningBoardView({ classId, isEditor }: { classId: stri
       )}
 
       {layoutMode === 'mood' ? (
-        <MoodBoardGrid
-          classId={classId}
-          snap={snap}
-          isEditor={isEditor}
-          onPlayVideo={(fileId, title) => setPlayingFileId({ fileId, title })}
-          onOpenImage={(src, title) => setOpenImage({ src, title })}
-          onChanged={refresh}
-          onEdit={setEditCardTarget}
-          moveCard={moveCard}
-        onAddCard={async (columnId: string, insertIndex?: number | null) => {
-          try { await refresh(); } catch {}
-          setAddCardTarget({ columnId, insertIndex: typeof insertIndex === 'number' ? insertIndex : null });
-        }}
-        />
+        /* KZ-V4-4: rel sesi di kiri, grid kad di kanan; rel di atas grid pada skrin kecil. */
+        <div className="mx-4 mt-2 mb-8 flex flex-col lg:flex-row gap-4 items-stretch">
+          <SessionRail
+            columns={snap.columns}
+            activeId={activeColumnId ?? snap.columns[0]?.id ?? null}
+            isEditor={isEditor}
+            dragCardId={null}
+            atasGridKecil
+            onSelect={goToColumn}
+          >
+            {isEditor && <NewColumnButton classId={classId} onCreated={refresh} penuh />}
+          </SessionRail>
+          <MoodBoardGrid
+            classId={classId}
+            snap={snap}
+            isEditor={isEditor}
+            activeColumnId={activeColumnId ?? snap.columns[0]?.id ?? null}
+            onPlayVideo={(fileId, title) => setPlayingFileId({ fileId, title })}
+            onOpenImage={(src, title) => setOpenImage({ src, title })}
+            onChanged={refresh}
+            onEdit={setEditCardTarget}
+            moveCard={moveCard}
+            onAddCard={async (columnId: string, insertIndex?: number | null) => {
+              try { await refresh(); } catch {}
+              setAddCardTarget({ columnId, insertIndex: typeof insertIndex === 'number' ? insertIndex : null });
+            }}
+          />
+        </div>
       ) : (
       <div
         className="flex gap-6 px-4 pt-4 pb-4 h-[calc(100vh-180px)] min-h-[520px]"
@@ -314,30 +329,40 @@ export default function LearningBoardView({ classId, isEditor }: { classId: stri
 }
 
 
-/** Rangka sesi. Satu jalur senyap selebar 210px yang menamakan setiap sesi
- *  pada papan dan berapa banyak item di dalamnya. Ia juga sasaran lepas,
- *  jadi kad boleh dipindah ke sesi yang tidak kelihatan pada skrin. */
+/** Rangka sesi. Satu jalur yang menamakan setiap sesi pada papan dan berapa
+ *  banyak item di dalamnya. Ia juga sasaran lepas, jadi kad boleh dipindah ke
+ *  sesi yang tidak kelihatan pada skrin. KZ-V4-4: gaya v4 (kad putih
+ *  #e5e9f2 sudut 14px, sesi aktif #f2ecff / #5a2bd6, sasaran panas putus-putus
+ *  #854fff). Pengendali seret dan lepas KEKAL seperti asal. */
 function SessionRail({
   columns,
   activeId,
   isEditor,
   dragCardId,
+  atasGridKecil,
   onSelect,
   onDropCard,
+  children,
 }: {
   columns: Array<LearningColumn & { cards: LearningCard[] }>;
   activeId: string | null;
   isEditor: boolean;
   dragCardId: string | null;
+  /** KZ-V4-4: true = lebar penuh di atas grid pada skrin kecil (mod mood). */
+  atasGridKecil?: boolean;
   onSelect: (columnId: string, index: number) => void;
-  onDropCard: (columnId: string) => void;
+  onDropCard?: (columnId: string) => void;
+  children?: ReactNode;
 }) {
   const [over, setOver] = useState<string | null>(null);
   const { t } = useBahasa();
   if (columns.length === 0) return null;
   return (
-    <nav className="hidden lg:block w-[210px] shrink-0 overflow-y-auto pr-1" aria-label={t('boards.learning.sessionsTitle')}>
-      <div className="eyebrow px-2.5 pb-2">{t('boards.learning.sessionsTitle')}</div>
+    <nav
+      className={`${atasGridKecil ? 'w-full lg:w-[260px]' : 'hidden lg:block w-[260px]'} shrink-0 bg-white border border-[#e5e9f2] rounded-[14px] p-4 overflow-y-auto max-h-full`}
+      aria-label={t('boards.learning.sessionsTitle')}
+    >
+      <div className="px-1 pb-2 text-[12px] font-bold uppercase tracking-wide text-[#6e7f99]">{t('boards.learning.sessionsTitle')}</div>
       {columns.map((col, i) => {
         const active = activeId === col.id;
         const hot = !!dragCardId && over === col.id;
@@ -357,17 +382,18 @@ function SessionRail({
               if (!isEditor || !dragCardId) return;
               e.preventDefault();
               setOver(null);
-              onDropCard(col.id);
+              onDropCard?.(col.id);
             }}
-            className={`w-full text-left rounded-lg px-2.5 py-2 mb-0.5 transition ${
-              hot ? 'bg-[#F4F2FD] ring-1 ring-brand-purple' : active ? 'bg-[#F4F2FD]' : 'hover:bg-[#F7F7F9]'
+            className={`w-full text-left rounded-[10px] px-2.5 py-2 mb-0.5 flex items-center justify-between gap-2 transition ${
+              hot ? 'bg-[#faf8ff] border border-dashed border-[#854fff]' : active ? 'bg-[#f2ecff]' : 'hover:bg-[#f7f7f9]'
             }`}
           >
-            <span className={`block text-sm truncate ${active ? 'text-brand-purple font-medium' : 'text-ink-muted'}`}>{col.title}</span>
-            <span className="block text-xs text-ink-faint mt-0.5">{col.cards.length === 1 ? t('boards.learning.itemOne', { n: col.cards.length }) : t('boards.learning.itemOther', { n: col.cards.length })}</span>
+            <span className={`text-[14px] truncate ${active ? 'text-[#5a2bd6] font-bold' : 'text-[#1f2b3a] font-medium'}`}>{col.title}</span>
+            <span className="shrink-0 rounded-full bg-[#eef1f6] px-2 text-[12px] leading-5 text-[#6e7f99]">{col.cards.length}</span>
           </button>
         );
       })}
+      {children}
     </nav>
   );
 }
@@ -452,7 +478,7 @@ function ColumnCard({
   const isColDropAfter = !!(isEditor && dragColId && dragColId !== column.id && colDropIdx === columnIndex);
   return (
     <div
-      className={`flex-shrink-0 w-[340px] bg-white rounded-2xl border ${isColDragging ? 'opacity-40 border-brand-purple' : isColDropAfter ? 'border-brand-purple ring-2 ring-[#EAE6FC]' : 'border-hairline'} transition flex flex-col self-start max-h-full overflow-hidden`}
+      className={`flex-shrink-0 w-[340px] bg-white rounded-[14px] border ${isColDragging ? 'opacity-40 border-brand-purple' : isColDropAfter ? 'border-brand-purple ring-2 ring-[#EAE6FC]' : 'border-[#e5e9f2]'} transition flex flex-col self-start max-h-full overflow-hidden`}
       onDragOver={(e) => {
         if (!isEditor) return;
         if (dragColId && dragColId !== column.id) {
@@ -629,7 +655,7 @@ function InsertCardStrip({ onClick }: { onClick: () => void }) {
   );
 }
 
-function NewColumnButton({ classId, onCreated }: { classId: string; onCreated: () => void }) {
+function NewColumnButton({ classId, onCreated, penuh }: { classId: string; onCreated: () => void; penuh?: boolean }) {
   const { t } = useBahasa();
   const [busy, setBusy] = useState(false);
   const create = async () => {
@@ -649,7 +675,7 @@ function NewColumnButton({ classId, onCreated }: { classId: string; onCreated: (
     <button
       onClick={create}
       disabled={busy}
-      className="flex-shrink-0 w-72 bg-white hover:bg-slate-50 border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-xl text-slate-600 hover:text-indigo-600 text-sm py-3 self-start transition shadow-sm hover:shadow-md"
+      className={`flex-shrink-0 ${penuh ? 'w-full mt-2' : 'w-72 self-start'} bg-[#faf8ff] hover:bg-[#f2ecff] border-2 border-dashed border-[#c9b6ff] hover:border-[#854fff] rounded-[14px] text-[#5a2bd6] hover:text-[#3f1f9e] text-sm font-medium py-3 transition`}
     >{t('boards.learning.newColumnBtn')}</button>
   );
 }
@@ -669,7 +695,7 @@ function LinkThumb({ src, alt, grad, letter }: { src: string | null | undefined;
   const showImage = !!src && !failed;
   if (showImage) {
     return (
-      <div className="aspect-video bg-slate-100 rounded-lg overflow-hidden">
+      <div className="aspect-video bg-slate-100 rounded-[10px] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src as string}
@@ -683,7 +709,7 @@ function LinkThumb({ src, alt, grad, letter }: { src: string | null | undefined;
     );
   }
   return (
-    <div className="aspect-video rounded-lg overflow-hidden flex items-center justify-center relative"
+    <div className="aspect-video rounded-[10px] overflow-hidden flex items-center justify-center relative"
          style={{ background: `linear-gradient(135deg, ${grad.from} 0%, ${grad.to} 100%)` }}>
       <div className="w-14 h-14 rounded-xl bg-white/95 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
         <span className="text-2xl font-bold tracking-tight" style={{ color: grad.from }}>{letter}</span>
@@ -708,12 +734,32 @@ function cardGradient(seed: string): { from: string; to: string } {
   return palettes[h % palettes.length];
 }
 
+// KZ-V4-4: peta warna label jenis kad gaya v4 (di atas tajuk kad, mod mood).
+const WARNA_JENIS_KAD: Record<LearningCardType, string> = {
+  video: '#2f6fde',
+  link: '#1f9254',
+  image: '#b5520f',
+  text: '#526484',
+  file: '#854fff',
+  chatbot: '#5a2bd6',
+};
+// Kunci i18n label jenis kad (en/ms, ditambah dalam KZ-V4-4).
+const KUNCI_JENIS_KAD: Record<LearningCardType, KunciKamus> = {
+  video: 'boards.learning.typeVideo',
+  link: 'boards.learning.typeLink',
+  image: 'boards.learning.typeImage',
+  text: 'boards.learning.typeText',
+  file: 'boards.learning.typeFile',
+  chatbot: 'boards.learning.typeChatbot',
+};
+
 function CardRenderer({
   classId,
   card,
   cardIndex,
   totalCards,
   isEditor,
+  mood,
   onPlayVideo,
   onOpenImage,
   onChanged,
@@ -725,6 +771,9 @@ function CardRenderer({
   cardIndex: number;
   totalCards: number;
   isEditor: boolean;
+  /** KZ-V4-4: true bila kad berada dalam grid mood; kad mood telanjang
+   *  (krom kad dibawa oleh pembalut .mood-card) dan membawa label jenis v4. */
+  mood?: boolean;
   onPlayVideo: (fileId: string, title: string | null) => void;
   onOpenImage: (src: string, title: string | null) => void;
   onChanged: () => void;
@@ -747,7 +796,7 @@ function CardRenderer({
           className="block w-full text-left"
           onClick={() => { const vid = (card as any).video_provider_id || card.adilo_file_id; if (vid) onPlayVideo(vid, card.title); }}
         >
-          <div className="relative aspect-video bg-white rounded-md overflow-hidden">
+          <div className="relative aspect-video bg-white rounded-[10px] overflow-hidden">
             {card.video_thumbnail_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={card.video_thumbnail_url} alt={card.title || ''} className="w-full h-full object-cover" />
@@ -854,7 +903,7 @@ function CardRenderer({
     const host = card.link_site_name || (card.link_url ? hostnameFromUrl(card.link_url) : '');
     if (!host) return null;
     return (
-      <div className="flex items-center gap-1.5 mb-2 text-xs text-slate-500">
+      <div className={`flex items-center gap-1.5 mb-2 ${mood ? 'text-[14px] text-[#6e7f99]' : 'text-xs text-slate-500'}`}>
         {card.link_favicon_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={card.link_favicon_url} alt="" referrerPolicy="no-referrer" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} className="w-4 h-4 rounded" />
@@ -870,7 +919,13 @@ function CardRenderer({
   const desc = card.card_type === 'link' ? (card.link_description || card.description) : card.description;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-3 relative shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_4px_16px_rgba(15,23,42,0.08)] hover:border-slate-300 transition-all duration-150">
+    <div
+      className={`relative transition-all duration-150 ${
+        mood
+          ? 'p-4'
+          : 'bg-white border border-[#e5e9f2] rounded-[14px] p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#c9b6ff] hover:shadow-[0_4px_16px_rgba(15,23,42,0.08)]'
+      }`}
+    >
       <div className="flex items-center gap-2 mb-2">
         <span className="text-gray-500 select-none flex-shrink-0" aria-hidden>≡</span>
         <div className="flex-1" />
@@ -910,12 +965,14 @@ function CardRenderer({
       {(title || desc) && (
         card.card_type === 'link' && card.link_url ? (
           <a href={card.link_url} target="_blank" rel="noopener noreferrer" className="block mt-2 group">
-            {title && <div className="text-gray-900 text-sm font-semibold leading-snug mb-1 group-hover:text-indigo-600 transition-colors">{title}</div>}
+            {mood && <div className="text-[12px] font-bold uppercase tracking-wide" style={{ color: WARNA_JENIS_KAD[card.card_type] }}>{t(KUNCI_JENIS_KAD[card.card_type])}</div>}
+            {title && <div className={mood ? 'text-[16px] font-bold text-[#1f2b3a] leading-snug line-clamp-2 mb-1' : 'text-gray-900 text-sm font-semibold leading-snug mb-1 group-hover:text-indigo-600 transition-colors'}>{title}</div>}
             {desc && <div className="text-gray-600 text-xs leading-snug whitespace-pre-wrap break-words">{desc}</div>}
           </a>
         ) : (
           <div className="mt-2">
-            {title && <div className="text-gray-900 text-sm font-semibold leading-snug mb-1">{title}</div>}
+            {mood && <div className="text-[12px] font-bold uppercase tracking-wide" style={{ color: WARNA_JENIS_KAD[card.card_type] }}>{t(KUNCI_JENIS_KAD[card.card_type])}</div>}
+            {title && <div className={mood ? 'text-[16px] font-bold text-[#1f2b3a] leading-snug line-clamp-2 mb-1' : 'text-gray-900 text-sm font-semibold leading-snug mb-1'}>{title}</div>}
             {desc && <div className="text-gray-600 text-xs leading-snug whitespace-pre-wrap break-words">{desc}</div>}
           </div>
         )
@@ -1416,6 +1473,7 @@ function MoodBoardGrid({
   classId,
   snap,
   isEditor,
+  activeColumnId,
   onPlayVideo,
   onOpenImage,
   onChanged,
@@ -1426,6 +1484,8 @@ function MoodBoardGrid({
   classId: string;
   snap: Snapshot;
   isEditor: boolean;
+  /** KZ-V4-4: sesi terpilih pada rel untuk pengepala v4 di atas grid. */
+  activeColumnId?: string | null;
   onPlayVideo: (fileId: string, title: string | null) => void;
   onOpenImage: (src: string, title: string | null) => void;
   onChanged: () => void;
@@ -1440,6 +1500,10 @@ function MoodBoardGrid({
   const allCards = snap.columns.flatMap((col) =>
     (col.cards || []).map((c: LearningCard) => ({ card: c, columnTitle: col.title, columnId: col.id }))
   );
+
+  // KZ-V4-4: sesi terpilih untuk pengepala v4; lalai ialah sesi pertama.
+  const sesiTerpilih = snap.columns.find((c) => c.id === activeColumnId) ?? snap.columns[0] ?? null;
+  const jumlahItem = sesiTerpilih ? (sesiTerpilih.cards || []).length : allCards.length;
 
   const ensureUncategorizedColumn = async (): Promise<string | null> => {
     // Terima tajuk English asal dan tajuk terlokalisasi supaya lajur sedia ada
@@ -1497,50 +1561,45 @@ function MoodBoardGrid({
 
   return (
     <div
-      className="mx-4 mt-2 mb-8 rounded-3xl px-4 sm:px-6 pt-6 pb-10 min-h-[60vh] shadow-inner relative"
+      className="flex-1 min-w-0 rounded-3xl px-4 sm:px-6 pt-6 pb-10 min-h-[60vh] shadow-inner relative"
       style={{
         background:
           'radial-gradient(1200px 600px at 20% -10%, rgba(124,58,237,0.18), transparent 60%), radial-gradient(900px 500px at 90% 10%, rgba(14,165,233,0.18), transparent 55%), linear-gradient(180deg, #0f172a 0%, #111827 100%)',
       }}
     >
-      <style>{`
-        .mood-card .line-clamp-2,
-        .mood-card .line-clamp-3,
-        .mood-card .line-clamp-4 {
-          display: block !important;
-          -webkit-line-clamp: unset !important;
-          overflow: visible !important;
-        }
-      `}</style>
-
-      <div className="mb-5 flex items-center justify-between text-slate-300 flex-wrap gap-3">
-        <div className="flex items-center gap-2">
-          <span className="inline-block w-2 h-2 rounded-full bg-fuchsia-400 shadow-[0_0_12px_2px_rgba(232,121,249,0.6)]" />
-          <span className="text-xs uppercase tracking-[0.18em] text-slate-400">{t('boards.learning.moodBoardLabel')}</span>
+      {/* KZ-V4-4: pengepala sesi terpilih gaya v4 (tajuk 22px, subtajuk item,
+          petunjuk seret untuk penyunting, butang utama Tambah item memanggil
+          aliran tambah kad sedia ada iaitu pemilih topik). */}
+      <div className="mb-5 flex items-start justify-between gap-3 flex-wrap">
+        <div className="min-w-0">
+          <div className="text-[22px] font-bold text-[#1f2b3a] leading-tight truncate">
+            {sesiTerpilih?.title || snap.board?.title || t('boards.learning.moodBoardLabel')}
+          </div>
+          <div className="mt-1 text-[14px] text-[#526484]">
+            {terjemahBilangan(bahasa, 'boards.learning.itemOne', 'boards.learning.itemOther', jumlahItem, { n: jumlahItem })}
+            {isEditor && <span className="text-[#6e7f99]"> · {t('boards.learning.dragHint')}</span>}
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-500">{terjemahBilangan(bahasa, 'boards.learning.itemOne', 'boards.learning.itemOther', allCards.length, { n: allCards.length })} · {terjemahBilangan(bahasa, 'boards.learning.topicOne', 'boards.learning.topicOther', snap.columns.length, { n: snap.columns.length })}</span>
-          {isEditor && (
-            <button
-              onClick={() => setPickerOpen(true)}
-              disabled={creatingUncat}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-fuchsia-500 to-violet-600 hover:from-fuchsia-400 hover:to-violet-500 text-white text-xs font-semibold shadow-lg shadow-fuchsia-900/30 disabled:opacity-60"
-            >
-              <span className="text-base leading-none">+</span> {t('boards.learning.addResource')}
-            </button>
-          )}
-        </div>
+        {isEditor && (
+          <button
+            onClick={() => setPickerOpen(true)}
+            disabled={creatingUncat}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-[14px] font-semibold shadow disabled:opacity-60"
+          >
+            <span className="text-base leading-none">+</span> {t('boards.learning.addItem')}
+          </button>
+        )}
       </div>
 
       {allCards.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="[column-fill:_balance] columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
           {allCards.map(({ card, columnTitle, columnId }, idx) => {
             const grad = cardGradient(columnTitle || columnId);
             return (
-              <div key={card.id} className="mb-4 break-inside-avoid group">
-                <div className="mood-card relative rounded-2xl overflow-hidden bg-white border border-gray-200 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.8)]">
+              <div key={card.id} className="group">
+                <div className="mood-card relative rounded-[14px] overflow-hidden bg-white border border-[#e5e9f2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:border-[#c9b6ff] transition-colors">
                   <div
                     className="absolute top-2 left-2 z-10 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide backdrop-blur-md"
                     style={{
@@ -1561,6 +1620,7 @@ function MoodBoardGrid({
                       cardIndex={idx}
                       totalCards={allCards.length}
                       isEditor={isEditor}
+                      mood
                       onPlayVideo={onPlayVideo}
                       onOpenImage={onOpenImage}
                       onChanged={onChanged}
