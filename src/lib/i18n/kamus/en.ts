@@ -839,6 +839,8 @@ export const en = {
       tabStudents: 'Students',
       tabTeams: 'Teams',
       tabEducators: 'Educators',
+      // KZ-V4-7: label kumpulan segmen sub-tab v4 (aria sahaja, bukan teks paparan).
+      subtabsLabel: 'People sections',
       searchPeople: 'Search people...',
       searchPeopleAria: 'Search people',
       searchTeams: 'Search teams...',

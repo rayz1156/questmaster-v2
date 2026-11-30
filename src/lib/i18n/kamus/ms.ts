@@ -802,6 +802,8 @@ export const ms: Kamus = {
       tabStudents: 'Pelajar',
       tabTeams: 'Pasukan',
       tabEducators: 'Pendidik',
+      // KZ-V4-7: label kumpulan segmen sub-tab v4 (aria sahaja, bukan teks paparan).
+      subtabsLabel: 'Bahagian orang',
       searchPeople: 'Cari orang...',
       searchPeopleAria: 'Cari orang',
       searchTeams: 'Cari pasukan...',
