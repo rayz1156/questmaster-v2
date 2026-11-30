@@ -16,7 +16,7 @@
 
 import { useEffect, useMemo, useState, Suspense } from 'react';
 import { useSearchParams } from "next/navigation";
-import { Search, Plus, FileText, Link as LinkIcon, Trash2, ListChecks, ClipboardList } from "lucide-react";
+import { Search, Plus, FileText, Link as LinkIcon, Trash2, ListChecks, ClipboardList, LayoutGrid, List } from "lucide-react";
 import { useSession } from '@/lib/session';
 import Shell from '@/components/Shell';
 import ClassShell from '@/components/ClassShell';
@@ -88,6 +88,15 @@ function PageInner() {
   /* ----- KZ-V4-6: terbitan untuk jadual dalam kelas sahaja ----- */
   // Cip status; hanya dipakai cabang kelas. Cabang Library kekal guna onlyActive.
   const [statusChip, setStatusChip] = useState<CipStatus>("all");
+  // Togol paparan dalam kelas: senarai (jadual v4, lalai) atau grid kad; diingati per pelayar.
+  const [paparan, setPaparan] = useState<"grid" | "senarai">("senarai");
+  useEffect(() => {
+    try { const v = window.localStorage.getItem("kz_aktiviti_paparan"); if (v === "grid" || v === "senarai") setPaparan(v); } catch {}
+  }, []);
+  const tukarPaparan = (v: "grid" | "senarai") => {
+    setPaparan(v);
+    try { window.localStorage.setItem("kz_aktiviti_paparan", v); } catch {}
+  };
   // Semua aktiviti kelas semasa (sebelum cip dan carian): asas kiraan cip.
   const aktivitiKelas = useMemo(
     () => (classFilter ? hunts.filter((h) => h.class_id === classFilter) : hunts),
@@ -180,6 +189,23 @@ function PageInner() {
                 aria-label={t("educator.activities.searchAria")}
               />
             </div>
+            <div className="ml-auto inline-flex bg-white border border-[#dbdfea] rounded-[10px] p-1" role="group" aria-label={t("educator.classes.viewToggle")}>
+              {([["grid", LayoutGrid, "educator.classes.viewGrid"], ["senarai", List, "educator.classes.viewList"]] as const).map(([v, Ikon, kunci]) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => tukarPaparan(v)}
+                  aria-pressed={paparan === v}
+                  title={t(kunci)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] text-sm font-medium transition ${
+                    paparan === v ? "bg-[#f2ecff] text-[#5a2bd6]" : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  <Ikon className="w-4 h-4" />
+                  <span className="hidden sm:inline">{t(kunci)}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           {busy && <p className="text-sm text-ink-muted">{t("common.loading")}</p>}
@@ -200,8 +226,9 @@ function PageInner() {
                   {t("educator.activities.leaderboardCallout")}
                 </div>
               )}
-              {!busy && senaraiKelas.length > 0 && (
-                <JadualAktivitiV4 hunts={senaraiKelas} menuFor={menuFor} />
+              {!busy && senaraiKelas.length > 0 && (paparan === "senarai"
+                ? <JadualAktivitiV4 hunts={senaraiKelas} menuFor={menuFor} />
+                : <ProjectGrid>{senaraiKelas.map((h) => kad(h))}</ProjectGrid>
               )}
               {!busy && senaraiKelas.length === 0 && (
                 <p className="text-sm text-ink-muted py-8 text-center">{t("educator.activities.noMatch")}</p>
