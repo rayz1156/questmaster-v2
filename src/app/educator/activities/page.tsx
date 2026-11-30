@@ -10,6 +10,8 @@
  *
  * KZ-022: rupa v3 (PageHead, Tabs, ProjectCard, EmptyState); logik data,
  * pengendali klik dan laluan tidak berubah daripada versi jadual.
+ * KZ-V4-6: cabang dalam kelas memaparkan jadual v4 (JadualAktivitiV4)
+ * dengan cip penapis status; cabang Library tidak berubah.
  */
 
 import { useEffect, useMemo, useState, Suspense } from 'react';
@@ -32,23 +34,12 @@ import {
   Select,
   Tabs,
 } from "@/components/ui";
-import { useBahasa, type FungsiT } from '@/lib/i18n/BahasaProvider';
+import JadualAktivitiV4, { LencanaStatus, sisaHari, susunAktiviti, kiraStatus } from "@/components/educator/JadualAktivitiV4";
+import { useBahasa } from '@/lib/i18n/BahasaProvider';
 import { terjemahBilangan } from '@/lib/i18n';
 
-/** Lencana status aktiviti ikut status sebenar (Active/Draft/Archived). */
-function LencanaStatus({ status, t }: { status?: string | null; t: FungsiT }) {
-  const s = String(status || "draft").toLowerCase();
-  if (s === "active") return <Badge variant="dot" warna="green">{t("participant.statusActive")}</Badge>;
-  if (s === "archived") return <Badge variant="dim" warna="gray">{t("participant.statusArchived")}</Badge>;
-  return <Badge variant="dim" warna="yellow">{t("participant.statusDraft")}</Badge>;
-}
-
-/** Sisa hari sehingga end_at; null bila tiada tarikh (tiada lencana masa). */
-function sisaHari(endAt?: string | null): number | undefined {
-  if (!endAt) return undefined;
-  const ms = new Date(endAt).getTime() - Date.now();
-  return Math.ceil(ms / 86400000);
-}
+/** Cip penapis status dalam kelas (KZ-V4-6). */
+type CipStatus = "all" | "active" | "draft" | "archived";
 
 function PageInner() {
   const { user } = useSession('educator');
@@ -94,6 +85,24 @@ function PageInner() {
     return arr;
   }, [hunts, classFilter, q, onlyActive]);
 
+  /* ----- KZ-V4-6: terbitan untuk jadual dalam kelas sahaja ----- */
+  // Cip status; hanya dipakai cabang kelas. Cabang Library kekal guna onlyActive.
+  const [statusChip, setStatusChip] = useState<CipStatus>("all");
+  // Semua aktiviti kelas semasa (sebelum cip dan carian): asas kiraan cip.
+  const aktivitiKelas = useMemo(
+    () => (classFilter ? hunts.filter((h) => h.class_id === classFilter) : hunts),
+    [hunts, classFilter]
+  );
+  const kiraCip = useMemo(() => kiraStatus(aktivitiKelas), [aktivitiKelas]);
+  // Senarai jadual: cip status, kemudian carian, kemudian susunan lalai v4.
+  const senaraiKelas = useMemo(() => {
+    let arr = aktivitiKelas;
+    if (statusChip !== "all") arr = arr.filter((h) => String(h.status || "draft").toLowerCase() === statusChip);
+    const needle = q.trim().toLowerCase();
+    if (needle) arr = arr.filter((h) => String(h.title || "").toLowerCase().includes(needle));
+    return susunAktiviti(arr);
+  }, [aktivitiKelas, statusChip, q]);
+
   const menuFor = (h: Hunt) => [
     { label: t("educator.activities.manage"), icon: <FileText className="w-4 h-4" />, onSelect: () => { window.location.href = `/educator/activities/${h.id}`; } },
     { label: t("educator.activities.viewSubmissions"), icon: <ClipboardList className="w-4 h-4" />, onSelect: () => { window.location.href = `/educator/activities/${h.id}/submissions`; } },
@@ -122,23 +131,47 @@ function PageInner() {
     />
   );
 
-  /* ---------- Di dalam kelas ---------- */
+  /* ---------- Di dalam kelas: jadual v4 (KZ-V4-6) ---------- */
   if (classFilter) {
+    // Cip penapis: Semua/Aktif/Draf kekal walaupun kosong; Diarkib disorok bila 0.
+    const cip: { nilai: CipStatus; label: string; bilangan: number }[] = [
+      { nilai: "all", label: t("educator.activities.chipAll"), bilangan: kiraCip.all },
+      { nilai: "active", label: t("educator.activities.chipActive"), bilangan: kiraCip.active },
+      { nilai: "draft", label: t("educator.activities.chipDraft"), bilangan: kiraCip.draft },
+      { nilai: "archived", label: t("educator.activities.chipArchived"), bilangan: kiraCip.archived },
+    ];
     return (
       <Shell tabs={EDU_TABS}>
         <ClassShell classId={classFilter} current="activities">
           <div className="flex items-end justify-between gap-4 flex-wrap mb-5">
             <div>
-              <h2 className="section-title">{t("educator.activities.sectionTitle")}</h2>
-              <p className="text-sm text-ink-muted mt-0.5">
-                {terjemahBilangan(bahasa, "educator.activities.countOne", "educator.activities.countOther", shown.length, { n: shown.length })}
+              <h2 className="text-[24px] font-bold text-[#1f2b3a]">{t("educator.activities.sectionTitle")}</h2>
+              <p className="text-[15px] text-[#526484] mt-0.5">
+                {terjemahBilangan(bahasa, "educator.activities.countOne", "educator.activities.countOther", senaraiKelas.length, { n: senaraiKelas.length })}
               </p>
             </div>
-            <Button href="/educator/activities/new"><Plus className="w-4 h-4" /> {t("educator.activities.createButton")}</Button>
+            {/* Laluan /new sudah menerima ?classId= (new/page.tsx membaca sp.get("classId")). */}
+            <Button href={`/educator/activities/new?classId=${classFilter}`}><Plus className="w-4 h-4" /> {t("educator.activities.createButton")}</Button>
           </div>
 
-          {shown.length > 4 && (
-            <div className="mb-4 max-w-sm">
+          {/* Segmen cip status v4 + medan carian yang sentiasa dipaparkan. */}
+          <div className="flex items-center gap-3 mb-4 flex-wrap">
+            <div className="inline-flex bg-white border border-[#dbdfea] rounded-[10px] p-1" role="group" aria-label={t("educator.activities.filterStatusAria")}>
+              {cip.filter((c) => c.nilai !== "archived" || c.bilangan > 0).map((c) => (
+                <button
+                  key={c.nilai}
+                  type="button"
+                  onClick={() => setStatusChip(c.nilai)}
+                  aria-pressed={statusChip === c.nilai}
+                  className={`px-3.5 py-1.5 rounded-[7px] text-sm font-medium transition ${
+                    statusChip === c.nilai ? "bg-[#f2ecff] text-[#5a2bd6]" : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {c.label} ({c.bilangan})
+                </button>
+              ))}
+            </div>
+            <div className="flex-1 min-w-[200px] max-w-sm">
               <Input
                 placeholder={t("educator.activities.searchPlaceholder")}
                 value={q}
@@ -147,11 +180,11 @@ function PageInner() {
                 aria-label={t("educator.activities.searchAria")}
               />
             </div>
-          )}
+          </div>
 
           {busy && <p className="text-sm text-ink-muted">{t("common.loading")}</p>}
 
-          {!busy && shown.length === 0 ? (
+          {!busy && aktivitiKelas.length === 0 ? (
             <EmptyState
               icon={<ListChecks className="w-6 h-6" />}
               title={t("educator.activities.emptyTitle")}
@@ -161,12 +194,19 @@ function PageInner() {
             />
           ) : (
             <>
-              {!busy && (
-                <ProjectGrid>
-                  {shown.map((h) => kad(h))}
-                </ProjectGrid>
+              {/* Petua papan kedudukan: hanya bila ada sekurang-kurangnya satu aktiviti. */}
+              {!busy && aktivitiKelas.length > 0 && (
+                <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 text-[14px] text-ink-muted mb-4">
+                  {t("educator.activities.leaderboardCallout")}
+                </div>
               )}
-              {!busy && shown.length > 0 && (
+              {!busy && senaraiKelas.length > 0 && (
+                <JadualAktivitiV4 hunts={senaraiKelas} menuFor={menuFor} />
+              )}
+              {!busy && senaraiKelas.length === 0 && (
+                <p className="text-sm text-ink-muted py-8 text-center">{t("educator.activities.noMatch")}</p>
+              )}
+              {!busy && senaraiKelas.length > 0 && (
                 <p className="text-xs text-ink-faint mt-4">{t("educator.activities.openHint")}</p>
               )}
             </>
