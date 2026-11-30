@@ -2364,6 +2364,15 @@ export const ms: Kamus = {
       saveFailed: 'Simpan gagal',
       previewFailed: 'Pratonton gagal',
       uploadFailed: 'Muat naik gagal',
+      // KZ-V4-4: papan pembelajaran v4 (gaya sahaja).
+      addItem: 'Tambah item',
+      dragHint: 'Seret kad untuk menyusun semula atau ke sesi lain.',
+      typeVideo: 'Video',
+      typeLink: 'Pautan',
+      typeImage: 'Imej',
+      typeText: 'Teks',
+      typeFile: 'Fail',
+      typeChatbot: 'Chatbot',
     },
     // Papan hantaran (submission-board/SubmissionBoardView.tsx).
     submission: {

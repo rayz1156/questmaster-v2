@@ -2401,6 +2401,15 @@ export const en = {
       saveFailed: 'Save failed',
       previewFailed: 'Preview failed',
       uploadFailed: 'Upload failed',
+      // KZ-V4-4: papan pembelajaran v4 (gaya sahaja).
+      addItem: 'Add item',
+      dragHint: 'Drag a card to reorder it or move it to another session.',
+      typeVideo: 'Video',
+      typeLink: 'Link',
+      typeImage: 'Image',
+      typeText: 'Text',
+      typeFile: 'File',
+      typeChatbot: 'Chatbot',
     },
     // Papan hantaran (submission-board/SubmissionBoardView.tsx).
     submission: {
