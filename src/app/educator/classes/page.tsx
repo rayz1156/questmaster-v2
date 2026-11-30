@@ -3,8 +3,8 @@ import Shell from "@/components/Shell";
 import { EDU_TABS } from '@/lib/eduTabs';
 import { useEffect, useMemo, useState } from "react";
 import {Plus, Trash2, GraduationCap, Copy, User as UserIcon, Mail, Check, CopyPlus, Pin, PinOff, ChevronRight} from "lucide-react";
-import { listMyEducatorClasses, createClass, deleteClass, listSubmissionsForOwner, listMyClassEducatorInvites, acceptClassEducatorInviteByCode, duplicateClass, leaveClassAsEducator, listMyClassActivity, pinClass, unpinClass, type MyClassActivityRow } from "@/lib/data";
-import type { EducatorClassRow, MyClassEducatorInvite, Submission, Challenge } from "@/lib/types";
+import { listMyEducatorClasses, createClass, deleteClass, listHantaranTertundaPemilik, listMyClassEducatorInvites, acceptClassEducatorInviteByCode, duplicateClass, leaveClassAsEducator, listMyClassActivity, pinClass, unpinClass, type MyClassActivityRow } from "@/lib/data";
+import type { EducatorClassRow, MyClassEducatorInvite } from "@/lib/types";
 import { statusKelas, susunKelas, tapisKelas } from "@/lib/kelasStatus";
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import type { RowMenuItem } from "@/components/ui/RowMenu";
@@ -14,8 +14,8 @@ import { HardDrive } from "lucide-react";
 import { useBahasa } from "@/lib/i18n/BahasaProvider";
 import KadKelasV4 from "@/components/educator/KadKelasV4";
 
-// Bentuk baris senarai hantaran pendidik (listSubmissionsForOwner).
-type HantaranPemilik = Submission & { challenge?: Challenge };
+// Baris hantaran tertunda ringkas (listHantaranTertundaPemilik): id dan hunt_id sahaja.
+type HantaranPemilik = { id: string; hunt_id: string | null };
 
 // UMPAN bagi kad "aktiviti minggu ini": 7 hari ke belakang.
 const HARI_MINGGU = 7;
@@ -52,7 +52,7 @@ export default function EduClasses() {
         listMyClassEducatorInvites(),
         pelanSaya(),
         listMyClassActivity().catch(() => [] as MyClassActivityRow[]),
-        listSubmissionsForOwner().catch(() => [] as HantaranPemilik[]),
+        listHantaranTertundaPemilik().catch(() => [] as HantaranPemilik[]),
       ]);
       setClasses(cls);
       setInvites(inv);
@@ -211,16 +211,16 @@ export default function EduClasses() {
 
   // KZ-V4-2: kiraan untuk jalur "perlu tindakan". Kad tanpa data
   // boleh dipercayai disorok, bukan memaparkan sifar palsu.
-  const hantaranTertunda = useMemo(() => hantaran.filter(s => s.status === "pending"), [hantaran]);
+  const hantaranTertunda = hantaran;
   const kelasAktifMinggu = useMemo(() => {
     const sempadan = Date.now() - HARI_MINGGU * 86400000;
     return aktiviti.filter(a => a.last_activity_at != null && new Date(a.last_activity_at).getTime() >= sempadan).length;
   }, [aktiviti]);
   // Pautan hantaran sedia ada bagi hantaran tertunda pertama.
   const pautanHantaran = useMemo(() => {
-    const pertama = hantaranTertunda.find(s => s.challenge?.hunt_id);
-    return pertama?.challenge?.hunt_id
-      ? `/educator/activities/${pertama.challenge.hunt_id}/submissions`
+    const pertama = hantaranTertunda.find(s => s.hunt_id);
+    return pertama?.hunt_id
+      ? `/educator/activities/${pertama.hunt_id}/submissions`
       : "/educator/activities";
   }, [hantaranTertunda]);
 

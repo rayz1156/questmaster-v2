@@ -45,6 +45,13 @@ export async function listSubmissionsForOwner(): Promise<(Submission & { challen
   const { data, error } = await supabase.from('qm_submissions').select('*, challenge:qm_challenges(*)').order('created_at', { ascending: false });
   if (error) throw error; return (data || []) as any;
 }
+// KZ-V4-2 (kzsec SED 1): hantaran tertunda untuk kad 'perlu dinilai' pada halaman kelas.
+// Hanya id dan hunt_id; TIDAK memuatkan lajur qm_challenges (termasuk answer). RLS sama seperti listSubmissionsForOwner.
+export async function listHantaranTertundaPemilik(): Promise<{ id: string; hunt_id: string | null }[]> {
+  const { data, error } = await supabase.from('qm_submissions').select('id, challenge:qm_challenges(hunt_id)').eq('status', 'pending').order('created_at', { ascending: false });
+  if (error) throw error;
+  return ((data || []) as any[]).map((r) => ({ id: r.id as string, hunt_id: (r.challenge?.hunt_id ?? null) as string | null }));
+}
 export async function reviewSubmission(id: string, status: 'approved'|'rejected'): Promise<void> {
   const me = await uid();
   const { error } = await supabase.from('qm_submissions').update({ status, reviewed_by: me }).eq('id', id);
