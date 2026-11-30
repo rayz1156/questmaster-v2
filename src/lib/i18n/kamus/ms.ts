@@ -2181,6 +2181,11 @@ export const ms: Kamus = {
       namePlaceholder: 'Nama anda',
       aboutLabel: 'Tentang Anda',
       aboutPlaceholder: 'Ceritakan sedikit tentang diri anda…',
+      // KZ-V4-5: papan pengenalan v4 (gaya sahaja).
+      titleFallback: 'Papan pengenalan',
+      subtitleFallback: 'Kenali rakan sekelas anda. Setiap pelajar menulis satu kad pengenalan.',
+      addIntro: 'Tambah pengenalan',
+      editIntro: 'Sunting pengenalan',
     },
     // Papan hantaran kumpulan (boards/QuestBoardView.tsx).
     quest: {

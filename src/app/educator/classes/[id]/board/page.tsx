@@ -34,12 +34,10 @@ export default function ClassBoardPage() {
   return (
     <Shell tabs={EDU_TABS}>
       <ClassShell classId={classId} current="board">
-        <div className="flex items-end justify-between gap-4 flex-wrap mb-5">
-          <div>
-            <h2 className="section-title">{t('papanKelas.introBoard')}</h2>
-            <p className="text-sm text-ink-muted mt-0.5">{t('educator.boards.introDesc')}</p>
-          </div>
-          <Link href={`/educator/classes/${classId}/learning-board`} className="btn-quiet text-brand-purple">
+        {/* KZ-V4-5: pengepala papan kini dilukis oleh IntroBoardView (gaya v4);
+            di sini hanya pautan navigasi ke papan pembelajaran dikekalkan. */}
+        <div className="flex justify-end mb-3">
+          <Link href={`/educator/classes/${classId}/learning-board`} className="btn-quiet text-brand-purple text-sm">
             {t('papanKelas.learningBoard')} →
           </Link>
         </div>

@@ -2218,6 +2218,11 @@ export const en = {
       namePlaceholder: 'Your name',
       aboutLabel: 'About You',
       aboutPlaceholder: 'Tell us a bit about yourself…',
+      // KZ-V4-5: papan pengenalan v4 (gaya sahaja).
+      titleFallback: 'Intro board',
+      subtitleFallback: 'Get to know your classmates. Each student writes an introduction card.',
+      addIntro: 'Add introduction',
+      editIntro: 'Edit introduction',
     },
     // Papan hantaran kumpulan (boards/QuestBoardView.tsx).
     quest: {

@@ -27,6 +27,29 @@ async function authedFetch(input: RequestInfo, init?: RequestInit): Promise<Resp
   return fetch(input, { ...init, headers });
 }
 
+// KZ-V4-5: fungsi tulen avatar (gaya sahaja, tiada akses data).
+// Inisial nama: '?' untuk nama kosong, huruf pertama untuk satu perkataan,
+// huruf pertama + huruf terakhir untuk nama berbilang perkataan.
+export function inisialNama(nama: string): string {
+  const bersih = (nama || '').trim().replace(/\s+/g, ' ');
+  if (!bersih) return '?';
+  const bahagian = bersih.split(' ');
+  if (bahagian.length === 1) return bahagian[0].charAt(0).toUpperCase();
+  return (bahagian[0].charAt(0) + bahagian[bahagian.length - 1].charAt(0)).toUpperCase();
+}
+
+// Warna latar avatar ditentukan daripada nama supaya konsisten antara render.
+export function warnaAvatar(nama: string): string {
+  const palet = ['#5a2bd6', '#2f6fde', '#1f9254', '#b5520f', '#c2410c', '#0e7490'];
+  const bersih = (nama || '').trim();
+  if (!bersih) return palet[0];
+  let jumlah = 0;
+  for (let i = 0; i < bersih.length; i++) {
+    jumlah = (jumlah + bersih.charCodeAt(i) * 31) % 9973;
+  }
+  return palet[jumlah % palet.length];
+}
+
 export default function IntroBoardView({ board, canManage, currentUserId }: Props) {
   const [posts, setPosts] = useState<IntroPost[]>([]);
   const confirm = useConfirm();
@@ -60,25 +83,39 @@ export default function IntroBoardView({ board, canManage, currentUserId }: Prop
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      {/* KZ-V4-5: pengepala v4 di atas grid (gaya sahaja, logik kekal). */}
+      <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="text-xl font-semibold">{board.title}</h2>
-          <p className="text-sm text-gray-600">{t('boards.intro.subtitle')}</p>
+          <h2 className="text-[24px] font-bold text-[#1f2b3a] leading-tight">
+            {board.title || t('boards.intro.titleFallback')}
+          </h2>
+          <p className="text-[15px] text-[#526484] mt-1">
+            {board.description || t('boards.intro.subtitleFallback')}
+          </p>
         </div>
-        {/* Auto-populated from class members’ profiles */}
+        {currentUserId && (
+          <button
+            type="button"
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            {mine ? t('boards.intro.editIntro') : t('boards.intro.addIntro')}
+          </button>
+        )}
       </div>
 
       {err && <div className="p-3 rounded bg-red-50 text-red-700 text-sm">{err}</div>}
       {loading && <div className="text-sm text-gray-500">{t('common.loading')}</div>}
 
       {!loading && posts.length === 0 && (
-        <div className="p-8 rounded-lg border-2 border-dashed border-gray-300 text-center">
-          <ImageIcon className="w-10 h-10 mx-auto text-gray-400 mb-2" />
-          <p className="text-gray-600">{t('boards.intro.emptyText')}</p>
+        <div className="p-8 rounded-[14px] border-2 border-dashed border-[#c9b6ff] bg-[#faf8ff] text-center">
+          <ImageIcon className="w-10 h-10 mx-auto text-[#c9b6ff] mb-2" />
+          <p className="text-[14px] text-[#526484]">{t('boards.intro.emptyText')}</p>
         </div>
       )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
         {posts.map(p => {
           // Profile intro media (set via /profile) wins over the per-post media.
           const profMediaType = (p as any).author_intro_media_type as ("image"|"video"|null);
@@ -93,54 +130,72 @@ export default function IntroBoardView({ board, canManage, currentUserId }: Prop
         } else {
           thumb = p.image_url || ((p as any).video_thumbnail_url || null);
         }
-          if (!thumb) thumb = "/default-intro-avatar.svg";
+          // KZ-V4-5: kad v4 (gaya sahaja). Avatar bulat di atas: imej sedia ada
+          // atau inisial nama dengan warna latar daripada nama. Media penuh
+          // lebar diletak di bawah teks, sudut 10px. Logik klik dan kebenaran
+          // sunting/padam tidak berubah.
           const cardName = (p as any).author_intro_display_name || (p as any).author_display_name || p.display_name;
+          const namaKad = String(cardName || '');
           return (
-            <div key={p.id} className="group rounded-xl overflow-hidden border bg-white shadow-sm hover:shadow-md transition relative">
-              <button
-                type="button"
-                onClick={() => {
-                  if (isVideo && postVideoId) {
-                    setPlayingFile({ fileId: postVideoId, title: cardName });
-                  } else if (thumb) {
-                    setOpenImage({ src: thumb, title: cardName });
-                  }
-                }}
-                className="block w-full aspect-square bg-gray-100 cursor-zoom-in"
-                aria-label={isVideo ? t('boards.intro.playVideo') : t('boards.intro.viewPhoto')}
-              >
+            <div key={p.id} className="group relative bg-white border border-[#e5e9f2] rounded-[14px] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:border-[#c9b6ff] transition">
+              <div className="flex items-center gap-3">
                 {thumb ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={thumb} alt={cardName as string} className="w-full h-full object-cover" />
+                  <img src={thumb} alt={namaKad} className="w-10 h-10 rounded-full object-cover shrink-0 bg-gray-100" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-400">
-                    <VideoIcon className="w-10 h-10" />
+                  <div className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center text-white text-[15px] font-bold" style={{ background: warnaAvatar(namaKad) }}>
+                    {inisialNama(namaKad)}
                   </div>
                 )}
-                {isVideo && (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="bg-black/60 rounded-full p-3 group-hover:scale-110 transition">
-                      <Play className="w-6 h-6 text-white fill-white" />
-                    </div>
-                  </div>
-                )}
-              </button>
-              <div className="p-3">
-                <div className="font-semibold text-sm truncate">{cardName}</div>
-              {(p as any).is_educator && (
-                <div className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-semibold uppercase tracking-wide">{t('boards.intro.educatorBadge')}</div>
-              )}
-                {(p.author_bio || p.description) && <div className="text-xs text-gray-600 mt-1 whitespace-pre-wrap break-words">{p.author_bio || p.description}</div>}
+                <div className="min-w-0">
+                  <div className="text-[15px] font-bold text-[#1f2b3a] truncate">{cardName}</div>
+                  {(p as any).is_educator && (
+                    <div className="inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-semibold uppercase tracking-wide">{t('boards.intro.educatorBadge')}</div>
+                  )}
+                </div>
               </div>
+              {(p.author_bio || p.description) && (
+                <div className="text-[14px] text-[#364a63] mt-3 whitespace-pre-wrap break-words">{p.author_bio || p.description}</div>
+              )}
+              {(thumb || isVideo) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isVideo && postVideoId) {
+                      setPlayingFile({ fileId: postVideoId, title: cardName });
+                    } else if (thumb) {
+                      setOpenImage({ src: thumb, title: cardName });
+                    }
+                  }}
+                  className="relative block w-full aspect-square bg-gray-100 cursor-zoom-in mt-3 rounded-[10px] overflow-hidden"
+                  aria-label={isVideo ? t('boards.intro.playVideo') : t('boards.intro.viewPhoto')}
+                >
+                  {thumb ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={thumb} alt={namaKad} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-gray-400">
+                      <VideoIcon className="w-10 h-10" />
+                    </div>
+                  )}
+                  {isVideo && (
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="bg-black/60 rounded-full p-3 group-hover:scale-110 transition">
+                        <Play className="w-6 h-6 text-white fill-white" />
+                      </div>
+                    </div>
+                  )}
+                </button>
+              )}
               {(canManage || p.author_id === currentUserId) && (
                 <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition">
                   {p.author_id === currentUserId && (
-                    <button onClick={() => setShowModal(true)} title={t('boards.intro.edit')} className="p-1.5 bg-white/90 rounded shadow hover:bg-white">
-                      <Pencil className="w-3.5 h-3.5" />
+                    <button onClick={() => setShowModal(true)} title={t('boards.intro.edit')} className="w-8 h-8 flex items-center justify-center bg-white/90 rounded shadow hover:bg-white">
+                      <Pencil className="w-4 h-4" />
                     </button>
                   )}
-                  <button onClick={() => handleDelete(p)} title={t('boards.intro.delete')} className="p-1.5 bg-white/90 rounded shadow hover:bg-white text-red-600">
-                    <Trash2 className="w-3.5 h-3.5" />
+                  <button onClick={() => handleDelete(p)} title={t('boards.intro.delete')} className="w-8 h-8 flex items-center justify-center bg-white/90 rounded shadow hover:bg-white text-red-600">
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               )}
