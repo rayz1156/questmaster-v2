@@ -13,9 +13,15 @@
  * keadaan kosong guna EmptyState kit. Klik kepala lajur markah untuk
  * menyusun kekal sebagai butang dalam `header` lajur. Logik, data, panggilan
  * Supabase/API, import CSV dan laci markah tidak berubah.
+ *
+ * KZ-V4-7: rupa v4, GAYA SAHAJA. Sub-tab diganti segmen v4 (putih, sempadan
+ * hairline, sudut 10px, item aktif #f2ecff / #5a2bd6) dengan baris tindakan
+ * di kanan; kepala jadual 12px huruf besar #6e7f99 atas #f8f9fc; nama 15px
+ * tebal #1f2b3a dengan avatar 32px; teks lain 14px #526484. Lajur, susunan,
+ * import/eksport, jemputan pasukan dan laci markah TIDAK berubah.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronDown, ChevronUp, Download, Search, Upload, Users } from "lucide-react";
@@ -39,11 +45,34 @@ import {
   EmptyState,
   InitialTile,
   Select,
-  Tabs,
   type DataColumn,
 } from "@/components/ui";
 
 type Sub = "students" | "teams" | "educators";
+
+/**
+ * Padanan carian klien (KZ-V4-7): fungsi tulen untuk tapisan pelajar dan
+ * pasukan. Benar jika tiada jarum carian, atau jika mana-mana nilai
+ * mengandungi jarum, tidak peka huruf besar/kecil. Nilai kosong/null
+ * selamat (dianggap rentetan kosong).
+ */
+export function padananCari(q: string, ...nilai: (string | null | undefined)[]): boolean {
+  const jarum = q.trim().toLowerCase();
+  if (!jarum) return true;
+  return nilai.some((v) => (v || "").toLowerCase().includes(jarum));
+}
+
+/**
+ * Label kepala jadual gaya v4 (KZ-V4-7): 12px huruf besar #6e7f99.
+ * Kit DataTable menetapkan 13px pada `th`; span ini mengatasinya.
+ */
+function KepalaV4({ children }: { children: ReactNode }) {
+  return (
+    <span className="text-[12px] font-semibold uppercase tracking-wide text-[#6e7f99]">
+      {children}
+    </span>
+  );
+}
 
 // Kunci susunan jadual markah pelajar. Semua lajur markah boleh disusun
 // dengan klik kepala lajur; nama kekal lalai (A-Z).
@@ -283,10 +312,9 @@ export default function ClassPeoplePage() {
   // ikut kunci kepala lajur. Name kekal lalai (A-Z); lajur markah klik
   // pertama papar markah tertinggi dahulu, dan seri dipecahkan ikut nama A-Z.
   const barisAhli = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const asas = needle
-      ? members.filter((m) => name(m).toLowerCase().includes(needle))
-      : members;
+    // Tapis carian klien (nama sahaja, seperti sebelum) melalui fungsi tulen
+    // padananCari supaya boleh diuji berasingan (KZ-V4-7).
+    const asas = members.filter((m) => padananCari(q, name(m)));
     const baris = asas.map((m) => {
       const mk = petaMarkah.get(String(m.user_id || ""));
       return { m, mk };
@@ -335,9 +363,8 @@ export default function ClassPeoplePage() {
     ) : null;
 
   const shownTeams = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return teams;
-    return teams.filter((t) => String(t.name || "").toLowerCase().includes(needle));
+    // Tapis carian klien ikut nama pasukan, fungsi tulen yang sama (KZ-V4-7).
+    return teams.filter((tm) => padananCari(q, String(tm.name || "")));
   }, [teams, q]);
 
   // Lajur jadual pelajar (DataTable kit, gaya "Students"). Medan yang
@@ -349,7 +376,7 @@ export default function ClassPeoplePage() {
         <button
           type="button"
           onClick={() => klikUrut("nama", 1)}
-          className="inline-flex items-center gap-1 hover:text-ink"
+          className="inline-flex items-center gap-1 text-[12px] font-semibold uppercase tracking-wide text-[#6e7f99] hover:text-ink"
         >
           {t('educator.people.colName')} <IkonUrut kunci="nama" />
         </button>
@@ -362,7 +389,7 @@ export default function ClassPeoplePage() {
           className="flex items-center gap-3 min-w-0 text-left group"
         >
           <Avatar name={name(m)} size="sm" index={i} />
-          <span className="text-[13px] font-bold text-ink truncate group-hover:text-brand-purple group-hover:underline underline-offset-2">
+          <span className="text-[15px] font-bold text-[#1f2b3a] truncate group-hover:text-brand-purple group-hover:underline underline-offset-2">
             {name(m)}
           </span>
         </button>
@@ -370,19 +397,19 @@ export default function ClassPeoplePage() {
     },
     {
       key: "status",
-      header: t('educator.people.colStatus'),
+      header: <KepalaV4>{t('educator.people.colStatus')}</KepalaV4>,
       hideOnMobile: true,
       render: () => (
-        <span className="inline-flex items-center gap-2 text-[13px] text-ink-muted">
+        <span className="inline-flex items-center gap-2 text-[14px] text-[#526484]">
           <span className="w-1.5 h-1.5 rounded-full bg-[#4BA972]" aria-hidden="true" /> {t('educator.people.statusActive')}
         </span>
       ),
     },
     {
       key: "serta",
-      header: t('educator.people.colJoined'),
+      header: <KepalaV4>{t('educator.people.colJoined')}</KepalaV4>,
       render: ({ m }) => (
-        <span className="text-[13px] text-ink-muted">
+        <span className="text-[14px] text-[#526484]">
           {m.joined_at
             ? new Date(String(m.joined_at)).toLocaleDateString(LOKAL[bahasa], { day: "numeric", month: "short" })
             : ","}
@@ -395,7 +422,7 @@ export default function ClassPeoplePage() {
         <button
           type="button"
           onClick={() => klikUrut("aktiviti", -1)}
-          className="inline-flex items-center gap-1 justify-end hover:text-ink w-full"
+          className="inline-flex items-center gap-1 justify-end text-[12px] font-semibold uppercase tracking-wide text-[#6e7f99] hover:text-ink w-full"
         >
           {t('educator.people.colActivities')} <IkonUrut kunci="aktiviti" />
         </button>
@@ -403,7 +430,7 @@ export default function ClassPeoplePage() {
       hideOnMobile: true,
       className: "text-right",
       render: ({ mk }) => (
-        <span className={`text-[13px] tabular-nums ${mk && mk.task > 0 ? "text-ink" : "text-ink-faint"}`}>
+        <span className={`text-[14px] tabular-nums ${mk && mk.task > 0 ? "text-ink" : "text-ink-faint"}`}>
           {formatMata(mk?.task ?? 0)}
         </span>
       ),
@@ -414,7 +441,7 @@ export default function ClassPeoplePage() {
         <button
           type="button"
           onClick={() => klikUrut("langsung", -1)}
-          className="inline-flex items-center gap-1 justify-end hover:text-ink w-full"
+          className="inline-flex items-center gap-1 justify-end text-[12px] font-semibold uppercase tracking-wide text-[#6e7f99] hover:text-ink w-full"
         >
           {t('educator.people.colLiveQuiz')} <IkonUrut kunci="langsung" />
         </button>
@@ -422,7 +449,7 @@ export default function ClassPeoplePage() {
       hideOnMobile: true,
       className: "text-right",
       render: ({ mk }) => (
-        <span className={`text-[13px] tabular-nums ${mk && mk.live > 0 ? "text-ink" : "text-ink-faint"}`}>
+        <span className={`text-[14px] tabular-nums ${mk && mk.live > 0 ? "text-ink" : "text-ink-faint"}`}>
           {formatMata(mk?.live ?? 0)}
         </span>
       ),
@@ -433,7 +460,7 @@ export default function ClassPeoplePage() {
         <button
           type="button"
           onClick={() => klikUrut("jumlah", -1)}
-          className="inline-flex items-center gap-1 justify-end hover:text-ink w-full"
+          className="inline-flex items-center gap-1 justify-end text-[12px] font-semibold uppercase tracking-wide text-[#6e7f99] hover:text-ink w-full"
         >
           {t('educator.people.colTotal')} <IkonUrut kunci="jumlah" />
         </button>
@@ -451,7 +478,7 @@ export default function ClassPeoplePage() {
         <button
           type="button"
           onClick={() => klikUrut("kedudukan", 1)}
-          className="inline-flex items-center gap-1 justify-end hover:text-ink w-full"
+          className="inline-flex items-center gap-1 justify-end text-[12px] font-semibold uppercase tracking-wide text-[#6e7f99] hover:text-ink w-full"
         >
           {t('educator.people.colRank')} <IkonUrut kunci="kedudukan" />
         </button>
@@ -459,7 +486,7 @@ export default function ClassPeoplePage() {
       hideOnMobile: true,
       className: "text-right",
       render: ({ mk }) => (
-        <span className="text-[13px] tabular-nums text-ink-faint">{mk?.kedudukan ?? ""}</span>
+        <span className="text-[14px] tabular-nums text-ink-faint">{mk?.kedudukan ?? ""}</span>
       ),
     },
   ];
@@ -469,18 +496,18 @@ export default function ClassPeoplePage() {
   const lajurKumpulan: DataColumn<Kumpulan>[] = [
     {
       key: "kumpulan",
-      header: t('educator.people.colTeam'),
+      header: <KepalaV4>{t('educator.people.colTeam')}</KepalaV4>,
       // Parameter dinamakan `pas` supaya tidak berlanggar dengan fungsi t().
       render: (pas, i) => (
         <span className="flex items-center gap-3 py-3 min-w-0">
           <InitialTile name={String(pas.name || t('common.team'))} index={i} />
-          <span className="text-[14px] font-medium text-ink truncate">{pas.name || t('common.team')}</span>
+          <span className="text-[15px] font-bold text-[#1f2b3a] truncate">{pas.name || t('common.team')}</span>
         </span>
       ),
     },
     {
       key: "ahli",
-      header: t('educator.people.colMembers'),
+      header: <KepalaV4>{t('educator.people.colMembers')}</KepalaV4>,
       hideOnMobile: true,
       className: "text-right",
       render: (pas) => {
@@ -493,14 +520,14 @@ export default function ClassPeoplePage() {
                 <span key={k} className={`w-2.5 h-1.5 rounded-full ${k < filled ? "bg-brand-purple" : "bg-[#e5e9f2]"}`} />
               ))}
             </span>
-            <span className="text-[12px] text-ink-muted tabular-nums">{t('educator.people.membersOf', { penuh: filled, maks: max })}</span>
+            <span className="text-[13px] text-[#526484] tabular-nums">{t('educator.people.membersOf', { penuh: filled, maks: max })}</span>
           </span>
         );
       },
     },
     {
       key: "mata",
-      header: t('educator.people.colPoints'),
+      header: <KepalaV4>{t('educator.people.colPoints')}</KepalaV4>,
       className: "text-right",
       render: (pas) => (
         <span className="text-[14px] text-ink tabular-nums">
@@ -513,34 +540,71 @@ export default function ClassPeoplePage() {
   return (
     <Shell tabs={EDU_TABS}>
       <ClassShell classId={id} current="people">
-        <Tabs
-          className="mb-5"
-          items={[
-            { label: `${t('educator.people.tabStudents')}${members.length > 0 ? ` (${members.length})` : ""}`, onSelect: () => setSub("students"), aktif: sub === "students" },
-            { label: `${t('educator.people.tabTeams')}${teams.length > 0 ? ` (${teams.length})` : ""}`, onSelect: () => setSub("teams"), aktif: sub === "teams" },
-            { label: t('educator.people.tabEducators'), onSelect: () => setSub("educators"), aktif: sub === "educators" },
-          ]}
-        />
+        {/* KZ-V4-7: segmen sub-tab v4 (bukan Tabs kit) dengan baris tindakan
+            di kanan; bungkus ke bawah pada skrin kecil. Bilangan pelajar dan
+            pasukan kekal logik sedia ada (dipapar bila ada). Butang jemput
+            pelajar TIDAK dibina: tiada aliran jemputan dalam halaman ini. */}
+        <div className="flex flex-wrap items-center gap-3 justify-between mb-5">
+          <div
+            role="tablist"
+            aria-label={t('educator.people.subtabsLabel')}
+            className="inline-flex items-center gap-1 bg-white border border-hairline rounded-[10px] p-1 shrink-0"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sub === "students"}
+              onClick={() => setSub("students")}
+              className={`h-9 px-4 rounded-[8px] text-[14px] font-medium transition ${
+                sub === "students" ? "bg-[#f2ecff] text-[#5a2bd6]" : "text-[#526484] hover:text-ink"
+              }`}
+            >
+              {t('educator.people.tabStudents')}{members.length > 0 ? ` (${members.length})` : ""}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sub === "teams"}
+              onClick={() => setSub("teams")}
+              className={`h-9 px-4 rounded-[8px] text-[14px] font-medium transition ${
+                sub === "teams" ? "bg-[#f2ecff] text-[#5a2bd6]" : "text-[#526484] hover:text-ink"
+              }`}
+            >
+              {t('educator.people.tabTeams')}{teams.length > 0 ? ` (${teams.length})` : ""}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sub === "educators"}
+              onClick={() => setSub("educators")}
+              className={`h-9 px-4 rounded-[8px] text-[14px] font-medium transition ${
+                sub === "educators" ? "bg-[#f2ecff] text-[#5a2bd6]" : "text-[#526484] hover:text-ink"
+              }`}
+            >
+              {t('educator.people.tabEducators')}
+            </button>
+          </div>
 
-        <div className="flex items-center gap-3 flex-wrap mb-5">
-          {sub !== "educators" && (
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                className="input pl-9"
-                placeholder={sub === "students" ? t('educator.people.searchPeople') : t('educator.people.searchTeams')}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                aria-label={sub === "students" ? t('educator.people.searchPeopleAria') : t('educator.people.searchTeamsAria')}
-              />
-            </div>
-          )}
-          {sub === "students" && (
-            <Button variant="outline" size="sm" onClick={eksportCsv} disabled={exportBusy}>
-              <Download className="w-4 h-4" /> {exportBusy ? t('educator.people.exporting') : t('educator.people.exportCsv')}
-            </Button>
-          )}
-          <EmailExportButton classId={id} />
+          <div className="flex items-center gap-3 flex-wrap ml-auto">
+            {sub !== "educators" && (
+              <div className="relative w-full sm:w-72">
+                <Search className="w-4 h-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  className="input pl-9"
+                  placeholder={sub === "students" ? t('educator.people.searchPeople') : t('educator.people.searchTeams')}
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  aria-label={sub === "students" ? t('educator.people.searchPeopleAria') : t('educator.people.searchTeamsAria')}
+                />
+              </div>
+            )}
+            {sub === "students" && (
+              <Button variant="outline" size="sm" onClick={eksportCsv} disabled={exportBusy}>
+                <Download className="w-4 h-4" /> {exportBusy ? t('educator.people.exporting') : t('educator.people.exportCsv')}
+              </Button>
+            )}
+            <EmailExportButton classId={id} />
+          </div>
         </div>
 
         {err && <div className="text-sm text-kz-down mb-4">{err}</div>}
@@ -553,6 +617,9 @@ export default function ClassPeoplePage() {
             columns={lajurAhli}
             rows={barisAhli}
             rowKey={({ m }, i) => String(m.user_id || i)}
+            /* Latar kepala v4 #f8f9fc: kit di luar skop, maka kelas arbitrer
+               mengatasi latar #ebeef2 kit tanpa menyentuh kit itu sendiri. */
+            className="[&_thead_tr]:bg-[#f8f9fc]"
             head={
               <>
                 {/* Susunan pantas untuk skrin kecil: sesetengah lajur markah
@@ -709,7 +776,7 @@ export default function ClassPeoplePage() {
             )}
 
             {shownTeams.length === 0 ? (
-              <div className="bg-white rounded-[14px] shadow-card">
+              <div className="bg-white border border-[#e5e9f2] rounded-[14px] shadow-card">
                 <EmptyState
                   icon={<Users className="w-6 h-6" />}
                   title={t('educator.people.teamsEmptyTitle')}
@@ -725,6 +792,7 @@ export default function ClassPeoplePage() {
                   columns={lajurKumpulan}
                   rows={(shownTeams as unknown as Kumpulan[])}
                   rowKey={(pas, i) => String(pas.id || i)}
+                  className="[&_thead_tr]:bg-[#f8f9fc]"
                   renderRowExtra={(pas) => {
                     const pendingRows = invites.filter((iv) => iv.team_id === String(pas.id));
                     if (pendingRows.length === 0) return null;
