@@ -1098,6 +1098,18 @@ export const ms: Kamus = {
       emptyLibraryText: 'Aktiviti yang anda cipta dalam mana-mana kelas akan muncul di sini.',
       shownOne: '{papar} daripada {jumlah} aktiviti dipaparkan.',
       shownOther: '{papar} daripada {jumlah} aktiviti dipaparkan.',
+      // KZ-V4-6: jadual aktiviti dalam tab kelas.
+      chipAll: 'Semua',
+      chipActive: 'Aktif',
+      chipDraft: 'Draf',
+      chipArchived: 'Diarkib',
+      colActivity: 'Aktiviti',
+      colPoints: 'Mata',
+      colClosing: 'Tarikh tutup',
+      colStatus: 'Status',
+      colActions: 'Tindakan',
+      noMatch: 'Tiada aktiviti sepadan dengan tapisan anda.',
+      leaderboardCallout: 'Markah semua aktiviti masuk terus ke papan kedudukan kelas.',
     },
     // Borang aktiviti baharu (src/app/educator/activities/new/page.tsx).
     activityNew: {
