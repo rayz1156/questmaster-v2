@@ -194,7 +194,7 @@ check('(b) tiada logik susunan disalin (klikUrut dipanggil 6 kali)', panggilanKl
 // Potong badan fungsi daripada FAIL SUMBER dan nilaikan dalam Node supaya
 // ujian menguji kod sebenar yang dipakai halaman, bukan salinan.
 function potongPadananCari(isi: string): string {
-  const mula = isi.indexOf('export function padananCari');
+  const mula = isi.indexOf('function padananCari');
   if (mula < 0) throw new Error('fungsi padananCari tidak dijumpai dalam ' + HALAMAN);
   const selepas = isi.slice(mula);
   const j = selepas.indexOf('\n}');
@@ -204,7 +204,7 @@ function potongPadananCari(isi: string): string {
   return selepas
     .slice(0, j + 2)
     .replace(
-      /^export function padananCari\(q: string, \.\.\.nilai: \(string \| null \| undefined\)\[\]\): boolean \{/,
+      /^function padananCari\(q: string, \.\.\.nilai: \(string \| null \| undefined\)\[\]\): boolean \{/,
       'function padananCari(q, ...nilai) {'
     );
 }

@@ -56,7 +56,7 @@ type Sub = "students" | "teams" | "educators";
  * mengandungi jarum, tidak peka huruf besar/kecil. Nilai kosong/null
  * selamat (dianggap rentetan kosong).
  */
-export function padananCari(q: string, ...nilai: (string | null | undefined)[]): boolean {
+function padananCari(q: string, ...nilai: (string | null | undefined)[]): boolean {
   const jarum = q.trim().toLowerCase();
   if (!jarum) return true;
   return nilai.some((v) => (v || "").toLowerCase().includes(jarum));
