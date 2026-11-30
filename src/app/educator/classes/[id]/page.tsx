@@ -1,13 +1,19 @@
 "use client";
 /**
- * Overview kelas pendidik: rupa v3 KZ-022b.
+ * Gambaran kelas pendidik: rupa v4 KZ-V4-3 (asas v3 KZ-022b).
  *
- * Semua bahagian dibungkus dengan kit (Card, CardHead, StatGroup, DataTable,
- * Modal, Button, Field). Statistik hanya nombor sebenar yang sudah dimuat
- * (ahli, pendidik aktif, jemputan pendidik tertunda); tiada nombor rekaan.
- * Logik, panggilan data dan pengendali klik tidak berubah: nama kelas,
- * penerangan, tamat/buka semula kelas, ketampakan papan pendahulu, kod kelas,
- * markah bonus/penalti dan buang ahli semua kekal memanggil fungsi yang sama.
+ * KZ-V4-3 menambah blok ringkasan v4 di bahagian atas kandungan: jalur
+ * statistik (PELAJAR, PASUKAN, AKTIVITI DIBUKA; kad purata markah sengaja
+ * tidak dibina) dan baris dua lajur (Aktiviti akan datang, Pasukan teratas)
+ * dalam komponen RingkasanKelasV4. Pengepala, tab dan bar sisi (ClassShell)
+ * kekal dari KZ-V4-1 dan tidak disentuh.
+ *
+ * Semua bahagian sedia ada kekal di bawah blok ringkasan dalam susunan
+ * spesifikasi: butiran kelas (nama, penerangan), tamat/buka semula, papan
+ * pendahulu, penilaian rakan, senarai ahli, EducatorsCard, jemputan peserta.
+ * Kegagalan satu sumber data tidak merosakkan halaman: reload() memuatkan
+ * semuanya secara selari dengan Promise.allSettled dan nilai kosong sebagai
+ * fallback. Logik dan pengendali klik sedia ada tidak berubah.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
@@ -16,8 +22,10 @@ import Shell from "@/components/Shell";
 import ClassShell from "@/components/ClassShell";
 import { EDU_TABS } from "@/lib/eduTabs";
 import { PAPAR_PENILAIAN_RAKAN } from "@/lib/ciriPaparan";
-import { listClassEducators, getClass, listClassMembers, removeClassMember, listClassInvites, updateClass, endClass, reopenClass, addStudentScoreAdjustment, listStudentScoreAdjustments, deleteStudentScoreAdjustment, Klass, ClassInvite, StudentScoreAdjustment } from "@/lib/data";
+import { getClass, listClassMembers, removeClassMember, updateClass, endClass, reopenClass, addStudentScoreAdjustment, listStudentScoreAdjustments, deleteStudentScoreAdjustment, listTeamsByClass, listMyHuntsByClass, listClassTeamScores, Klass, Hunt, ClassTeamScore, StudentScoreAdjustment } from "@/lib/data";
 import EducatorsCard from "@/components/EducatorsCard";
+// KZ-V4-3: blok ringkasan kelas v4 (statistik, aktiviti akan datang, pasukan teratas).
+import RingkasanKelasV4 from "@/components/educator/RingkasanKelasV4";
 import InviteParticipantsModal from "@/components/InviteParticipantsModal";
 import { useBahasa } from "@/lib/i18n/BahasaProvider";
 import { LOKAL, terjemah, type Bahasa } from "@/lib/i18n";
@@ -36,7 +44,6 @@ import {
   Input,
   Modal,
   Select,
-  StatGroup,
   Textarea,
   type DataColumn,
 } from "@/components/ui";
@@ -119,8 +126,10 @@ export default function ClassDetail() {
     catch (e: unknown) { setMsg(e instanceof Error ? e.message : t('educator.classDetail.deleteFailed')); }
     finally { setMarksBusy(false); }
   }
-  const [educators, setEducators] = useState<Record<string, unknown>[]>([]);
-  const [invites, setInvites] = useState<ClassInvite[]>([]);
+  // KZ-V4-3: data ringkasan kelas (pasukan, aktiviti kelas, mata pasukan).
+  const [pasukanKelas, setPasukanKelas] = useState<Record<string, unknown>[]>([]);
+  const [aktivitiKelas, setAktivitiKelas] = useState<Hunt[]>([]);
+  const [markahPasukan, setMarkahPasukan] = useState<ClassTeamScore[]>([]);
   const [busy, setBusy] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
@@ -131,16 +140,24 @@ export default function ClassDetail() {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortKey>("recent");
 
+  // KZ-V4-3: semua sumber dimuat secara selari; kegagalan satu sumber
+  // tidak merosakkan halaman (Promise.allSettled + nilai kosong).
   const reload = async () => {
-    const k = await getClass(id); setKlass(k);
-    setMembers(await listClassMembers(id));
-    try { setEducators(await listClassEducators(id)); } catch { setEducators([]); }
-    setInvites(await listClassInvites(id));
+    const [k, ahli, pasukan, aktiviti, markah] = await Promise.allSettled([
+      getClass(id),
+      listClassMembers(id),
+      listTeamsByClass(id),
+      listMyHuntsByClass(id),
+      listClassTeamScores(id),
+    ]);
+    setKlass(k.status === "fulfilled" ? k.value : null);
+    setMembers(ahli.status === "fulfilled" ? ahli.value : []);
+    setPasukanKelas(pasukan.status === "fulfilled" ? pasukan.value : []);
+    setAktivitiKelas(aktiviti.status === "fulfilled" ? aktiviti.value : []);
+    setMarkahPasukan(markah.status === "fulfilled" ? markah.value : []);
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { reload(); }, [id]);
-
-  const pendingInvites = invites.filter(i => !i.accepted_at).length;
 
   const filteredMembers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -205,16 +222,18 @@ export default function ClassDetail() {
     <Shell tabs={EDU_TABS}>
       <ClassShell classId={klass.id} current="overview" klass={klass}>
 
-      {/* Statistik: hanya nombor sebenar yang sudah dimuat. */}
-      <Card className="mb-4">
-        <StatGroup
-          stats={[
-            { label: t('common.members'), value: String(members.length) },
-            { label: t('educator.classDetail.statActiveEducators'), value: String(educators.length) },
-            { label: t('educator.classDetail.statPendingInvites'), value: String(pendingInvites) },
-          ]}
-        />
-      </Card>
+      {/* KZ-V4-3: blok ringkasan kelas v4 (statistik, aktiviti akan datang,
+          pasukan teratas). Kad purata markah dan pengumuman tidak dibina. */}
+      <RingkasanKelasV4
+        classId={klass.id}
+        bilPelajar={members.length}
+        bilPasukan={pasukanKelas.length}
+        aktiviti={aktivitiKelas}
+        markahPasukan={markahPasukan}
+        bahasa={bahasa}
+        t={t}
+        leaderboardVisible={klass.leaderboard_visible !== false}
+      />
 
       {msg && (
         <Alert tone="info" icon={<Check className="w-4 h-4" />} className="mb-4">{msg}</Alert>
@@ -399,7 +418,7 @@ export default function ClassDetail() {
                 : <Trophy className="w-5 h-5" />}
             </span>
             <div className="flex-1 min-w-0">
-              <h3 className="text-[16.8px] font-bold text-ink">{t('educator.classDetail.leaderboardTitle')}</h3>
+              <h3 className="text-[19px] font-bold text-ink">{t('educator.classDetail.leaderboardTitle')}</h3>
               <p className="text-[13px] text-ink-faint mt-0.5">
                 {klass.leaderboard_visible === false
                   ? t('educator.classDetail.leaderboardHidden')
@@ -428,33 +447,6 @@ export default function ClassDetail() {
         </div>
       </Card>
 
-      {/* Jemputan peserta: kod kelas + modal QR. */}
-      <Card className="mb-4">
-        <CardHead
-          title={t('educator.classDetail.inviteTitle')}
-          subtitle={t('educator.classDetail.inviteSubtitle')}
-        />
-        <div className="mt-4 flex flex-wrap items-stretch gap-3">
-          <div className="flex-1 min-w-[180px] rounded-[14px] bg-[#f5f6fa] border border-hairline px-4 py-3 flex items-center justify-center font-mono text-lg tracking-[0.3em] font-bold text-ink">{klass.join_code}</div>
-          <Button
-            variant="outline"
-            onClick={() => { navigator.clipboard.writeText(klass.join_code); setMsg(t('educator.classDetail.codeCopied')); }}
-          >
-            <Copy className="w-4 h-4" /> {t('educator.classDetail.copy')}
-          </Button>
-          <Button onClick={() => setInviteOpen(true)}>
-            <UserPlus className="w-4 h-4" /> {t('educator.classDetail.inviteTitle')}
-          </Button>
-        </div>
-      </Card>
-
-      <InviteParticipantsModal
-        open={inviteOpen}
-        onClose={() => setInviteOpen(false)}
-        joinCode={klass.join_code}
-        className={klass.name}
-      />
-
       {/* Pusingan penilaian rakan sebaya (disembunyikan melalui ciriPaparan). */}
       {PAPAR_PENILAIAN_RAKAN && (
       <Card className="mb-4">
@@ -463,7 +455,7 @@ export default function ClassDetail() {
             <ClipboardList className="w-5 h-5" />
           </span>
           <div className="flex-1 min-w-0">
-            <h3 className="text-[16.8px] font-bold text-ink">{t('educator.classDetail.peerReviewTitle')}</h3>
+            <h3 className="text-[19px] font-bold text-ink">{t('educator.classDetail.peerReviewTitle')}</h3>
             <p className="text-[13px] text-ink-faint mt-0.5">{t('educator.classDetail.peerReviewDesc')}</p>
           </div>
           <CardLink href={`/educator/classes/${klass.id}/peer-review`}>{t('educator.classDetail.open')}</CardLink>
@@ -531,6 +523,34 @@ export default function ClassDetail() {
       <div id="educators-section">
         <EducatorsCard classId={id} />
       </div>
+
+      {/* Jemputan peserta: kod kelas + modal QR (KZ-V4-3: dipindah ke
+          bawah EducatorsCard ikut susunan spesifikasi). */}
+      <Card className="mb-4">
+        <CardHead
+          title={t('educator.classDetail.inviteTitle')}
+          subtitle={t('educator.classDetail.inviteSubtitle')}
+        />
+        <div className="mt-4 flex flex-wrap items-stretch gap-3">
+          <div className="flex-1 min-w-[180px] rounded-[14px] bg-[#f5f6fa] border border-hairline px-4 py-3 flex items-center justify-center font-mono text-lg tracking-[0.3em] font-bold text-ink">{klass.join_code}</div>
+          <Button
+            variant="outline"
+            onClick={() => { navigator.clipboard.writeText(klass.join_code); setMsg(t('educator.classDetail.codeCopied')); }}
+          >
+            <Copy className="w-4 h-4" /> {t('educator.classDetail.copy')}
+          </Button>
+          <Button onClick={() => setInviteOpen(true)}>
+            <UserPlus className="w-4 h-4" /> {t('educator.classDetail.inviteTitle')}
+          </Button>
+        </div>
+      </Card>
+
+      <InviteParticipantsModal
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        joinCode={klass.join_code}
+        className={klass.name}
+      />
 
       {/* Laci markah bonus & penalti. */}
       <Modal
