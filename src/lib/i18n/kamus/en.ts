@@ -807,6 +807,22 @@ export const en = {
       noReason: '-',
       addMarkFailed: 'Failed to add mark',
       deleteFailed: 'Failed to delete',
+      // KZ-V4-3: blok ringkasan kelas v4 (statistik, aktiviti akan datang,
+      // pasukan teratas) pada tab Gambaran.
+      statStudentsLabel: 'STUDENTS',
+      statStudentsDesc: 'registered members',
+      statTeamsLabel: 'TEAMS',
+      statTeamsDesc: 'about {n} members per team',
+      statActivitiesLabel: 'OPEN ACTIVITIES',
+      statActivitiesDesc: 'assignments and team missions',
+      upcomingTitle: 'Upcoming activities',
+      upcomingEmpty: 'No open activities yet.',
+      upcomingBrowse: 'View class activities',
+      upcomingCloses: 'Closes {tarikh}',
+      upcomingOpens: 'Opens {tarikh}',
+      topTeamsTitle: 'Top teams',
+      topTeamsFull: 'View full leaderboard',
+      topTeamsHidden: 'Hidden from students',
     },
     // Halaman People kelas (src/app/educator/classes/[id]/people/page.tsx).
     people: {

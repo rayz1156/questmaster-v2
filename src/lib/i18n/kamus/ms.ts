@@ -770,6 +770,22 @@ export const ms: Kamus = {
       noReason: '-',
       addMarkFailed: 'Gagal menambah markah',
       deleteFailed: 'Gagal memadam',
+      // KZ-V4-3: blok ringkasan kelas v4 (statistik, aktiviti akan datang,
+      // pasukan teratas) pada tab Gambaran.
+      statStudentsLabel: 'PELAJAR',
+      statStudentsDesc: 'ahli berdaftar',
+      statTeamsLabel: 'PASUKAN',
+      statTeamsDesc: 'kira-kira {n} ahli setiap pasukan',
+      statActivitiesLabel: 'AKTIVITI DIBUKA',
+      statActivitiesDesc: 'tugasan dan misi pasukan',
+      upcomingTitle: 'Aktiviti akan datang',
+      upcomingEmpty: 'Tiada aktiviti terbuka lagi.',
+      upcomingBrowse: 'Lihat aktiviti kelas',
+      upcomingCloses: 'Tutup {tarikh}',
+      upcomingOpens: 'Dibuka {tarikh}',
+      topTeamsTitle: 'Pasukan teratas',
+      topTeamsFull: 'Lihat kedudukan penuh',
+      topTeamsHidden: 'Tersembunyi daripada pelajar',
     },
     // Halaman People kelas (src/app/educator/classes/[id]/people/page.tsx).
     people: {
