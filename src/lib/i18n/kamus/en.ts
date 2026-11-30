@@ -1137,6 +1137,18 @@ export const en = {
       emptyLibraryText: 'Activities you create in any class appear here.',
       shownOne: '{papar} of {jumlah} activity shown.',
       shownOther: '{papar} of {jumlah} activities shown.',
+      // KZ-V4-6: jadual aktiviti dalam tab kelas.
+      chipAll: 'All',
+      chipActive: 'Active',
+      chipDraft: 'Draft',
+      chipArchived: 'Archived',
+      colActivity: 'Activity',
+      colPoints: 'Points',
+      colClosing: 'Closing date',
+      colStatus: 'Status',
+      colActions: 'Actions',
+      noMatch: 'No activities match your filters.',
+      leaderboardCallout: 'Marks from all activities go straight to the class leaderboard.',
     },
     // Borang aktiviti baharu (src/app/educator/activities/new/page.tsx).
     activityNew: {
