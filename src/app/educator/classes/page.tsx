@@ -2,7 +2,7 @@
 import Shell from "@/components/Shell";
 import { EDU_TABS } from '@/lib/eduTabs';
 import { useEffect, useMemo, useState } from "react";
-import {Plus, Trash2, GraduationCap, Copy, User as UserIcon, Mail, Check, CopyPlus, Pin, PinOff, ChevronRight} from "lucide-react";
+import {Plus, Trash2, GraduationCap, Copy, User as UserIcon, Mail, Check, CopyPlus, Pin, PinOff, ChevronRight, LayoutGrid, List} from "lucide-react";
 import { listMyEducatorClasses, createClass, deleteClass, listHantaranTertundaPemilik, listMyClassEducatorInvites, acceptClassEducatorInviteByCode, duplicateClass, leaveClassAsEducator, listMyClassActivity, pinClass, unpinClass, type MyClassActivityRow } from "@/lib/data";
 import type { EducatorClassRow, MyClassEducatorInvite } from "@/lib/types";
 import { statusKelas, susunKelas, tapisKelas } from "@/lib/kelasStatus";
@@ -13,6 +13,7 @@ import HadPelanNotis from "@/components/HadPelanNotis";
 import { HardDrive } from "lucide-react";
 import { useBahasa } from "@/lib/i18n/BahasaProvider";
 import KadKelasV4 from "@/components/educator/KadKelasV4";
+import JadualKelasV4 from "@/components/educator/JadualKelasV4";
 
 // Baris hantaran tertunda ringkas (listHantaranTertundaPemilik): id dan hunt_id sahaja.
 type HantaranPemilik = { id: string; hunt_id: string | null };
@@ -38,6 +39,15 @@ export default function EduClasses() {
   // V2-005: pin, tab Aktif/Tamat dan carian; KZ-V4-2: jalur perlu tindakan.
   const [aktiviti, setAktiviti] = useState<MyClassActivityRow[]>([]);
   const [tab, setTab] = useState<"aktif" | "tamat">("aktif");
+  // Paparan kelas: grid kad (lalai) atau senarai butiran; diingati per pelayar.
+  const [paparan, setPaparan] = useState<"grid" | "senarai">("grid");
+  useEffect(() => {
+    try { const v = window.localStorage.getItem("kz_kelas_paparan"); if (v === "grid" || v === "senarai") setPaparan(v); } catch {}
+  }, []);
+  const tukarPaparan = (v: "grid" | "senarai") => {
+    setPaparan(v);
+    try { window.localStorage.setItem("kz_kelas_paparan", v); } catch {}
+  };
   const [cari, setCari] = useState("");
   const [pinMsg, setPinMsg] = useState<string | null>(null);
   // KZ-V4-2: hantaran tertunda untuk kad "perlu dinilai".
@@ -390,12 +400,36 @@ export default function EduClasses() {
               aria-label={t("educator.classes.searchPlaceholder")}
             />
             {pinMsg && <span className="text-sm text-ink-muted">{pinMsg}</span>}
+            {/* Togol paparan Grid / Senarai. */}
+            <div className="ml-auto inline-flex bg-white border border-[#dbdfea] rounded-[10px] p-1" role="group" aria-label={t("educator.classes.viewToggle")}>
+              {([["grid", LayoutGrid, "educator.classes.viewGrid"], ["senarai", List, "educator.classes.viewList"]] as const).map(([v, Ikon, kunci]) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => tukarPaparan(v)}
+                  aria-pressed={paparan === v}
+                  title={t(kunci)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] text-sm font-medium transition ${
+                    paparan === v ? "bg-[#f2ecff] text-[#5a2bd6]" : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  <Ikon className="w-4 h-4" />
+                  <span className="hidden sm:inline">{t(kunci)}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           {senaraiPapar.length === 0 ? (
             <div className="surface py-12 text-center text-sm text-ink-muted">
               {t("educator.classes.noMatch", { cari })}
             </div>
+          ) : paparan === "senarai" ? (
+            <JadualKelasV4
+              baris={senaraiPapar.map((k, i) => ({ kelas: k, indeks: i, lastActivity: aktivitiKelas.get(k.id) ?? null }))}
+              dipinIds={pinnedIds}
+              menuFor={menuTindakan}
+            />
           ) : (
             <div className="grid gap-5 grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
               {senaraiPapar.map((k, i) => {
