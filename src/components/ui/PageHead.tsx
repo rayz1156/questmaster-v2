@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
+import { useRouter } from "next/navigation";
 import Button from "./Button";
 import Dropdown from "./Dropdown";
 
@@ -12,8 +13,10 @@ import Dropdown from "./Dropdown";
  * breadcrumb: "Students / " + nama berwarna #854fff berat 400.
  * Keterangan 14px #8094ae. Kanan: butang garis + butang utama.
  *
- * Mod telefon: butang utama menjadi butang ikon sahaja (44px) dan
- * tindakan lain masuk ke menu "..." (toggle-expand).
+ * Mod telefon (KZ-V4-13B): butang utama kekal berlabel (ikon + teks) supaya
+ * jelas; satu tindakan sekunder dipapar sebagai butang garis; dua atau lebih
+ * masuk ke menu "..." yang dibuka ke kanan (tidak terpotong di tepi kiri).
+ * Item menu dengan `href` kini menavigasi (sebelum ini diabaikan).
  */
 
 export type PageHeadAction = {
@@ -55,6 +58,7 @@ export default function PageHead({
   primaryHref?: string;
   className?: string;
 }) {
+  const router = useRouter();
   const utama: PageHeadAction | null =
     primaryAction ?? (primaryLabel ? { label: primaryLabel, icon: primaryIcon, onSelect: onPrimary, href: primaryHref } : null);
 
@@ -96,19 +100,35 @@ export default function PageHead({
           )}
         </div>
 
-        {/* Telefon: butang utama jadi ikon sahaja (44px), lain masuk "...". */}
-        <div className="sm:hidden flex items-center gap-2">
+        {/* Telefon (KZ-V4-13B): butang utama berlabel; satu tindakan sekunder
+            sebagai butang garis; dua atau lebih dalam menu "..." dibuka ke kanan. */}
+        <div className="sm:hidden flex flex-wrap items-center gap-2">
           {utama && (
-            <Button variant="icon" size="lg" onClick={utama.onSelect} href={utama.href} ariaLabel={utama.label}>
+            <Button size="lg" onClick={utama.onSelect} href={utama.href}>
               {utama.icon}
+              {utama.label}
             </Button>
           )}
-          {secondaryActions.length > 0 && (
+          {secondaryActions.length === 1 && (
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={secondaryActions[0].onSelect}
+              href={secondaryActions[0].href}
+            >
+              {secondaryActions[0].icon}
+              {secondaryActions[0].label}
+            </Button>
+          )}
+          {secondaryActions.length > 1 && (
             <Dropdown
+              align="left"
               items={secondaryActions.map((a) => ({
                 label: a.label,
                 icon: a.icon,
-                onSelect: a.onSelect ?? (() => {}),
+                onSelect:
+                  a.onSelect ??
+                  (a.href ? () => router.push(a.href as string) : () => {}),
               }))}
               label="More actions"
               trigger={({ open, toggle }) => (
@@ -118,7 +138,7 @@ export default function PageHead({
                   aria-haspopup="menu"
                   aria-expanded={open}
                   aria-label="More actions"
-                  className="flex h-11 w-11 items-center justify-center rounded-[10px] text-ink-muted hover:bg-[#ebeef2] transition"
+                  className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-hairline bg-white text-ink-muted hover:bg-canvas transition"
                 >
                   <MoreHorizontal className="h-5 w-5" />
                 </button>
