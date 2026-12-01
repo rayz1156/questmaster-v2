@@ -431,14 +431,14 @@ export default function EditorKuizLangsung() {
     berganda: boolean,
     setBerganda: (v: boolean) => void,
   ) => (
-    <div className="rounded-xl bg-violet-50 border border-violet-200 p-4 space-y-2">
-      <p className="text-[13px] font-bold text-ink">{t("live.educatorEditor.liveFieldsTitle")}</p>
-      <p className="text-[12px] text-ink-faint">{t("live.educatorEditor.liveFieldsNote")}</p>
+    <div className="rounded-[14px] bg-violet-50 border border-violet-200 p-4 space-y-2">
+      <p className="text-[13px] font-bold text-ink-strong">{t("live.educatorEditor.liveFieldsTitle")}</p>
+      <p className="text-[12px] text-ink-muted">{t("live.educatorEditor.liveFieldsNote")}</p>
       <div className="flex flex-wrap gap-6">
         <CheckRadio label={t("live.educatorEditor.countdown")} checked={kira} onChange={(e) => setKira(e.target.checked)} />
         <CheckRadio label={t("live.educatorEditor.doublePoints")} checked={berganda} onChange={(e) => setBerganda(e.target.checked)} />
       </div>
-      <p className="text-[12px] text-ink-faint">
+      <p className="text-[12px] text-ink-muted">
         {kira ? t("live.educatorEditor.countdownDesc") : t("live.educatorEditor.paceDesc")}
       </p>
     </div>
@@ -575,7 +575,7 @@ export default function EditorKuizLangsung() {
       ) : (
         <div className="space-y-3 mb-6">
           {soalan.map((s, idx) => (
-            <Card key={s.id}>
+            <Card key={s.id} className="transition-colors hover:border-[#c9b6ff]">
               {editing === s.id ? (
                 <div className="space-y-4">
                   <QuestionEditor initial={toInput(s)} onSave={onSimpanSunting} onCancel={() => setEditing(null)} />
@@ -586,7 +586,7 @@ export default function EditorKuizLangsung() {
                   <span className="text-[12px] font-bold text-ink-faint mt-1">{idx + 1}.</span>
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-block rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                      <span className="inline-block rounded-full bg-[#f2ecff] px-2 py-0.5 text-[12px] font-semibold text-[#5a2bd6]">
                         {QTYPE_LABEL[(s.qtype || "multiple") as keyof typeof QTYPE_LABEL]}
                       </span>
                       {/* Soalan yang enjin Live tidak mainkan: Arena sahaja. */}
@@ -596,7 +596,7 @@ export default function EditorKuizLangsung() {
                         </span>
                       )}
                     </div>
-                    <div className="text-[14px] font-medium text-ink mt-1">{s.prompt}</div>
+                    <div className="text-[14px] font-medium text-ink-strong mt-1">{s.prompt}</div>
                     {s.options.length > 0 && (
                       <div className="text-[12px] text-ink-faint mt-1 grid grid-cols-1 sm:grid-cols-2 gap-x-4">
                         {s.options.map((o) => (
@@ -655,7 +655,7 @@ export default function EditorKuizLangsung() {
         <p className="text-[12px] text-ink-faint mt-3 mb-3">
           {t("live.educatorEditor.importDesc")}
         </p>
-        <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 mb-3 text-xs text-gray-700">
+        <div className="bg-violet-50 border border-violet-200 rounded-[14px] p-4 mb-3 text-xs text-ink-muted">
           <div className="font-semibold mb-1">{t("live.educatorEditor.csvColumns")}</div>
           <ul className="list-disc ml-4 space-y-0.5">
             {t("live.educatorEditor.importTypes").split("\n").map((baris, i) => (
@@ -667,11 +667,11 @@ export default function EditorKuizLangsung() {
           {/* Pautan muat turun kekal <a> biasa: ini fail API, bukan laluan aplikasi. */}
           <a
             href="/api/arena/template"
-            className="px-3 py-1.5 rounded-lg border border-violet-300 text-violet-700 hover:bg-violet-50 text-sm flex items-center gap-1"
+            className="px-3 py-1.5 rounded-[10px] border border-hairline bg-white text-ink-muted hover:bg-canvas text-sm flex items-center gap-1"
           >
             <Download className="w-4 h-4" /> {t("live.educatorEditor.downloadArenaTemplate")}
           </a>
-          <label className="px-3 py-1.5 rounded-lg border border-violet-300 text-violet-700 hover:bg-violet-50 text-sm flex items-center gap-1 cursor-pointer">
+          <label className="px-3 py-1.5 rounded-[10px] border border-hairline bg-white text-ink-muted hover:bg-canvas text-sm flex items-center gap-1 cursor-pointer">
             <Upload className="w-4 h-4" />
             {impBusy ? t("live.educatorEditor.uploading") : t("live.educatorEditor.uploadExcelCsv")}
             <input
@@ -688,10 +688,10 @@ export default function EditorKuizLangsung() {
           </label>
         </div>
 
-        <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4">
+        <div className="mt-4 space-y-2 rounded-[14px] bg-canvas p-4">
           <p className="text-[13px] font-bold text-ink">{t("live.educatorEditor.aikenTextLabel")}</p>
           <p className="text-[12px] text-ink-faint">{t("live.educatorEditor.aikenExample")}</p>
-          <pre className="overflow-x-auto rounded-lg bg-white p-2 text-xs text-ink-faint ring-1 ring-slate-200">{"Berapakah 2 + 2?\nA. 3\nB. 4\nANSWER: B"}</pre>
+          <pre className="overflow-x-auto rounded-[10px] bg-white p-2 text-xs text-ink-faint border border-kz-line">{"Berapakah 2 + 2?\nA. 3\nB. 4\nANSWER: B"}</pre>
           <Textarea
             className="w-full font-mono text-xs"
             rows={4}
@@ -700,7 +700,7 @@ export default function EditorKuizLangsung() {
             onChange={(e) => setAikenText(e.target.value)}
           />
           <div className="flex items-center gap-3 flex-wrap">
-            <label className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-sm flex items-center gap-1 cursor-pointer">
+            <label className="px-3 py-1.5 rounded-[10px] border border-hairline bg-white text-ink-muted hover:bg-canvas text-sm flex items-center gap-1 cursor-pointer">
               {t("live.educatorEditor.uploadAikenFile")}
               <input
                 type="file"
@@ -723,7 +723,7 @@ export default function EditorKuizLangsung() {
         {impMsg && <Alert tone="success" className="mt-3">{impMsg}</Alert>}
         {impErr && <Alert tone="danger" className="mt-3">{impErr}</Alert>}
         {impRows && (
-          <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <div className="mt-3 rounded-[10px] bg-amber-50 px-3 py-2 text-xs text-amber-800">
             <p className="font-semibold">{t("live.educatorEditor.importNoRows")}</p>
             <ul className="mt-1 list-disc ml-4 space-y-0.5">
               {impRows.map((r, i) => (
