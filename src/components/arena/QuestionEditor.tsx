@@ -21,8 +21,8 @@ export const QTYPE_LABEL: Record<ArenaQType, string> = {
   order: 'Susunan',
 };
 
-const inputCls = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none';
-const smallBtn = 'rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 disabled:opacity-40';
+const inputCls = 'w-full rounded-[10px] border border-hairline bg-white px-3 py-2 text-sm text-ink-strong focus:border-[#854fff] focus:outline-none';
+const smallBtn = 'rounded-[10px] border border-hairline px-2 py-1 text-xs text-ink-muted hover:bg-canvas disabled:opacity-40';
 
 interface Props {
   initial?: ArenaQuestionInput;
@@ -122,7 +122,7 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
       <div className="space-y-2">
         {list.map((it, i) => (
           <div key={it.key} className="flex items-center gap-2">
-            <span className="w-6 text-right text-xs text-slate-500">{i + 1}.</span>
+            <span className="w-6 text-right text-xs text-ink-faint">{i + 1}.</span>
             <input className={inputCls} value={it.text} placeholder={label}
               onChange={(e) => set(list.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
             {movable && (
@@ -138,7 +138,7 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
           </div>
         ))}
         {list.length < 5 && (
-          <button type="button" className="text-sm text-indigo-600 hover:underline"
+          <button type="button" className="text-sm text-[#5a2bd6] hover:underline"
             onClick={() => set([...list, { key: uid(), text: '' }])}>+ Tambah</button>
         )}
       </div>
@@ -146,27 +146,27 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
+    <div className="space-y-4 rounded-[14px] border border-kz-line bg-white p-4">
       <div className="flex flex-wrap gap-2">
         {ARENA_QTYPES.map((t) => (
           <button key={t} type="button" onClick={() => setType(t)}
-            className={`rounded-full px-3 py-1 text-xs font-medium ${type === t ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50'}`}>
+            className={`rounded-full px-3 py-1 text-xs font-medium ${type === t ? 'bg-[#f2ecff] text-[#5a2bd6] ring-1 ring-[#c9b6ff]' : 'bg-white text-ink-muted ring-1 ring-hairline hover:bg-canvas'}`}>
             {QTYPE_LABEL[t]}
           </button>
         ))}
       </div>
 
       <div>
-        <div className="mb-1 flex justify-between text-sm font-medium text-slate-700">
+        <div className="mb-1 flex justify-between text-sm font-medium text-ink-strong">
           <span>Soalan</span>
-          <span className={prompt.length > 300 ? 'text-red-600' : 'text-slate-400'}>{prompt.length}/300</span>
+          <span className={prompt.length > 300 ? 'text-red-600' : 'text-ink-faint'}>{prompt.length}/300</span>
         </div>
         <textarea className={inputCls} rows={3} maxLength={300} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
       </div>
 
       {type === 'multiple' && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-slate-700">Pilihan (tanda semua jawapan betul)</p>
+          <p className="text-sm font-medium text-ink-strong">Pilihan (tanda semua jawapan betul)</p>
           {choices.map((c, i) => (
             <div key={c.key} className="flex items-center gap-2">
               <input type="checkbox" className="h-4 w-4" checked={c.isAnswer} title="Jawapan betul"
@@ -178,7 +178,7 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
             </div>
           ))}
           {choices.length < 6 && (
-            <button type="button" className="text-sm text-indigo-600 hover:underline"
+            <button type="button" className="text-sm text-[#5a2bd6] hover:underline"
               onClick={() => setChoices([...choices, { key: uid(), text: '', isAnswer: false }])}>+ Tambah pilihan</button>
           )}
         </div>
@@ -186,7 +186,7 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
 
       {type === 'subjective' && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-slate-700">Jawapan yang diterima</p>
+          <p className="text-sm font-medium text-ink-strong">Jawapan yang diterima</p>
           {ktList(answers, setAnswers, 'Jawapan', false, 1)}
           <div className="flex flex-wrap gap-4 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" checked={ignoreSpaces} onChange={(e) => setIgnoreSpaces(e.target.checked)} /> Abaikan ruang</label>
@@ -199,7 +199,7 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
         <div className="flex gap-3">
           {(['o', 'x'] as const).map((v) => (
             <button key={v} type="button" onClick={() => setOx(v)}
-              className={`flex-1 rounded-xl py-3 text-lg font-bold ${ox === v ? (v === 'o' ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white') : 'bg-white ring-1 ring-slate-300'}`}>
+              className={`flex-1 rounded-[10px] py-3 text-lg font-bold ${ox === v ? (v === 'o' ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white') : 'bg-white ring-1 ring-hairline'}`}>
               {v === 'o' ? 'O · Betul' : 'X · Salah'}
             </button>
           ))}
@@ -208,19 +208,19 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
 
       {type === 'essay' && (
         <div>
-          <p className="mb-1 text-sm font-medium text-slate-700">Rubrik (pilihan, untuk pendidik sahaja)</p>
+          <p className="mb-1 text-sm font-medium text-ink-strong">Rubrik (pilihan, untuk pendidik sahaja)</p>
           <textarea className={inputCls} rows={3} value={rubric} onChange={(e) => setRubric(e.target.value)} />
         </div>
       )}
 
       {type === 'match' && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-slate-700">Pasangan (kiri ↔ padanan kanan), 2-5</p>
+          <p className="text-sm font-medium text-ink-strong">Pasangan (kiri ↔ padanan kanan), 2-5</p>
           {pairs.map((p, i) => (
             <div key={p.lkey} className="flex items-center gap-2">
               <input className={inputCls} value={p.ltext} placeholder={`Kiri ${i + 1}`}
                 onChange={(e) => setPairs(pairs.map((x, j) => (j === i ? { ...x, ltext: e.target.value } : x)))} />
-              <span className="text-slate-400">↔</span>
+              <span className="text-ink-faint">↔</span>
               <input className={inputCls} value={p.rtext} placeholder={`Kanan ${i + 1}`}
                 onChange={(e) => setPairs(pairs.map((x, j) => (j === i ? { ...x, rtext: e.target.value } : x)))} />
               <button type="button" className={smallBtn} disabled={pairs.length <= 2}
@@ -228,41 +228,41 @@ export default function QuestionEditor({ initial, onSave, onCancel }: Props) {
             </div>
           ))}
           {pairs.length < 5 && (
-            <button type="button" className="text-sm text-indigo-600 hover:underline"
+            <button type="button" className="text-sm text-[#5a2bd6] hover:underline"
               onClick={() => setPairs([...pairs, { lkey: uid(), ltext: '', rkey: uid(), rtext: '' }])}>+ Tambah pasangan</button>
           )}
-          <p className="text-xs text-slate-500">Sisi kanan akan dikocok untuk peserta.</p>
+          <p className="text-xs text-ink-faint">Sisi kanan akan dikocok untuk peserta.</p>
         </div>
       )}
 
       {type === 'order' && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-slate-700">Item mengikut turutan BETUL (2-5)</p>
+          <p className="text-sm font-medium text-ink-strong">Item mengikut turutan BETUL (2-5)</p>
           {ktList(items, setItems, 'Item', true, 2)}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Markah</span>
+          <span className="mb-1 block font-medium text-ink-strong">Markah</span>
           <input type="number" min={0} className={inputCls} value={points} onChange={(e) => setPoints(Number(e.target.value))} />
         </label>
         <label className="text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Had masa (saat)</span>
+          <span className="mb-1 block font-medium text-ink-strong">Had masa (saat)</span>
           <input type="number" min={5} max={600} className={inputCls} value={timeLimit} onChange={(e) => setTimeLimit(Number(e.target.value))} />
         </label>
         <label className="text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Petunjuk (pilihan)</span>
+          <span className="mb-1 block font-medium text-ink-strong">Petunjuk (pilihan)</span>
           <input className={inputCls} value={hintText} onChange={(e) => setHintText(e.target.value)} />
         </label>
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="rounded-[10px] bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Batal</button>
+        <button type="button" onClick={onCancel} className="rounded-[10px] px-4 py-2 text-sm text-ink-muted hover:bg-canvas">Batal</button>
         <button type="button" onClick={() => void save()} disabled={busy}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+          className="rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">
           {busy ? 'Menyimpan...' : 'Simpan soalan'}
         </button>
       </div>

@@ -115,7 +115,7 @@ export function LeaderboardPodium({ rows, className = "" }: { rows: PodiumEntry[
                 </div>
               )}
               <div
-                className={`mt-2.5 w-full rounded-t-xl flex items-start justify-center pt-2 ${LB_MEDAL[place]} ${
+                className={`mt-2.5 w-full rounded-t-[10px] flex items-start justify-center pt-2 ${LB_MEDAL[place]} ${
                   entry.me ? "ring-2 ring-brand-purple" : ""
                 }`}
                 style={{ height: STEP_H[place] }}
@@ -156,7 +156,7 @@ export default function LiveLeaderboard({
   const baki = naikTangga ? senarai.slice(3) : senarai;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-white border border-hairline p-5">
+    <div className="relative overflow-hidden rounded-[14px] bg-white border border-hairline p-5">
       <Crown className="absolute -top-2 -right-2 w-16 h-16 text-[#EFEBFB] pointer-events-none" />
 
       <div className="mb-4">
@@ -191,7 +191,7 @@ export default function LiveLeaderboard({
               return (
                 <div
                   key={`${r.rank}-${r.nickname}`}
-                  className={`flex items-center gap-3 p-3 sm:p-4 rounded-2xl border transition ${tile} ${
+                  className={`flex items-center gap-3 p-3 sm:p-4 rounded-[10px] border transition ${tile} ${
                     saya ? "ring-2 ring-brand-purple" : ""
                   }`}
                 >
@@ -210,7 +210,7 @@ export default function LiveLeaderboard({
                       </div>
                     )}
                   </div>
-                  <div className={`shrink-0 min-w-[64px] px-3 py-1.5 rounded-xl text-center ${pts}`}>
+                  <div className={`shrink-0 min-w-[64px] px-3 py-1.5 rounded-[10px] text-center ${pts}`}>
                     <div className="text-lg font-semibold leading-none tabular-nums">{r.score}</div>
                     <div className="text-[10px] uppercase tracking-wide opacity-80 leading-none mt-0.5">{t('ui.lbPts')}</div>
                   </div>
