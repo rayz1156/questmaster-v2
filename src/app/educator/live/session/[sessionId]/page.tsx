@@ -248,46 +248,46 @@ export default function PanelHosSesi() {
               alt={t("live.session.qrAlt", { kod: session.code })}
               width={140}
               height={140}
-              className="rounded-lg border border-gray-200"
+              className="rounded-[10px] border border-kz-line"
             />
-            <div className="text-[11px] text-gray-500 mt-1">{t("live.session.scanToJoin")}</div>
+            <div className="text-[11px] text-ink-faint mt-1">{t("live.session.scanToJoin")}</div>
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="text-xs text-gray-500">{t("live.session.codeLabel")}</div>
+            <div className="text-xs text-ink-faint">{t("live.session.codeLabel")}</div>
             <button
               onClick={salinKod}
               title={t("live.session.copyCode")}
               className="flex items-center gap-2 font-mono text-3xl font-bold tracking-widest text-brand-purple"
             >
               {session.code}
-              {disalin ? <Check className="w-5 h-5 text-green-600" /> : <Copy className="w-5 h-5 text-gray-400" />}
+              {disalin ? <Check className="w-5 h-5 text-green-600" /> : <Copy className="w-5 h-5 text-ink-faint" />}
             </button>
 
-            <div className="text-xs text-gray-500 mt-3">{t("live.session.joinLink")}</div>
+            <div className="text-xs text-ink-faint mt-3">{t("live.session.joinLink")}</div>
             <button
               onClick={salinPautan}
               title={t("live.session.copyLink")}
-              className="flex items-center gap-2 text-sm text-gray-700 hover:text-brand-purple max-w-full"
+              className="flex items-center gap-2 text-sm text-ink-muted hover:text-brand-purple max-w-full"
             >
               <span className="font-mono truncate">{pautanSertai || "/live/" + session.code}</span>
               {pautanDisalin
                 ? <Check className="w-4 h-4 text-green-600 shrink-0" />
-                : <Copy className="w-4 h-4 text-gray-400 shrink-0" />}
+                : <Copy className="w-4 h-4 text-ink-faint shrink-0" />}
             </button>
 
             <div className="flex items-center gap-3 mt-3 flex-wrap">
               <Button variant="outline" size="sm" onClick={() => setPaparPenuh(true)}>
                 <Maximize2 className="w-4 h-4" /> {t("live.session.showOnScreen")}
               </Button>
-              <span className="flex items-center gap-2 text-sm text-gray-600">
-                <Users className="w-5 h-5 text-indigo-600" />
+              <span className="flex items-center gap-2 text-sm text-ink-muted">
+                <Users className="w-5 h-5 text-brand-purple" />
                 <strong>{playerCount}</strong>{hadPemain !== null ? <> / {hadPemain}</> : null} {t("live.session.studentsWord")}
               </span>
             </div>
           </div>
         </div>
-        <p className="text-xs text-gray-500 mt-3">
+        <p className="text-xs text-ink-faint mt-3">
           {t("live.session.threeWays1")}{" "}
           <span className="font-mono">{pautanAsas}</span>{t("live.session.threeWays2")}
         </p>
@@ -366,13 +366,13 @@ export default function PanelHosSesi() {
       ) : session.status === "lobby" ? (
         <Card className="mb-4">
           <CardHead title={t("live.session.waitingLobby")} />
-          <p className="text-sm text-gray-500 mt-2">{t("live.session.lobbyNote")}</p>
+          <p className="text-sm text-ink-muted mt-2">{t("live.session.lobbyNote")}</p>
         </Card>
       ) : currentQuestion && (
         <Card className="mb-4">
-          <div className="text-xs text-gray-500 mb-1">{t("live.play.questionOf", { semasa: session.current_index + 1, jumlah: totalSoalan })}</div>
-          <div className="font-semibold mb-1">{currentQuestion.prompt}</div>
-          <div className="text-xs text-gray-400 mb-2">
+          <div className="text-xs text-ink-faint mb-1">{t("live.play.questionOf", { semasa: session.current_index + 1, jumlah: totalSoalan })}</div>
+          <div className="font-semibold mb-1 text-ink-strong">{currentQuestion.prompt}</div>
+          <div className="text-xs text-ink-faint mb-2">
             {currentQuestion.use_countdown === false
               ? t("live.session.noCountdownNote")
               : t("live.educatorEditor.countdownSec", { n: currentQuestion.time_limit_sec })}
@@ -385,18 +385,18 @@ export default function PanelHosSesi() {
               return (
                 <div
                   key={o.key}
-                  className={`rounded-lg border px-3 py-2 text-sm ${betul ? "border-green-500 bg-green-50 font-semibold text-green-800" : "border-gray-200"}`}
+                  className={`rounded-[10px] border px-3 py-2 text-sm ${betul ? "border-green-500 bg-green-50 font-semibold text-green-800" : "border-kz-line"}`}
                 >
                   <span className="font-mono mr-1">{o.key}.</span> {o.text}
                   {distribution && (
-                    <span className="float-right text-xs text-gray-500">{t("live.session.nAnswers", { n: jumlah })}</span>
+                    <span className="float-right text-xs text-ink-faint">{t("live.session.nAnswers", { n: jumlah })}</span>
                   )}
                 </div>
               );
             })}
           </div>
           {session.status !== "revealed" && (
-            <p className="text-xs text-gray-400 mt-2">{t("live.session.hiddenUntilReveal")}</p>
+            <p className="text-xs text-ink-faint mt-2">{t("live.session.hiddenUntilReveal")}</p>
           )}
         </Card>
       )}
@@ -406,18 +406,18 @@ export default function PanelHosSesi() {
           <CardHead
             title={
               <span className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-indigo-600" /> {t("live.session.studentsCount", { n: playerCount })}
+                <Users className="w-4 h-4 text-brand-purple" /> {t("live.session.studentsCount", { n: playerCount })}
               </span>
             }
           />
           {players.length === 0 ? (
-            <p className="text-sm text-gray-500 mt-2">{t("live.session.noStudents")}</p>
+            <p className="text-sm text-ink-muted mt-2">{t("live.session.noStudents")}</p>
           ) : (
             <ol className="text-sm space-y-1 mt-2">
               {players.map((p, i) => (
                 <li key={p.id} className="flex items-center justify-between">
                   <span>{i + 1}. {p.nickname}</span>
-                  <span className="text-xs text-gray-400">{t("live.session.joinedWord")}</span>
+                  <span className="text-xs text-ink-faint">{t("live.session.joinedWord")}</span>
                 </li>
               ))}
             </ol>
@@ -437,11 +437,11 @@ export default function PanelHosSesi() {
           <button
             onClick={() => setPaparPenuh(false)}
             title={t("common.close")}
-            className="absolute top-4 right-4 text-gray-400 hover:text-gray-700"
+            className="absolute top-4 right-4 text-ink-faint hover:text-ink-strong"
           >
             <X className="w-7 h-7" />
           </button>
-          <div className="text-lg text-gray-500 mb-3">{t("live.session.joinTheQuiz")}</div>
+          <div className="text-lg text-ink-muted mb-3">{t("live.session.joinTheQuiz")}</div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`/api/live/qr?code=${session.code}&size=900`}
@@ -451,11 +451,11 @@ export default function PanelHosSesi() {
           <div className="font-mono text-6xl sm:text-7xl font-bold tracking-widest text-brand-purple mt-4">
             {session.code}
           </div>
-          <div className="text-base text-gray-600 mt-2 font-mono break-all text-center">
+          <div className="text-base text-ink-muted mt-2 font-mono break-all text-center">
             {pautanSertai}
           </div>
-          <div className="text-sm text-gray-500 mt-4 flex items-center gap-2">
-            <Users className="w-5 h-5 text-indigo-600" />
+          <div className="text-sm text-ink-muted mt-4 flex items-center gap-2">
+            <Users className="w-5 h-5 text-brand-purple" />
             <strong>{playerCount}</strong>{hadPemain !== null ? <> / {hadPemain}</> : null} {t("live.session.joinedWord")}
           </div>
         </div>
