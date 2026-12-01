@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import Shell from '@/components/Shell';
 import { EDU_TABS } from '@/lib/eduTabs';
-import { Alert, Card, PageHead } from '@/components/ui';
+import { Alert, PageHead } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { useBahasa } from '@/lib/i18n/BahasaProvider';
 
@@ -64,20 +64,21 @@ export default function ActivitySubmissionsIndex() {
       {loading && <p className="text-sm text-ink-muted">{t('common.loadingDots')}</p>}
       {err && <Alert tone="danger" className="mb-4">{err}</Alert>}
 
-      {/* Senarai kelas dalam kad kit; pautan dan destinasi tidak berubah. */}
+      {/* KZ-V4-10: senarai kelas sebagai kad v4 satu-per-satu (sudut 14px,
+          sempadan #e5e9f2, hover #c9b6ff); pautan dan destinasi kekal. */}
       {classes.length > 0 && (
-        <Card padat>
-          {classes.map((c, i) => (
+        <div className="space-y-3">
+          {classes.map((c) => (
             <Link
               key={c.id}
               href={`/educator/activities/${huntId}/submissions/${c.id}`}
-              className={`flex items-center justify-between gap-3 px-6 py-4 transition hover:bg-canvas ${i > 0 ? 'border-t border-kz-line' : ''}`}
+              className="flex items-center justify-between gap-3 bg-white border border-[#e5e9f2] rounded-[14px] px-6 py-4 transition hover:border-[#c9b6ff]"
             >
-              <span className="text-[14px] font-bold text-ink truncate">{c.name}</span>
-              <ChevronRight className="w-4 h-4 text-ink-faint shrink-0" />
+              <span className="text-[15px] font-bold text-[#1f2b3a] truncate">{c.name}</span>
+              <ChevronRight className="w-4 h-4 text-[#6e7f99] shrink-0" />
             </Link>
           ))}
-        </Card>
+        </div>
       )}
       {!loading && !classes.length && <p className="text-sm text-ink-faint">{t('educator.activityDetail.noClasses')}</p>}
     </Shell>
