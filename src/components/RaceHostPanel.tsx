@@ -117,7 +117,7 @@ export default function RaceHostPanel({ session, players, questionCount, serverN
     <button
       onClick={() => kawal("end")}
       disabled={busy}
-      className="px-3 py-1.5 rounded-lg border border-red-300 text-red-600 hover:bg-red-50 text-sm flex items-center gap-1 disabled:opacity-50"
+      className="px-3 py-1.5 rounded-[10px] border border-red-300 text-red-600 hover:bg-red-50 text-sm flex items-center gap-1 disabled:opacity-50"
     >
       <Square className="w-4 h-4" /> Stop race
     </button>
@@ -125,7 +125,7 @@ export default function RaceHostPanel({ session, players, questionCount, serverN
   const butangPenuh = (
     <button
       onClick={() => setPenuh((v) => !v)}
-      className="px-3 py-1.5 rounded-lg border border-violet-300 text-violet-700 hover:bg-violet-50 text-sm flex items-center gap-1"
+      className="px-3 py-1.5 rounded-[10px] border border-hairline text-ink-muted hover:bg-canvas text-sm flex items-center gap-1"
       title={penuh ? "Exit projector view" : "Projector view"}
     >
       {penuh ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -142,7 +142,7 @@ export default function RaceHostPanel({ session, players, questionCount, serverN
     const ulang = ulanganSoalan(c.disyorkan, questionCount);
     return (
       <div className="space-y-4">
-        <div className="rounded-xl bg-violet-50 border border-violet-200 p-4">
+        <div className="rounded-[14px] bg-violet-50 border border-violet-200 p-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <div className="font-semibold text-violet-900 flex items-center gap-2">
@@ -160,7 +160,7 @@ export default function RaceHostPanel({ session, players, questionCount, serverN
               <button
                 onClick={() => kawal("start")}
                 disabled={busy || players.length === 0}
-                className="py-2 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 disabled:opacity-50 flex items-center gap-1"
+                className="py-2 px-4 rounded-[10px] text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 disabled:opacity-50 flex items-center gap-1"
               >
                 <Play className="w-4 h-4" /> Start race
               </button>
@@ -168,7 +168,7 @@ export default function RaceHostPanel({ session, players, questionCount, serverN
             </div>
           </div>
           {questionCount < c.disyorkan && (
-            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-[10px] px-3 py-2 mt-3">
               This quiz has {questionCount} questions. Each question may repeat up to {ulang} times in a{" "}
               {minit}-minute race. For no repeats, use at least {c.disyorkan} questions.
             </p>
@@ -176,14 +176,14 @@ export default function RaceHostPanel({ session, players, questionCount, serverN
         </div>
         <div className="card">
           <div className="font-semibold mb-2 flex items-center gap-2">
-            <Users className="w-4 h-4 text-indigo-600" /> On the start line ({players.length})
+            <Users className="w-4 h-4 text-brand-purple" /> On the start line ({players.length})
           </div>
           {players.length === 0 ? (
-            <p className="text-sm text-gray-500">No racers yet. Share the code above.</p>
+            <p className="text-sm text-ink-muted">No racers yet. Share the code above.</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {players.map((p) => (
-                <span key={p.id} className="inline-flex items-center gap-2 rounded-full border border-gray-200 px-2 py-1 text-sm">
+                <span key={p.id} className="inline-flex items-center gap-2 rounded-full border border-kz-line px-2 py-1 text-sm">
                   <span className="w-5 h-5 rounded-full grid place-items-center text-[10px] font-bold text-white" style={{ background: warnaPemain.get(p.id) }}>
                     {inisial(p.nickname)}
                   </span>
@@ -229,21 +229,21 @@ export default function RaceHostPanel({ session, players, questionCount, serverN
             <button
               onClick={() => kawal("review_start")}
               disabled={busy || questionCount === 0}
-              className="py-2 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 flex items-center gap-1 disabled:opacity-50"
+              className="py-2 px-4 rounded-[10px] text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 flex items-center gap-1 disabled:opacity-50"
             >
               <MessageSquare className="w-4 h-4" /> Discuss questions
             </button>
           </div>
           {players.length === 0 ? (
-            <p className="text-sm text-gray-500">Nobody joined this race.</p>
+            <p className="text-sm text-ink-muted">Nobody joined this race.</p>
           ) : (
             <div className="flex items-end justify-center gap-3 mb-2">
               {susunPodium.map((p, i) =>
                 p ? (
                   <div key={p.id} className="w-24 sm:w-28 text-center">
                     <div className="text-sm font-semibold truncate">{p.nickname}</div>
-                    <div className="text-[11px] text-gray-500 tabular-nums">{p.score.toLocaleString()} pts</div>
-                    <div className={`${tinggi[i]} mt-1 rounded-t-xl grid place-items-start justify-center pt-2 text-white text-2xl font-bold ${i === 1 ? "bg-violet-600" : i === 0 ? "bg-indigo-500" : "bg-indigo-300"}`}>
+                    <div className="text-[11px] text-ink-faint tabular-nums">{p.score.toLocaleString()} pts</div>
+                    <div className={`${tinggi[i]} mt-1 rounded-t-[10px] grid place-items-start justify-center pt-2 text-white text-2xl font-bold ${i === 1 ? "bg-violet-600" : i === 0 ? "bg-indigo-500" : "bg-indigo-300"}`}>
                       {kedudukanPodium[i]}
                     </div>
                   </div>
@@ -257,16 +257,16 @@ export default function RaceHostPanel({ session, players, questionCount, serverN
         {players.length > 0 && (
           <div className="card">
             <div className="font-semibold">{t("live.raceStandings.title")}</div>
-            <p className="text-xs text-gray-500 mb-2">{t("live.raceStandings.note")}</p>
-            <ol className="divide-y divide-gray-100 text-sm">
+            <p className="text-xs text-ink-faint mb-2">{t("live.raceStandings.note")}</p>
+            <ol className="divide-y divide-kz-line text-sm">
               {players.map((p) => (
                 <li key={p.id} className="flex items-center justify-between py-1.5 gap-2">
                   <span className="flex items-center gap-2 min-w-0">
-                    <span className="w-6 text-right tabular-nums text-gray-500">{p.kedudukan}.</span>
+                    <span className="w-6 text-right tabular-nums text-ink-faint">{p.kedudukan}.</span>
                     <span className="truncate">{p.nickname}</span>
                   </span>
                   <span className="flex items-center gap-3 shrink-0 tabular-nums">
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-ink-faint">
                       {p.race_rank ? `Finished ${ordinal(p.race_rank)}` : `${Math.round(Number(p.race_distance) || 0)}%`}
                     </span>
                     <span className="font-semibold">{p.score.toLocaleString()}</span>
@@ -284,7 +284,7 @@ export default function RaceHostPanel({ session, players, questionCount, serverN
   const penuhLorong = players.slice(0, players.length > HAD_LORONG ? 10 : HAD_LORONG);
   const titik = players.length > HAD_LORONG ? players.slice(10) : [];
   const trek = (
-    <div className={`rounded-2xl bg-[#211d33] text-white p-4 ${penuh ? "w-full max-w-7xl" : ""}`}>
+    <div className={`rounded-[14px] bg-[#211d33] text-white p-4 ${penuh ? "w-full max-w-7xl" : ""}`}>
       <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
         <div className="font-bold text-lg flex items-center gap-2"><Flag className="w-5 h-5" /> Speed Race</div>
         <div className="flex items-center gap-2">
@@ -315,7 +315,7 @@ export default function RaceHostPanel({ session, players, questionCount, serverN
                 >
                   {inisial(p.nickname)}
                   {p.race_rank ? (
-                    <span className="absolute -top-2 -right-2 rounded-md bg-white text-gray-900 px-1 text-[9px] font-mono">#{p.race_rank}</span>
+                    <span className="absolute -top-2 -right-2 rounded-md bg-white text-ink-strong px-1 text-[9px] font-mono">#{p.race_rank}</span>
                   ) : (p.streak ?? 0) >= 3 ? (
                     <span className="absolute -top-2 -right-2 rounded-md bg-orange-500 px-1 text-[9px] font-mono inline-flex items-center">
                       <Flame className="w-2.5 h-2.5" />{p.streak}
@@ -359,7 +359,7 @@ export default function RaceHostPanel({ session, players, questionCount, serverN
         <button
           onClick={() => kawal("reset")}
           disabled={busy}
-          className="px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm flex items-center gap-1"
+          className="px-3 py-1.5 rounded-[10px] border border-hairline text-ink-muted hover:bg-canvas text-sm flex items-center gap-1"
         >
           <RotateCcw className="w-4 h-4" /> Reset
         </button>
