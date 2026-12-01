@@ -208,7 +208,7 @@ export default function BossHostPanel({
     <button
       onClick={() => kawal("end")}
       disabled={busy}
-      className="px-3 py-1.5 rounded-lg border border-red-300 text-red-600 hover:bg-red-50 text-sm flex items-center gap-1 disabled:opacity-50"
+      className="px-3 py-1.5 rounded-[10px] border border-red-300 text-red-600 hover:bg-red-50 text-sm flex items-center gap-1 disabled:opacity-50"
     >
       <Square className="w-4 h-4" /> Stop battle
     </button>
@@ -216,7 +216,7 @@ export default function BossHostPanel({
   const butangPenuh = (
     <button
       onClick={() => setPenuh((v) => !v)}
-      className="px-3 py-1.5 rounded-lg border border-violet-300 text-violet-700 hover:bg-violet-50 text-sm flex items-center gap-1"
+      className="px-3 py-1.5 rounded-[10px] border border-hairline text-ink-muted hover:bg-canvas text-sm flex items-center gap-1"
       title={penuh ? "Exit projector view" : "Projector view"}
     >
       {penuh ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -247,7 +247,7 @@ export default function BossHostPanel({
     const nyawaDijangka = nyawaRaksasa(players.length, minit, k);
     return (
       <div className="space-y-4">
-        <div className="rounded-xl bg-violet-50 border border-violet-200 p-4">
+        <div className="rounded-[14px] bg-violet-50 border border-violet-200 p-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <div className="font-semibold text-violet-900 flex items-center gap-2">
@@ -270,7 +270,7 @@ export default function BossHostPanel({
               <button
                 onClick={() => kawal("start")}
                 disabled={busy || players.length === 0}
-                className="py-2 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 disabled:opacity-50 flex items-center gap-1"
+                className="py-2 px-4 rounded-[10px] text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 disabled:opacity-50 flex items-center gap-1"
               >
                 <Play className="w-4 h-4" /> Start battle
               </button>
@@ -278,7 +278,7 @@ export default function BossHostPanel({
             </div>
           </div>
           {questionCount < disyorkan && (
-            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-[10px] px-3 py-2 mt-3">
               This quiz has {questionCount} questions. Each question may repeat up to {ulang} times in a{" "}
               {minit}-minute battle. For no repeats, use at least {disyorkan} questions.
             </p>
@@ -286,14 +286,14 @@ export default function BossHostPanel({
         </div>
         <div className="card">
           <div className="font-semibold mb-2 flex items-center gap-2">
-            <Users className="w-4 h-4 text-indigo-600" /> Heroes ({players.length})
+            <Users className="w-4 h-4 text-brand-purple" /> Heroes ({players.length})
           </div>
           {players.length === 0 ? (
-            <p className="text-sm text-gray-500">No heroes yet. Share the code above.</p>
+            <p className="text-sm text-ink-muted">No heroes yet. Share the code above.</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {players.map((p) => (
-                <span key={p.id} className="inline-flex items-center gap-2 rounded-full border border-gray-200 px-2 py-1 text-sm">
+                <span key={p.id} className="inline-flex items-center gap-2 rounded-full border border-kz-line px-2 py-1 text-sm">
                   <span className="w-5 h-5 rounded-full grid place-items-center text-[10px] font-bold text-white bg-violet-600">
                     {p.nickname.trim().slice(0, 2).toUpperCase()}
                   </span>
@@ -321,7 +321,7 @@ export default function BossHostPanel({
             <button
               onClick={() => kawal("review_start")}
               disabled={busy || questionCount === 0}
-              className="py-2 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 flex items-center gap-1 disabled:opacity-50"
+              className="py-2 px-4 rounded-[10px] text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 flex items-center gap-1 disabled:opacity-50"
             >
               <MessageSquare className="w-4 h-4" /> Discuss questions
             </button>
@@ -331,16 +331,16 @@ export default function BossHostPanel({
               <>
                 <div className="text-2xl sm:text-3xl font-bold text-amber-500">The boss is defeated!</div>
                 {lastHitName && (
-                  <p className="text-sm text-gray-600 mt-1">Final blow by <span className="font-semibold">{lastHitName}</span>.</p>
+                  <p className="text-sm text-ink-muted mt-1">Final blow by <span className="font-semibold">{lastHitName}</span>.</p>
                 )}
               </>
             ) : (
               <>
-                <div className="text-2xl sm:text-3xl font-bold text-gray-800">
+                <div className="text-2xl sm:text-3xl font-bold text-ink-strong">
                   {session.boss_result === "stopped" ? "Battle stopped" : "Time's up. The boss survived."}
                 </div>
                 {maxHp > 0 && (
-                  <p className="text-sm text-gray-600 mt-1">
+                  <p className="text-sm text-ink-muted mt-1">
                     The boss kept <span className="font-semibold">{Math.round(nisbah)}%</span> of its health.
                   </p>
                 )}
@@ -349,19 +349,19 @@ export default function BossHostPanel({
           </div>
           {stats && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4 text-center">
-              <div className="rounded-xl bg-violet-50 border border-violet-200 p-3">
+              <div className="rounded-[14px] bg-violet-50 border border-violet-200 p-3">
                 <div className="text-xl font-bold text-violet-800 tabular-nums">
                   {stats.correctPct !== null ? `${stats.correctPct}%` : "-"}
                 </div>
                 <div className="text-xs text-violet-900/70">correct on first attempts</div>
               </div>
-              <div className="rounded-xl bg-violet-50 border border-violet-200 p-3">
+              <div className="rounded-[14px] bg-violet-50 border border-violet-200 p-3">
                 <div className="text-xl font-bold text-violet-800 tabular-nums inline-flex items-center gap-1">
                   <Zap className="w-4 h-4 text-amber-500" />{stats.crits}
                 </div>
                 <div className="text-xs text-violet-900/70">critical hits</div>
               </div>
-              <div className="rounded-xl bg-violet-50 border border-violet-200 p-3">
+              <div className="rounded-[14px] bg-violet-50 border border-violet-200 p-3">
                 <div className="text-xl font-bold text-violet-800 tabular-nums inline-flex items-center gap-1">
                   <HeartPulse className="w-4 h-4 text-emerald-600" />{stats.healed}
                 </div>
@@ -370,8 +370,8 @@ export default function BossHostPanel({
             </div>
           )}
           {atas.length > 0 && (
-            <div className="mt-3 text-sm text-gray-600 text-center">
-              Top attacker: <span className="font-semibold text-gray-900">{atas[0].nickname}</span> with{" "}
+            <div className="mt-3 text-sm text-ink-muted text-center">
+              Top attacker: <span className="font-semibold text-ink-strong">{atas[0].nickname}</span> with{" "}
               {(Number(atas[0].boss_damage) || 0).toLocaleString()} damage.
             </div>
           )}
@@ -379,15 +379,15 @@ export default function BossHostPanel({
         {players.length > 0 && (
           <div className="card">
             <div className="font-semibold mb-2">All attackers</div>
-            <ol className="divide-y divide-gray-100 text-sm">
+            <ol className="divide-y divide-kz-line text-sm">
               {players.map((p) => (
                 <li key={p.id} className="flex items-center justify-between py-1.5 gap-2">
                   <span className="flex items-center gap-2 min-w-0">
-                    <span className="w-6 text-right tabular-nums text-gray-500">{p.kedudukan}.</span>
+                    <span className="w-6 text-right tabular-nums text-ink-faint">{p.kedudukan}.</span>
                     <span className="truncate">{p.nickname}</span>
                   </span>
                   <span className="flex items-center gap-3 shrink-0 tabular-nums">
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-ink-faint">
                       {(Number(p.boss_damage) || 0).toLocaleString()} damage
                     </span>
                     <span className="font-semibold">{p.score.toLocaleString()}</span>
@@ -404,7 +404,7 @@ export default function BossHostPanel({
   // ---------- Bertarung: arena ----------
   const hadKerosakan = Math.max(1, ...players.map((p) => Number(p.boss_damage) || 0));
   const arena = (
-    <div className={`rounded-2xl bg-[#1b1530] text-white p-4 sm:p-6 relative overflow-hidden ${penuh ? "w-full max-w-6xl" : ""}`}>
+    <div className={`rounded-[14px] bg-[#1b1530] text-white p-4 sm:p-6 relative overflow-hidden ${penuh ? "w-full max-w-6xl" : ""}`}>
       <style>{`
         @keyframes kz013-goyang{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
         @keyframes kz013-terapung{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-70px)}}
@@ -479,7 +479,7 @@ export default function BossHostPanel({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
         {/* Feed serangan terkini */}
-        <div className="rounded-xl bg-white/5 p-3 min-h-0">
+        <div className="rounded-[10px] bg-white/5 p-3 min-h-0">
           <div className="text-xs font-bold uppercase tracking-wider opacity-70 mb-2 flex items-center gap-1">
             <Flame className="w-3.5 h-3.5" /> Latest attacks
           </div>
@@ -499,7 +499,7 @@ export default function BossHostPanel({
           )}
         </div>
         {/* Penyerang terhebat */}
-        <div className="rounded-xl bg-white/5 p-3">
+        <div className="rounded-[10px] bg-white/5 p-3">
           <div className="text-xs font-bold uppercase tracking-wider opacity-70 mb-2">Top attackers</div>
           {players.length === 0 ? (
             <p className="text-sm opacity-60">Nobody has joined yet.</p>
@@ -533,7 +533,7 @@ export default function BossHostPanel({
         <button
           onClick={() => kawal("reset")}
           disabled={busy}
-          className="px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm flex items-center gap-1"
+          className="px-3 py-1.5 rounded-[10px] border border-hairline text-ink-muted hover:bg-canvas text-sm flex items-center gap-1"
         >
           <RotateCcw className="w-4 h-4" /> Reset
         </button>
@@ -546,7 +546,7 @@ export default function BossHostPanel({
       ) : (
         arena
       )}
-      <p className="text-xs text-gray-400 text-center">
+      <p className="text-xs text-ink-faint text-center">
         Wrong answers heal the boss.{" "}
         {session.boss_healed ? `${Number(session.boss_healed)} HP healed so far. ` : ""}
         {session.boss_crits ? `${Number(session.boss_crits)} critical hits landed.` : ""}
