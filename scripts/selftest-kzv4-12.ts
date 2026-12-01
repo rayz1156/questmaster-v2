@@ -14,6 +14,8 @@
  *   (d) kunci i18n: kamus tidak diubah oleh tiket ini; jika diubah, blok
  *       educatorEditor en/ms mesti tiada kunci pendua;
  *   (e) regresi: selftest-kzv4-11 dan selftest-kzv4-10, tamat < 2 minit.
+ *       v4-10 dijalankan dalam rantaian regresi v4-11; skrip ini menyemak
+ *       buktinya dan menjalankan v4-10 eksplisit hanya sebagai sandaran.
  *
  * Penemuan kzsec KZ-V4-11: skrip ini TIDAK memanggil spawnSync dengan
  * shell: true. Regresi dijalankan terus dengan node + cli.mjs tsx dari
@@ -214,7 +216,11 @@ let tsxCli = '';
   }
 }
 
-/** Jalankan satu skrip tsx tanpa shell: node + cli.mjs, atau npx tanpa shell. */
+/**
+ * Jalankan satu skrip tsx tanpa shell: node + cli.mjs, atau npx tanpa shell.
+ * Berurutan; selari pernah dicuba dan GAGAL pada mesin ini (CPU terhad
+ * menyebabkan semakan had masa skrip bersarang sendiri terlebih).
+ */
 function jalankanSkrip(skrip: string): { status: number | null; stdout: string; stderr: string } {
   if (tsxCli) {
     const r = spawnSync(process.execPath, [tsxCli, join('scripts', skrip)], {
@@ -234,25 +240,60 @@ function jalankanSkrip(skrip: string): { status: number | null; stdout: string; 
   return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '' };
 }
 
-for (const skrip of ['selftest-kzv4-11.ts', 'selftest-kzv4-10.ts']) {
-  if (!existsSync(join(ROOT, 'scripts', skrip))) {
+/**
+ * Urutan regresi. selftest-kzv4-11 menjalankan v4-10 DAN v4-9 dalam rantaian
+ * regresinya sendiri (pelari ber-memo v4-11), jadi menjalankan v4-11 secara
+ * eksplisit sudah melaksanakan v4-10 sebagai proses sebenar dan melaporkan
+ * keputusannya. Menjalankan v4-10 secara eksplisit SEKALI LAGI mengulang
+ * seluruh rantaian bersarangnya (v4-9, v4-4, v4-8, v4-7, v4-2), kira-kira
+ * 15 boot proses, dan itulah yang menyebabkan had 2 minit tiket goyah.
+ * Jadi: jalankan v4-11 eksplisit, dan anggap v4-10 lulus hanya dengan bukti
+ * dari output v4-11. Jika bukti itu tiada (atau v4-11 gagal), jalankan v4-10
+ * eksplisit sebagai sandaran supaya regresi sentiasa dilindungi.
+ */
+{
+  const skrip11 = 'selftest-kzv4-11.ts';
+  const skrip10 = 'selftest-kzv4-10.ts';
+  const bukti10 = new RegExp(`\\(e\\) regresi ${skrip10} lulus`);
+
+  const r11 = existsSync(join(ROOT, 'scripts', skrip11))
+    ? jalankanSkrip(skrip11)
+    : null;
+  if (!r11) {
     skip++;
-    console.log(`SKIP (e) regresi ${skrip} :: skrip tiada pada cawangan ini`);
-    continue;
-  }
-  const r = jalankanSkrip(skrip);
-  if (r.status === null) {
-    // spawn gagal (cth. npx tiada tanpa shell); jangan reka keputusan.
+    console.log(`SKIP (e) regresi ${skrip11} :: skrip tiada pada cawangan ini`);
+  } else if (r11.status === null) {
     skip++;
-    console.log(`SKIP (e) regresi ${skrip} :: tidak dapat dijalankan: ${(r.stderr || '').slice(-160)}`);
-    continue;
+    console.log(`SKIP (e) regresi ${skrip11} :: tidak dapat dijalankan: ${(r11.stderr || '').slice(-160)}`);
+  } else {
+    const barisAkhir11 = (r11.stdout || '').trim().split(/\r?\n/).pop() || '';
+    check(`(e) regresi ${skrip11} lulus (${barisAkhir11})`, r11.status === 0, {
+      status: r11.status,
+      barisAkhir: barisAkhir11,
+      stderr: (r11.stderr || '').slice(-300),
+    });
+    const adaBukti10 = bukti10.test(r11.stdout || '');
+    if (r11.status === 0 && adaBukti10) {
+      check(`(e) regresi ${skrip10} lulus (dijalankan dalam rantaian ${skrip11})`, true);
+    } else if (existsSync(join(ROOT, 'scripts', skrip10))) {
+      // Sandaran: v4-11 tidak membuktikan v4-10; jalankan sendiri.
+      const r10 = jalankanSkrip(skrip10);
+      if (r10.status === null) {
+        skip++;
+        console.log(`SKIP (e) regresi ${skrip10} :: tidak dapat dijalankan: ${(r10.stderr || '').slice(-160)}`);
+      } else {
+        const barisAkhir10 = (r10.stdout || '').trim().split(/\r?\n/).pop() || '';
+        check(`(e) regresi ${skrip10} lulus (${barisAkhir10})`, r10.status === 0, {
+          status: r10.status,
+          barisAkhir: barisAkhir10,
+          stderr: (r10.stderr || '').slice(-300),
+        });
+      }
+    } else {
+      skip++;
+      console.log(`SKIP (e) regresi ${skrip10} :: skrip tiada pada cawangan ini`);
+    }
   }
-  const barisAkhir = (r.stdout || '').trim().split(/\r?\n/).pop() || '';
-  check(`(e) regresi ${skrip} lulus (${barisAkhir})`, r.status === 0, {
-    status: r.status,
-    barisAkhir,
-    stderr: (r.stderr || '').slice(-300),
-  });
 }
 const saat = (Date.now() - mulaMasa) / 1000;
 check('(e) bahagian regresi tamat dalam < 2 minit', saat < 120, `${saat.toFixed(1)}s`);
@@ -267,4 +308,5 @@ if (fail === 0) {
   console.log(`GAGAL: ${fail} semakan gagal daripada ${pass + fail}`);
   process.exit(1);
 }
+
 
