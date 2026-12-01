@@ -2,7 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Download, Edit2, Trash2, Plus, Lock, Unlock, Eye, EyeOff, Users, X, Paperclip } from 'lucide-react';
 import { buildVideoEmbedUrl, parseYouTubeId, type VideoProvider } from '@/lib/video-embed';
 import { useCapabilities } from '@/lib/useCapabilities';
