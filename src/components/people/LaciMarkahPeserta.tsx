@@ -27,7 +27,7 @@ function tarikhPendek(iso: string | null | undefined, bahasa: Bahasa): string {
 /** Kad pecahan markah kecil (Activities, Live Quiz, Adjustments). */
 function KadPecahan({ label, nilai }: { label: string; nilai: string }) {
   return (
-    <div className="bg-[#FAFAFB] border border-hairline rounded-xl p-3">
+    <div className="bg-[#FAFAFB] border border-hairline rounded-[10px] p-3">
       <div className="text-xs text-ink-faint">{label}</div>
       <div className="text-[15px] font-semibold text-ink tabular-nums mt-0.5">{nilai}</div>
     </div>
@@ -148,7 +148,7 @@ export default function LaciMarkahPeserta({
             type="button"
             onClick={tutup}
             aria-label={t('educator.classDetail.close')}
-            className="w-9 h-9 rounded-xl border border-hairline flex items-center justify-center text-ink-muted hover:text-ink shrink-0"
+            className="w-9 h-9 rounded-[10px] border border-hairline flex items-center justify-center text-ink-muted hover:text-ink shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -157,9 +157,9 @@ export default function LaciMarkahPeserta({
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
           {muat && (
             <div className="space-y-3">
-              <div className="h-9 w-2/3 rounded-lg bg-[#EDEEF2] animate-pulse" />
-              <div className="h-24 rounded-xl bg-[#EDEEF2] animate-pulse" />
-              <div className="h-32 rounded-xl bg-[#EDEEF2] animate-pulse" />
+              <div className="h-9 w-2/3 rounded-[10px] bg-[#EDEEF2] animate-pulse" />
+              <div className="h-24 rounded-[10px] bg-[#EDEEF2] animate-pulse" />
+              <div className="h-32 rounded-[10px] bg-[#EDEEF2] animate-pulse" />
             </div>
           )}
 
@@ -185,7 +185,7 @@ export default function LaciMarkahPeserta({
                 {data.activities.length === 0 ? (
                   <p className="text-sm text-ink-muted">{t('educator.people.laciNoActivities')}</p>
                 ) : (
-                  <ul className="divide-y divide-hairline border border-hairline rounded-xl">
+                  <ul className="divide-y divide-hairline border border-kz-line rounded-[14px]">
                     {data.activities.map((a) => (
                       <li key={a.huntId} className="px-4 py-3 flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -208,7 +208,7 @@ export default function LaciMarkahPeserta({
                 {data.liveQuizzes.length === 0 ? (
                   <p className="text-sm text-ink-muted">{t('educator.people.laciNoLiveQuizzes')}</p>
                 ) : (
-                  <ul className="divide-y divide-hairline border border-hairline rounded-xl">
+                  <ul className="divide-y divide-hairline border border-kz-line rounded-[14px]">
                     {data.liveQuizzes.map((lq) => (
                       <li key={lq.sessionId} className="px-4 py-3 flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -230,7 +230,7 @@ export default function LaciMarkahPeserta({
               {data.adjustments.length > 0 && (
                 <div>
                   <div className="section-title text-sm mb-2">{t('educator.people.laciAdjustments')}</div>
-                  <ul className="divide-y divide-hairline border border-hairline rounded-xl">
+                  <ul className="divide-y divide-hairline border border-kz-line rounded-[14px]">
                     {data.adjustments.map((adj, i) => (
                       <li key={i} className="px-4 py-3 flex items-start justify-between gap-3">
                         <div className="min-w-0">
