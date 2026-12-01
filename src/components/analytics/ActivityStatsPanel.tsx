@@ -52,8 +52,8 @@ export default function ActivityStatsPanel({ classId }: { classId: string | null
 
   if (!classId || classId === 'all') {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-        <h2 className="font-bold text-gray-900 flex items-center gap-2"><ListChecks className="w-5 h-5 text-purple-600"/> {t('analytics.activity.title')}</h2>
+      <div className="bg-white rounded-[14px] border border-[#e5e9f2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
+        <h2 className="text-[15px] font-bold text-[#1f2b3a] flex items-center gap-2"><ListChecks className="w-5 h-5 text-[#854fff]"/> {t('analytics.activity.title')}</h2>
         <p className="text-xs text-gray-500 mt-2">{t('analytics.activity.pickHint')}</p>
       </div>
     );
@@ -67,10 +67,10 @@ export default function ActivityStatsPanel({ classId }: { classId: string | null
     : 0;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+    <div className="bg-white rounded-[14px] border border-[#e5e9f2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="font-bold text-gray-900 flex items-center gap-2">
-          <ListChecks className="w-5 h-5 text-purple-600"/> {t('analytics.activity.title')} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-md bg-purple-100 text-purple-700 text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 2 })}>2</span>
+        <h2 className="text-[15px] font-bold text-[#1f2b3a] flex items-center gap-2">
+          <ListChecks className="w-5 h-5 text-[#854fff]"/> {t('analytics.activity.title')} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-[10px] bg-[#f2ecff] text-[#5a2bd6] text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 2 })}>2</span>
         </h2>
         <div className="text-xs text-gray-500">
           {t('analytics.activity.summary', {
@@ -108,9 +108,9 @@ export default function ActivityStatsPanel({ classId }: { classId: string | null
             <tbody>
               {quests.map(q => (
                 <tr key={q.id} className="border-b last:border-0">
-                  <td className="py-2 pr-3 font-medium text-gray-900">{q.title}</td>
+                  <td className="py-2 pr-3 font-medium text-[#1f2b3a]">{q.title}</td>
                   <td className="py-2 pr-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${q.status === 'published' ? 'bg-emerald-100 text-emerald-700' : q.status === 'draft' ? 'bg-gray-100 text-gray-600' : 'bg-blue-100 text-blue-700'}`}>{q.status}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${q.status === 'published' ? 'bg-emerald-100 text-emerald-700' : q.status === 'draft' ? 'bg-[#f5f6fa] text-[#526484]' : 'bg-blue-100 text-blue-700'}`}>{q.status}</span>
                   </td>
                   <td className="py-2 pr-3 text-right tabular-nums">{q.totalSubmissions}</td>
                   <td className="py-2 pr-3 text-right tabular-nums text-emerald-700">{q.approvedSubmissions}</td>
@@ -118,10 +118,10 @@ export default function ActivityStatsPanel({ classId }: { classId: string | null
                   <td className="py-2 pr-3 text-right tabular-nums">{q.participants}/{data?.memberCount ?? 0}</td>
                   <td className="py-2 pr-3">
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+                      <div className="flex-1 h-2 rounded-full bg-[#f5f6fa] overflow-hidden">
                         <div className="h-full bg-purple-500" style={{ width: `${Math.min(100, q.completionPct)}%` }} />
                       </div>
-                      <span className="text-xs text-gray-600 tabular-nums w-10 text-right">{q.completionPct}%</span>
+                      <span className="text-xs text-[#526484] tabular-nums w-10 text-right">{q.completionPct}%</span>
                     </div>
                   </td>
                   <td className="py-2 text-right tabular-nums">{q.pointsEarned}<span className="text-xs text-gray-400">/{q.maxPoints}</span></td>

@@ -106,9 +106,9 @@ export default function LnaPanel({ classId }: { classId: string | null }) {
   }
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between gap-3 p-4 border-b border-gray-100">
-        <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+    <div className="rounded-[14px] border border-[#e5e9f2] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
+      <div className="flex items-center justify-between gap-3 p-4 border-b border-[#e5e9f2]">
+        <div className="flex items-center gap-2 text-[15px] font-bold text-[#1f2b3a]">
           <ClipboardList className="w-4 h-4 text-indigo-500" />
           {t("analytics.lna.title")}
         </div>
@@ -133,7 +133,7 @@ export default function LnaPanel({ classId }: { classId: string | null }) {
             </p>
             <a
               href={`/educator/classes/${classId}/lna`}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold rounded-lg px-4 py-2 text-white bg-gradient-to-r from-violet-600 to-indigo-600"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold rounded-[10px] px-4 py-2 text-white bg-gradient-to-r from-violet-600 to-indigo-600"
             >
               {t("analytics.lna.create")}
             </a>
@@ -153,8 +153,8 @@ export default function LnaPanel({ classId }: { classId: string | null }) {
             ) : (
               <ol className="space-y-1.5">
                 {keutamaan.map((o, i) => (
-                  <li key={o.itemId} className="flex items-start gap-2 text-[13px] text-gray-800">
-                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-purple-100 text-purple-700 text-[11px] font-bold shrink-0 mt-0.5">
+                  <li key={o.itemId} className="flex items-start gap-2 text-[13px] text-[#526484]">
+                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-[10px] bg-[#f2ecff] text-[#5a2bd6] text-[11px] font-bold shrink-0 mt-0.5">
                       {i + 1}
                     </span>
                     <span>
@@ -167,12 +167,12 @@ export default function LnaPanel({ classId }: { classId: string | null }) {
             )}
 
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
-              <span className="text-gray-600">
+              <span className="text-[#526484]">
                 {t("analytics.lna.confidentWeak")}{" "}
                 <span className="font-semibold text-rose-600">{benderaLemah ?? 0}</span>
               </span>
               {purataDeltaC != null ? (
-                <span className="text-gray-600">
+                <span className="text-[#526484]">
                   {t("analytics.lna.deltaConfidence")}{" "}
                   <span className="font-semibold text-indigo-600">
                     {purataDeltaC > 0 ? "+" : ""}
@@ -181,7 +181,7 @@ export default function LnaPanel({ classId }: { classId: string | null }) {
                 </span>
               ) : null}
               {purataDeltaMastery != null ? (
-                <span className="text-gray-600">
+                <span className="text-[#526484]">
                   {t("analytics.lna.deltaMastery")}{" "}
                   <span className="font-semibold text-indigo-600">
                     {purataDeltaMastery > 0 ? "+" : ""}

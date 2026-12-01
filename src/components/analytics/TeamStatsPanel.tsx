@@ -59,8 +59,8 @@ export default function TeamStatsPanel({ classId }: { classId: string | null }) 
 
   if (!classId || classId === 'all') {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-        <h2 className="font-bold text-gray-900 flex items-center gap-2"><Users className="w-5 h-5 text-purple-600"/> {t('analytics.team.title')}</h2>
+      <div className="bg-white rounded-[14px] border border-[#e5e9f2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
+        <h2 className="text-[15px] font-bold text-[#1f2b3a] flex items-center gap-2"><Users className="w-5 h-5 text-[#854fff]"/> {t('analytics.team.title')}</h2>
         <p className="text-xs text-gray-500 mt-2">{t('analytics.team.pickHint')}</p>
       </div>
     );
@@ -78,10 +78,10 @@ export default function TeamStatsPanel({ classId }: { classId: string | null }) 
     score >= 75 ? t('analytics.team.balanced') : score >= 50 ? t('analytics.team.mixed') : t('analytics.team.skewed');
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+    <div className="bg-white rounded-[14px] border border-[#e5e9f2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="font-bold text-gray-900 flex items-center gap-2">
-          <Users className="w-5 h-5 text-purple-600"/> {t('analytics.team.title')} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-md bg-purple-100 text-purple-700 text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 3 })}>3</span>
+        <h2 className="text-[15px] font-bold text-[#1f2b3a] flex items-center gap-2">
+          <Users className="w-5 h-5 text-[#854fff]"/> {t('analytics.team.title')} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-[10px] bg-[#f2ecff] text-[#5a2bd6] text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 3 })}>3</span>
         </h2>
         <div className="text-xs text-gray-500">
           {t('analytics.team.summary', { n: allTeams.length, purata: avgBalance, senget: skewedCount })}
@@ -98,15 +98,15 @@ export default function TeamStatsPanel({ classId }: { classId: string | null }) 
       <div className="mt-4 space-y-5">
         {hunts.map(h => h.teams.length > 0 && (
           <div key={h.huntId}>
-            <h3 className="text-sm font-semibold text-gray-800 mb-2">{h.huntTitle}</h3>
+            <h3 className="text-sm font-semibold text-[#1f2b3a] mb-2">{h.huntTitle}</h3>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {h.teams.map(pas => {
                 const isOpen = expanded[pas.id] ?? false;
                 return (
-                  <div key={pas.id} className="rounded-lg border bg-gray-50 p-3">
+                  <div key={pas.id} className="rounded-[10px] border border-[#e5e9f2] bg-[#f5f6fa] p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-medium text-gray-900 truncate">{pas.name}</div>
+                        <div className="font-medium text-[#1f2b3a] truncate">{pas.name}</div>
                         <div className="text-xs text-gray-500">{t('analytics.team.membersPtsSubs', { penuh: pas.memberCount, maks: pas.maxMembers, mata: pas.score, siap: pas.totalApprovedContributions })}</div>
                       </div>
                       <span className={`text-xs px-2 py-0.5 rounded-full text-white ${balanceColor(pas.balanceScore)}`}>
@@ -114,14 +114,14 @@ export default function TeamStatsPanel({ classId }: { classId: string | null }) 
                       </span>
                     </div>
                     <div className="mt-2 flex items-center gap-2">
-                      <div className="flex-1 h-1.5 rounded-full bg-gray-200 overflow-hidden">
+                      <div className="flex-1 h-1.5 rounded-full bg-[#e5e9f2] overflow-hidden">
                         <div className={`h-full ${balanceColor(pas.balanceScore)}`} style={{ width: `${Math.min(100, pas.balanceScore)}%` }} />
                       </div>
                       <span className="text-[10px] text-gray-500 tabular-nums">{t('analytics.team.topShare', { n: pas.topContributorShare })}</span>
                     </div>
                     <button
                       onClick={() => setExpanded(s => ({ ...s, [pas.id]: !isOpen }))}
-                      className="mt-2 text-xs text-purple-600 hover:underline"
+                      className="mt-2 text-xs text-[#854fff] hover:underline"
                     >
                       {isOpen ? t('analytics.team.hideMembers') : t('analytics.team.showMembers', { n: pas.memberCount })}
                     </button>
@@ -131,8 +131,8 @@ export default function TeamStatsPanel({ classId }: { classId: string | null }) 
                           const share = pas.totalApprovedContributions > 0 ? (m.approvedSubmissions / pas.totalApprovedContributions) * 100 : 0;
                           return (
                             <li key={m.userId} className="flex items-center gap-2 text-xs">
-                              <span className="flex-1 truncate text-gray-700">{m.name}</span>
-                              <div className="w-24 h-1.5 rounded-full bg-gray-200 overflow-hidden">
+                              <span className="flex-1 truncate text-[#526484]">{m.name}</span>
+                              <div className="w-24 h-1.5 rounded-full bg-[#e5e9f2] overflow-hidden">
                                 <div className="h-full bg-purple-500" style={{ width: `${share}%` }} />
                               </div>
                               <span className="tabular-nums text-gray-500 w-12 text-right">{t('analytics.team.subCount', { n: m.approvedSubmissions })}</span>

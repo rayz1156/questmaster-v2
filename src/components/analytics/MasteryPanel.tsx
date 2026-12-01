@@ -51,7 +51,7 @@ function bucketStyle(b: Bucket | undefined) {
   if (b === "mastered") return "bg-emerald-500 text-white";
   if (b === "developing") return "bg-amber-400 text-white";
   if (b === "struggling") return "bg-rose-500 text-white";
-  return "bg-gray-200 text-gray-500";
+  return "bg-[#f5f6fa] text-[#6e7f99]";
 }
 
 export default function MasteryPanel({ classId }: { classId: string | null }) {
@@ -95,11 +95,11 @@ export default function MasteryPanel({ classId }: { classId: string | null }) {
   const students = data?.students ?? [];
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between gap-3 p-4 border-b border-gray-100">
+    <div className="rounded-[14px] border border-[#e5e9f2] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
+      <div className="flex items-center justify-between gap-3 p-4 border-b border-[#e5e9f2]">
         <div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-            <Target className="w-4 h-4 text-indigo-500" /> {t("analytics.mastery.title")} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-md bg-purple-100 text-purple-700 text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 4 })}>4</span>
+          <div className="flex items-center gap-2 text-[15px] font-bold text-[#1f2b3a]">
+            <Target className="w-4 h-4 text-indigo-500" /> {t("analytics.mastery.title")} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-[10px] bg-[#f2ecff] text-[#5a2bd6] text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 4 })}>4</span>
           </div>
           <div className="text-xs text-gray-500 mt-0.5">
             {loading ? t("common.loadingDots") : data
@@ -110,7 +110,7 @@ export default function MasteryPanel({ classId }: { classId: string | null }) {
         {classId && (
           <Link
             href={`/educator/outcomes?class_id=${encodeURIComponent(classId)}`}
-            className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md ring-1 ring-inset ring-gray-200 text-gray-700 hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-[10px] ring-1 ring-inset ring-[#e5e9f2] text-[#526484] hover:bg-[#f5f6fa]"
           >
             <Settings className="w-3.5 h-3.5" /> {t("analytics.mastery.manage")}
           </Link>
@@ -120,12 +120,12 @@ export default function MasteryPanel({ classId }: { classId: string | null }) {
 
       {data && data.totals.outcomes === 0 && (
         <div className="p-6 text-center">
-          <div className="text-sm text-gray-600">{t("analytics.mastery.noOutcomes")}</div>
+          <div className="text-sm text-[#526484]">{t("analytics.mastery.noOutcomes")}</div>
           <div className="text-xs text-gray-500 mt-1">{t("analytics.mastery.noOutcomesHint")}</div>
           {classId && (
             <Link
               href={`/educator/outcomes?class_id=${encodeURIComponent(classId)}`}
-              className="inline-flex items-center gap-1.5 mt-3 text-xs font-medium px-3 py-1.5 rounded-md bg-indigo-600 text-white hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 mt-3 text-xs font-medium px-3 py-1.5 rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
             >
               <Settings className="w-3.5 h-3.5" /> {t("analytics.mastery.setUp")}
             </Link>
@@ -135,24 +135,24 @@ export default function MasteryPanel({ classId }: { classId: string | null }) {
 
       {data && data.totals.outcomes > 0 && (
         <>
-          <div className="p-4 border-b border-gray-100">
+          <div className="p-4 border-b border-[#e5e9f2]">
             <div className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">{t("analytics.mastery.overviewTitle")}</div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {outcomes.map((o) => (
-                <div key={o.outcome_id} className="rounded-xl border border-gray-200 bg-white p-3">
+                <div key={o.outcome_id} className="rounded-[10px] border border-[#e5e9f2] bg-white p-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-gray-900 truncate">
+                      <div className="text-sm font-semibold text-[#1f2b3a] truncate">
                         {o.code ? <span className="text-gray-500 mr-1">{o.code}</span> : null}{o.label}
                       </div>
                       <div className="text-xs text-gray-500 mt-0.5">{terjemahBilangan(bahasa, "analytics.mastery.taggedOne", "analytics.mastery.taggedOther", o.tagged_challenges, { n: o.tagged_challenges })}</div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-lg font-semibold text-gray-900">{o.avg_mastery_pct ?? "-"}{o.avg_mastery_pct !== null ? "%" : ""}</div>
+                      <div className="text-lg font-semibold text-[#1f2b3a]">{o.avg_mastery_pct ?? "-"}{o.avg_mastery_pct !== null ? "%" : ""}</div>
                       <div className="text-[10px] text-gray-500">{t("analytics.mastery.avgMastery")}</div>
                     </div>
                   </div>
-                  <div className="mt-2 flex h-1.5 w-full rounded-full overflow-hidden bg-gray-100">
+                  <div className="mt-2 flex h-1.5 w-full rounded-full overflow-hidden bg-[#f5f6fa]">
                     {(() => {
                       const total = o.mastered_students + o.developing_students + o.struggling_students + o.not_attempted_students;
                       if (total === 0) return null;
@@ -162,7 +162,7 @@ export default function MasteryPanel({ classId }: { classId: string | null }) {
                           <div style={{ width: pct(o.mastered_students) }} className="bg-emerald-500" />
                           <div style={{ width: pct(o.developing_students) }} className="bg-amber-400" />
                           <div style={{ width: pct(o.struggling_students) }} className="bg-rose-500" />
-                          <div style={{ width: pct(o.not_attempted_students) }} className="bg-gray-300" />
+                          <div style={{ width: pct(o.not_attempted_students) }} className="bg-[#e5e9f2]" />
                         </>
                       );
                     })()}
@@ -171,7 +171,7 @@ export default function MasteryPanel({ classId }: { classId: string | null }) {
                     <span><span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1 align-middle" />{t("analytics.mastery.legendMastered", { n: o.mastered_students })}</span>
                     <span><span className="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1 align-middle" />{t("analytics.mastery.legendDeveloping", { n: o.developing_students })}</span>
                     <span><span className="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1 align-middle" />{t("analytics.mastery.legendStruggling", { n: o.struggling_students })}</span>
-                    <span><span className="inline-block w-2 h-2 rounded-full bg-gray-300 mr-1 align-middle" />{t("analytics.mastery.legendNotAttempted", { n: o.not_attempted_students })}</span>
+                    <span><span className="inline-block w-2 h-2 rounded-full bg-[#e5e9f2] mr-1 align-middle" />{t("analytics.mastery.legendNotAttempted", { n: o.not_attempted_students })}</span>
                   </div>
                 </div>
               ))}
@@ -193,17 +193,17 @@ export default function MasteryPanel({ classId }: { classId: string | null }) {
                     <th className="px-2 py-1.5 text-gray-500 font-medium text-right">{t("analytics.mastery.colMastered")}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-[#e5e9f2]">
                   {students.map((s) => {
                     const isOpen = !!expanded[s.user_id];
                     const byId = new Map(s.outcomes.map((o) => [o.outcome_id, o]));
                     return (
                       <>
-                        <tr key={s.user_id} className="hover:bg-gray-50">
+                        <tr key={s.user_id} className="hover:bg-[#f5f6fa]">
                           <td className="px-2 py-1.5 sticky left-0 bg-white max-w-[14rem]">
                             <button
                               onClick={() => setExpanded((p) => ({ ...p, [s.user_id]: !p[s.user_id] }))}
-                              className="inline-flex items-center gap-1 text-gray-900 font-medium truncate"
+                              className="inline-flex items-center gap-1 text-[#1f2b3a] font-medium truncate"
                             >
                               {isOpen ? <ChevronUp className="w-3 h-3 text-gray-400" /> : <ChevronDown className="w-3 h-3 text-gray-400" />}
                               <span className="truncate">{s.name}</span>
@@ -227,17 +227,17 @@ export default function MasteryPanel({ classId }: { classId: string | null }) {
                               </td>
                             );
                           })}
-                          <td className="px-2 py-1.5 text-right text-gray-700">{s.mastered_count}/{outcomes.length}</td>
+                          <td className="px-2 py-1.5 text-right text-[#526484]">{s.mastered_count}/{outcomes.length}</td>
                         </tr>
                         {isOpen && (
                           <tr key={s.user_id + ":d"}>
-                            <td colSpan={outcomes.length + 2} className="px-2 py-2 bg-gray-50">
+                            <td colSpan={outcomes.length + 2} className="px-2 py-2 bg-[#f5f6fa]">
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-1 text-[11px]">
                                 {outcomes.map((o) => {
                                   const c = byId.get(o.outcome_id);
                                   return (
                                     <div key={o.outcome_id} className="flex items-center justify-between gap-2">
-                                      <span className="truncate text-gray-700">{o.code ? `${o.code} ` : ""}{o.label}</span>
+                                      <span className="truncate text-[#526484]">{o.code ? `${o.code} ` : ""}{o.label}</span>
                                       <span className="text-gray-500 shrink-0">
                                         {c ? t("analytics.mastery.detailLine", {
                                           lulus: c.approved,

@@ -100,7 +100,7 @@ export default function AtRiskPanel({ classId }: { classId: string | null }) {
 
   if (!classId) {
     return (
-      <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+      <div className="bg-white border border-[#e5e9f2] rounded-[14px] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
         <div className="text-sm text-gray-500">{t("analytics.atRisk.selectClass")}</div>
       </div>
     );
@@ -115,11 +115,11 @@ export default function AtRiskPanel({ classId }: { classId: string | null }) {
   };
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl shadow-sm">
-      <div className="flex items-center justify-between p-4 border-b border-gray-100">
+    <div className="bg-white border border-[#e5e9f2] rounded-[14px] shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+      <div className="flex items-center justify-between p-4 border-b border-[#e5e9f2]">
         <div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-            <AlertTriangle className="w-4 h-4 text-rose-500" /> {t("analytics.atRisk.title")} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-md bg-purple-100 text-purple-700 text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 5 })}>5</span>
+          <div className="flex items-center gap-2 text-[15px] font-bold text-[#1f2b3a]">
+            <AlertTriangle className="w-4 h-4 text-rose-500" /> {t("analytics.atRisk.title")} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-[10px] bg-[#f2ecff] text-[#5a2bd6] text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 5 })}>5</span>
           </div>
           <div className="text-xs text-gray-500 mt-0.5">
             {loading ? t("common.loadingDots") : t("analytics.atRisk.summary", { n: students.length, tinggi: high, sederhana: medium, rendah: low })}
@@ -128,14 +128,14 @@ export default function AtRiskPanel({ classId }: { classId: string | null }) {
         <div className="flex items-center gap-1 text-xs">
           {(["all","high","medium","low"] as const).map(b => (
             <button key={b}
-              className={`px-2 py-1 rounded-md ring-1 ring-inset ${filter===b ? "bg-gray-900 text-white ring-gray-900" : "bg-white text-gray-700 ring-gray-200 hover:bg-gray-50"}`}
+              className={`px-2 py-1 rounded-[10px] ring-1 ring-inset ${filter===b ? "bg-[#f2ecff] text-[#5a2bd6] ring-[#c9b6ff]" : "bg-white text-[#526484] ring-[#dbdfea] hover:bg-[#f5f6fa]"}`}
               onClick={() => setFilter(b)}
             >{LABEL_TAPISAN[b]}</button>
           ))}
         </div>
       </div>
       {error && <div className="p-4 text-sm text-rose-600">{error}</div>}
-      <div className="divide-y divide-gray-100">
+      <div className="divide-y divide-[#e5e9f2]">
         {filtered.length === 0 && !loading && (
           <div className="p-4 text-sm text-gray-500">{t("analytics.atRisk.noMatch")}</div>
         )}
@@ -146,7 +146,7 @@ export default function AtRiskPanel({ classId }: { classId: string | null }) {
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-gray-900 truncate">{s.display_name || s.username || t("analytics.atRisk.unknown")}</span>
+                    <span className="text-sm font-medium text-[#1f2b3a] truncate">{s.display_name || s.username || t("analytics.atRisk.unknown")}</span>
                     <span className={`text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full ring-1 ring-inset ${bucketStyle(s.risk_bucket)}`}>{s.risk_bucket}</span>
                     <span className="text-xs text-gray-500">{t("analytics.atRisk.score", { nilai: s.risk_score })}</span>
                   </div>
@@ -159,7 +159,7 @@ export default function AtRiskPanel({ classId }: { classId: string | null }) {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => copyNudge(s)}
-                    className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-md bg-violet-600 hover:bg-violet-700 text-white"
+                    className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
                     title={t("analytics.atRisk.copyTitle")}
                   >
                     <Copy className="w-3.5 h-3.5" />
@@ -167,7 +167,7 @@ export default function AtRiskPanel({ classId }: { classId: string | null }) {
                   </button>
                   <button
                     onClick={() => setExpanded(prev => ({ ...prev, [s.user_id]: !prev[s.user_id] }))}
-                    className="text-gray-500 hover:text-gray-900"
+                    className="text-gray-500 hover:text-[#1f2b3a]"
                     aria-label={t("analytics.atRisk.toggleAria")}
                   >
                     {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -175,7 +175,7 @@ export default function AtRiskPanel({ classId }: { classId: string | null }) {
                 </div>
               </div>
               {isOpen && (
-                <div className="mt-3 pl-1 text-xs text-gray-700 space-y-2">
+                <div className="mt-3 pl-1 text-xs text-[#526484] space-y-2">
                   {(s.reasons && s.reasons.length > 0) ? (
                     <ul className="list-disc pl-4 space-y-0.5">
                       {s.reasons.map((r,i) => <li key={i}>{r}</li>)}
@@ -183,7 +183,7 @@ export default function AtRiskPanel({ classId }: { classId: string | null }) {
                   ) : (
                     <div className="text-gray-500">{t("analytics.atRisk.noReasons")}</div>
                   )}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-gray-600">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-[#526484]">
                     <div><span className="text-gray-400">{t("analytics.atRisk.events7d")}</span> {s.events_7d}</div>
                     <div><span className="text-gray-400">{t("analytics.atRisk.events30d")}</span> {s.events_30d}</div>
                     <div><span className="text-gray-400">{t("analytics.atRisk.opens30d")}</span> {s.quest_opens_30d}</div>

@@ -110,11 +110,11 @@ export default function GamificationPanel({ classId }: { classId: string | null 
   const vStyle = v ? volStyle(v.volatility_score) : null;
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between gap-3 p-4 border-b border-gray-100">
+    <div className="rounded-[14px] border border-[#e5e9f2] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
+      <div className="flex items-center justify-between gap-3 p-4 border-b border-[#e5e9f2]">
         <div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-            <Trophy className="w-4 h-4 text-amber-500" /> {t("analytics.gamif.title")} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-md bg-purple-100 text-purple-700 text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 6 })}>6</span>
+          <div className="flex items-center gap-2 text-[15px] font-bold text-[#1f2b3a]">
+            <Trophy className="w-4 h-4 text-amber-500" /> {t("analytics.gamif.title")} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-[10px] bg-[#f2ecff] text-[#5a2bd6] text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 6 })}>6</span>
           </div>
           <div className="text-xs text-gray-500 mt-0.5">
             {loading ? t("common.loadingDots") : data
@@ -126,13 +126,13 @@ export default function GamificationPanel({ classId }: { classId: string | null 
       {error && <div className="p-4 text-sm text-rose-600">{error}</div>}
 
       {data && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 border-b border-gray-100 bg-gray-50/40">
-          <div className="rounded-xl border border-gray-200 bg-white p-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 border-b border-[#e5e9f2] bg-[#f5f6fa]">
+          <div className="rounded-[10px] border border-[#e5e9f2] bg-white p-3">
             <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-gray-500">
               <Activity className="w-3.5 h-3.5" /> {t("analytics.gamif.volatility")}
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <div className="text-2xl font-semibold text-gray-900">{v?.volatility_score ?? 0}</div>
+              <div className="text-2xl font-semibold text-[#1f2b3a]">{v?.volatility_score ?? 0}</div>
               {v && vStyle && (
                 <span className={`text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full ring-1 ring-inset ${vStyle.cls}`}>{volLabel(v.volatility_score)}</span>
               )}
@@ -141,22 +141,22 @@ export default function GamificationPanel({ classId }: { classId: string | null 
               {t("analytics.gamif.leadChanges", { n: v?.total_leader_changes ?? 0, hari: v?.window_days ?? 14 })}
             </div>
           </div>
-          <div className="rounded-xl border border-gray-200 bg-white p-3">
+          <div className="rounded-[10px] border border-[#e5e9f2] bg-white p-3">
             <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-gray-500">
               <Flame className="w-3.5 h-3.5 text-orange-500" /> {t("analytics.gamif.topStreak")}
             </div>
-            <div className="mt-1 text-2xl font-semibold text-gray-900">
+            <div className="mt-1 text-2xl font-semibold text-[#1f2b3a]">
               {data.top_streaks[0]?.current_streak ?? 0}<span className="text-sm font-normal text-gray-500"> {t("analytics.gamif.daysWord")}</span>
             </div>
             <div className="text-xs text-gray-500 mt-1 truncate">
               {data.top_streaks[0]?.name ?? t("analytics.gamif.noStreaks")}
             </div>
           </div>
-          <div className="rounded-xl border border-gray-200 bg-white p-3">
+          <div className="rounded-[10px] border border-[#e5e9f2] bg-white p-3">
             <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-gray-500">
               <Award className="w-3.5 h-3.5 text-amber-600" /> {t("analytics.gamif.badgesAwarded")}
             </div>
-            <div className="mt-1 text-2xl font-semibold text-gray-900">{data.totals.badges_awarded}</div>
+            <div className="mt-1 text-2xl font-semibold text-[#1f2b3a]">{data.totals.badges_awarded}</div>
             <div className="text-xs text-gray-500 mt-1">
               {t("analytics.gamif.acrossStudents", { n: students.filter((s) => s.badge_count > 0).length })}
             </div>
@@ -165,7 +165,7 @@ export default function GamificationPanel({ classId }: { classId: string | null 
       )}
 
       {data && data.team_rankings.length > 0 && (
-        <div className="p-4 border-b border-gray-100">
+        <div className="p-4 border-b border-[#e5e9f2]">
           <div className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">{t("educator.rankings.tableLabel")}</div>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
@@ -178,14 +178,14 @@ export default function GamificationPanel({ classId }: { classId: string | null 
                   <th className="px-2 py-1.5 text-right">{t("analytics.gamif.colMembers")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[#e5e9f2]">
                 {data.team_rankings.slice(0, 10).map((pas) => (
                   <tr key={pas.team_id}>
                     <td className="px-2 py-1.5 text-gray-500">{pas.rank}</td>
-                    <td className="px-2 py-1.5 text-gray-900 font-medium truncate max-w-[18rem]">{pas.name}</td>
-                    <td className="px-2 py-1.5 text-right text-gray-900">{pas.score ?? 0}</td>
-                    <td className="px-2 py-1.5 text-right text-gray-700">{pas.completions}</td>
-                    <td className="px-2 py-1.5 text-right text-gray-700">{pas.member_count}</td>
+                    <td className="px-2 py-1.5 text-[#1f2b3a] font-medium truncate max-w-[18rem]">{pas.name}</td>
+                    <td className="px-2 py-1.5 text-right text-[#1f2b3a]">{pas.score ?? 0}</td>
+                    <td className="px-2 py-1.5 text-right text-[#526484]">{pas.completions}</td>
+                    <td className="px-2 py-1.5 text-right text-[#526484]">{pas.member_count}</td>
                   </tr>
                 ))}
               </tbody>
@@ -195,13 +195,13 @@ export default function GamificationPanel({ classId }: { classId: string | null 
       )}
 
       {data && data.top_streaks.length > 0 && (
-        <div className="p-4 border-b border-gray-100">
+        <div className="p-4 border-b border-[#e5e9f2]">
           <div className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">{t("analytics.gamif.topStreaks")}</div>
           <div className="flex flex-wrap gap-2">
             {data.top_streaks.map((s) => (
               <div key={s.user_id} className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 ring-1 ring-inset ring-orange-200 px-2.5 py-1 text-xs">
                 <Flame className="w-3.5 h-3.5 text-orange-500" />
-                <span className="text-gray-900 font-medium truncate max-w-[10rem]">{s.name}</span>
+                <span className="text-[#1f2b3a] font-medium truncate max-w-[10rem]">{s.name}</span>
                 <span className="text-orange-700 font-semibold">{s.current_streak}d</span>
                 <span className="text-gray-400">{t("analytics.gamif.bestStreak", { n: s.best_streak })}</span>
               </div>
@@ -213,13 +213,13 @@ export default function GamificationPanel({ classId }: { classId: string | null 
       <div className="flex items-center gap-1 text-xs px-4 pt-3">
         {(["all","with_badges","with_streak"] as const).map((b) => (
           <button key={b}
-            className={`px-2 py-1 rounded-md ring-1 ring-inset ${filter===b ? "bg-gray-900 text-white ring-gray-900" : "bg-white text-gray-700 ring-gray-200 hover:bg-gray-50"}`}
+            className={`px-2 py-1 rounded-[10px] ring-1 ring-inset ${filter===b ? "bg-[#f2ecff] text-[#5a2bd6] ring-[#c9b6ff]" : "bg-white text-[#526484] ring-[#dbdfea] hover:bg-[#f5f6fa]"}`}
             onClick={() => setFilter(b)}
           >{b === "all" ? t("analytics.gamif.filterAll") : b === "with_badges" ? t("analytics.gamif.filterBadges") : t("analytics.gamif.filterStreak")}</button>
         ))}
       </div>
 
-      <div className="divide-y divide-gray-100">
+      <div className="divide-y divide-[#e5e9f2]">
         {filtered.length === 0 && !loading && (
           <div className="p-4 text-sm text-gray-500">{t("analytics.atRisk.noMatch")}</div>
         )}
@@ -230,7 +230,7 @@ export default function GamificationPanel({ classId }: { classId: string | null 
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium text-gray-900 truncate">{s.name}</span>
+                    <span className="text-sm font-medium text-[#1f2b3a] truncate">{s.name}</span>
                     {s.current_streak > 0 && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full ring-1 ring-inset bg-orange-100 text-orange-700 ring-orange-200">
                         <Flame className="w-3 h-3" /> {t("analytics.gamif.streakBadge", { n: s.current_streak })}
@@ -255,7 +255,7 @@ export default function GamificationPanel({ classId }: { classId: string | null 
                   )}
                 </div>
                 <button
-                  className="shrink-0 p-1.5 rounded-md ring-1 ring-inset ring-gray-200 text-gray-500 hover:bg-gray-50"
+                  className="shrink-0 p-1.5 rounded-[10px] ring-1 ring-inset ring-[#e5e9f2] text-gray-500 hover:bg-[#f5f6fa]"
                   onClick={() => setExpanded((p) => ({ ...p, [s.user_id]: !p[s.user_id] }))}
                   aria-label={isOpen ? t("analytics.gamif.collapse") : t("analytics.gamif.expand")}
                 >
@@ -264,21 +264,21 @@ export default function GamificationPanel({ classId }: { classId: string | null 
               </div>
               {isOpen && (
                 <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-                  <div className="rounded-md bg-gray-50 p-2">
+                  <div className="rounded-[10px] bg-[#f5f6fa] p-2">
                     <div className="text-gray-500">{t("analytics.gamif.currentStreak")}</div>
-                    <div className="text-sm font-semibold text-gray-900">{s.current_streak}d</div>
+                    <div className="text-sm font-semibold text-[#1f2b3a]">{s.current_streak}d</div>
                   </div>
-                  <div className="rounded-md bg-gray-50 p-2">
+                  <div className="rounded-[10px] bg-[#f5f6fa] p-2">
                     <div className="text-gray-500">{t("analytics.gamif.bestStreakLabel")}</div>
-                    <div className="text-sm font-semibold text-gray-900">{s.best_streak}d</div>
+                    <div className="text-sm font-semibold text-[#1f2b3a]">{s.best_streak}d</div>
                   </div>
-                  <div className="rounded-md bg-gray-50 p-2">
+                  <div className="rounded-[10px] bg-[#f5f6fa] p-2">
                     <div className="text-gray-500">{t("analytics.gamif.approvedStreak")}</div>
-                    <div className="text-sm font-semibold text-gray-900">{s.max_approved_streak}</div>
+                    <div className="text-sm font-semibold text-[#1f2b3a]">{s.max_approved_streak}</div>
                   </div>
-                  <div className="rounded-md bg-gray-50 p-2">
+                  <div className="rounded-[10px] bg-[#f5f6fa] p-2">
                     <div className="text-gray-500">{t("analytics.gamif.submissions")}</div>
-                    <div className="text-sm font-semibold text-gray-900">{s.total_subs}</div>
+                    <div className="text-sm font-semibold text-[#1f2b3a]">{s.total_subs}</div>
                   </div>
                 </div>
               )}
