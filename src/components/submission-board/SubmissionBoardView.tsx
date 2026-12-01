@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useEffect, useState } from 'react';
-import { Download, Edit2, Trash2, Plus, Lock, Unlock, Eye, EyeOff, Users, X, FileText, Image as ImageIcon, Video, Link as LinkIcon, Paperclip } from 'lucide-react';
+import { Download, Edit2, Trash2, Plus, Lock, Unlock, Eye, EyeOff, Users, X, Paperclip } from 'lucide-react';
 import { buildVideoEmbedUrl, parseYouTubeId, type VideoProvider } from '@/lib/video-embed';
 import { useCapabilities } from '@/lib/useCapabilities';
 import type { SubmissionBoard, SubmissionBoardColumn, SubmissionBoardItem, SubmissionItemType, SubmissionVisibility } from '@/lib/submission-boards';
@@ -11,7 +11,7 @@ import { mampatImej } from '@/lib/mampatImej';
 
 import { supabase } from '@/lib/supabase';
 import { ConfirmDialog } from '@/components/ui/PromptDialog';
-import { LOKAL, terjemahBilangan } from '@/lib/i18n';
+import { LOKAL, terjemahBilangan, type KunciKamus } from '@/lib/i18n';
 import { useBahasa } from '@/lib/i18n/BahasaProvider';
 
 /** Wrap fetch() to attach the Supabase access token so /api/* routes can auth. */
@@ -281,7 +281,7 @@ export default function SubmissionBoardView({ huntId, classId, initialBoard, ini
             </>
           )}
           {board.is_open && (
-            <button onClick={() => setShowSubmit(true)} className="btn-primary inline-flex items-center gap-1 px-3 py-1.5 text-sm">
+            <button onClick={() => setShowSubmit(true)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-sm font-semibold shadow transition">
               <Plus className="w-4 h-4" /> {t('boards.submission.newSubmission')}
             </button>
           )}
@@ -291,19 +291,20 @@ export default function SubmissionBoardView({ huntId, classId, initialBoard, ini
       {/* Layout toolbar */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="text-gray-600">{t('boards.submission.viewLabel')}</span>
-        <div className="inline-flex rounded-md overflow-hidden border border-gray-200">
+        {/* KZ-V4-10: segmen susun atur gaya v4 (putih, sempadan #dbdfea, sudut 10px). */}
+        <div className="inline-flex rounded-[10px] overflow-hidden border border-[#dbdfea] bg-white text-[14px]">
           <button
             type="button"
             onClick={() => changeLayout('columns')}
             disabled={savingBoard}
-            className={`px-3 py-1.5 transition ${layoutMode === 'columns' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+            className={`px-3.5 py-1.5 font-medium transition ${layoutMode === 'columns' ? 'bg-[#f2ecff] text-[#5a2bd6]' : 'text-[#526484] hover:text-[#1f2b3a]'}`}
             title={t('boards.submission.layoutColumnsTitle')}
           >{t('boards.submission.layoutColumns')}</button>
           <button
             type="button"
             onClick={() => changeLayout('mood')}
             disabled={savingBoard}
-            className={`px-3 py-1.5 transition ${layoutMode === 'mood' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+            className={`px-3.5 py-1.5 font-medium transition border-l border-[#dbdfea] ${layoutMode === 'mood' ? 'bg-[#f2ecff] text-[#5a2bd6]' : 'text-[#526484] hover:text-[#1f2b3a]'}`}
             title={t('boards.submission.layoutMoodTitle')}
           >{t('boards.submission.layoutMood')}</button>
         </div>
@@ -337,20 +338,16 @@ export default function SubmissionBoardView({ huntId, classId, initialBoard, ini
         />
       ) : (
         items.length === 0 ? (
-          <div className="card p-6 text-center text-sm text-gray-500">{t('boards.submission.noSubmissions')}</div>
+          <div className="rounded-[14px] border border-dashed border-[#c9b6ff] bg-[#faf8ff] p-6 text-center text-sm text-[#526484]">{t('boards.submission.noSubmissions')}</div>
         ) : (
-        <div
-          className="mx-0 mt-2 mb-8 rounded-3xl px-4 sm:px-6 pt-6 pb-10 min-h-[60vh] shadow-inner relative"
-          style={{
-            background:
-              'radial-gradient(1200px 600px at 20% -10%, rgba(124,58,237,0.18), transparent 60%), radial-gradient(900px 500px at 90% 10%, rgba(14,165,233,0.18), transparent 55%), linear-gradient(180deg, #0f172a 0%, #111827 100%)',
-          }}
-        >
+        /* KZ-V4-10: bekas mood latar cerah v4 (tiada lagi gradien gelap). */
+        <div className="mt-2 mb-8 rounded-[14px] border border-[#e5e9f2] bg-white px-4 sm:px-6 pt-6 pb-10 min-h-[60vh] relative">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {items.map((it) => (
+              /* KZ-V4-10: ItemCard membawa krom kad sendiri; pembalut hanya animasi. */
               <div
                 key={it.id}
-                className="group transition-transform duration-200 hover:-translate-y-0.5 rounded-2xl overflow-hidden shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] hover:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.8)] bg-white"
+                className="group transition-transform duration-200 hover:-translate-y-0.5"
               >
                 <ItemCard
                   item={it}
@@ -446,7 +443,7 @@ function ColumnsView(props: ColumnsViewProps) {
         return (
           <div
             key={col.id}
-            className="flex-shrink-0 w-72 bg-gray-50 rounded-lg p-2 flex flex-col gap-2"
+            className="flex-shrink-0 w-72 bg-white rounded-[14px] border border-[#e5e9f2] p-3 flex flex-col gap-2"
             onDragOver={(e) => { e.preventDefault(); }}
             onDrop={(e) => {
               e.preventDefault();
@@ -473,11 +470,11 @@ function ColumnsView(props: ColumnsViewProps) {
                 <button
                   type="button"
                   onClick={() => onSetEditingCol(col.id, col.title)}
-                  className="flex-1 min-w-0 truncate text-left text-sm font-semibold text-gray-800 hover:text-indigo-700"
+                  className="flex-1 min-w-0 truncate text-left text-[15px] font-bold text-[#1f2b3a] hover:text-[#5a2bd6]"
                   title={t('boards.submission.clickRename')}
                 >{col.title}</button>
               )}
-              <span className="text-xs text-gray-500">{colItems.length}</span>
+              <span className="shrink-0 rounded-full bg-[#eef1f6] px-2 text-[12px] leading-5 text-[#6e7f99]">{colItems.length}</span>
               <button
                 type="button"
                 onClick={() => onDeleteColumn(col.id)}
@@ -487,7 +484,7 @@ function ColumnsView(props: ColumnsViewProps) {
             </div>
             <div className="flex flex-col gap-2 min-h-[40px] max-h-[60vh] overflow-y-auto pr-1 -mr-1">
               {colItems.length === 0 ? (
-                <div className="text-xs text-gray-400 text-center py-3 border border-dashed border-gray-200 rounded">{t('boards.submission.dropHere')}</div>
+                <div className="text-[12px] text-[#6e7f99] text-center py-3 border border-dashed border-[#c9b6ff] rounded-[10px]">{t('boards.submission.dropHere')}</div>
               ) : colItems.map((it) => (
                 <div
                   key={it.id}
@@ -507,7 +504,7 @@ function ColumnsView(props: ColumnsViewProps) {
                   />
                 </div>
               ))}
-          <button type="button" onClick={() => onRequestAddToColumn(col.id)} className="text-xs text-gray-500 hover:text-indigo-700 border border-dashed border-gray-300 hover:border-indigo-400 rounded py-1.5 mt-1" title={t('boards.submission.uploadHereTitle')}>{t('boards.submission.uploadHere')}</button>
+          <button type="button" onClick={() => onRequestAddToColumn(col.id)} className="text-[12px] font-semibold text-[#5a2bd6] hover:text-[#3f1f9e] border border-dashed border-[#c9b6ff] hover:border-[#854fff] rounded-[10px] py-1.5 mt-1 transition" title={t('boards.submission.uploadHereTitle')}>{t('boards.submission.uploadHere')}</button>
             </div>
           </div>
         );
@@ -554,7 +551,7 @@ function ColumnsView(props: ColumnsViewProps) {
 
       {/* Add column */}
       <div className="flex-shrink-0 w-72">
-        <div className="bg-white rounded-lg p-2 border border-dashed border-gray-300">
+        <div className="bg-[#faf8ff] rounded-[14px] p-2 border-2 border-dashed border-[#c9b6ff]">
           <div className="flex items-center gap-1">
             <input
               type="text"
@@ -563,13 +560,13 @@ function ColumnsView(props: ColumnsViewProps) {
               onChange={(e) => onSetNewColTitle(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') onCreateColumn(); }}
               maxLength={80}
-              className="flex-1 min-w-0 px-2 py-1.5 text-sm border border-gray-200 rounded outline-none focus:border-indigo-400"
+              className="flex-1 min-w-0 px-2 py-1.5 text-sm border border-[#dbdfea] rounded-[10px] outline-none focus:border-[#854fff] bg-white"
             />
             <button
               type="button"
               onClick={onCreateColumn}
               disabled={addingCol || !newColTitle.trim()}
-              className="px-2 py-1.5 text-sm bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:opacity-50"
+              className="px-2.5 py-1.5 text-sm rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white disabled:opacity-50 transition"
             >{t('boards.submission.addLabel')}</button>
           </div>
         </div>
@@ -584,18 +581,19 @@ function ItemCard({ item, myId, isEducator, onEdit, onDelete, columns, onMoveCol
   const canEdit = isOwner || isEducator;
 
   return (
-    <div className="card p-3 flex flex-col gap-2">
-      <div className="flex items-start gap-2">
+    /* KZ-V4-10: kad item gaya v4 (putih, #e5e9f2, sudut 14px, padding 14px,
+       bayang halus, hover #c9b6ff). */
+    <div className="bg-white border border-[#e5e9f2] rounded-[14px] p-[14px] shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:border-[#c9b6ff] transition-colors flex flex-col gap-2">
+      <div className="min-w-0 flex-1">
+        {/* KZ-V4-10: label jenis di atas tajuk, seperti papan pembelajaran v4. */}
         <ItemTypeBadge type={item.item_type} />
-        <div className="min-w-0 flex-1">
-          {item.title && <p className="text-sm font-semibold truncate">{item.title}</p>}
-          {item.submitter && <p className="text-xs text-gray-500 truncate">{item.submitter.display_name || t('common.student')}</p>}
-        </div>
+        {item.title && <p className="text-[14px] font-semibold text-[#364a63] truncate">{item.title}</p>}
+        {item.submitter && <p className="text-[14px] font-bold text-[#1f2b3a] truncate">{item.submitter.display_name || t('common.student')}</p>}
       </div>
 
       {item.item_type === 'image' && item.image_url && (
         <a href={item.image_url} target="_blank" rel="noopener noreferrer" className="block">
-          <img src={item.image_url} alt={item.title || t('boards.submission.submissionImageAlt')} referrerPolicy="no-referrer" loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} className="w-full h-40 object-cover rounded" />
+          <img src={item.image_url} alt={item.title || t('boards.submission.submissionImageAlt')} referrerPolicy="no-referrer" loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} className="w-full h-40 object-cover rounded-[10px]" />
         </a>
       )}
       {item.item_type === 'video' && (() => {
@@ -604,7 +602,7 @@ function ItemCard({ item, myId, isEducator, onEdit, onDelete, columns, onMoveCol
         const vProv = (((item as any).video_provider as VideoProvider) || 'adilo');
         const vSrc = buildVideoEmbedUrl(vProv, vId);
         return (
-          <div className="relative w-full bg-black rounded overflow-hidden group" style={{aspectRatio: '16/9'}}>
+          <div className="relative w-full bg-black rounded-[10px] overflow-hidden group" style={{aspectRatio: '16/9'}}>
             <iframe src={vSrc} className="absolute inset-0 w-full h-full" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
             <a href={vSrc} target="_blank" rel="noopener noreferrer" title={t('boards.submission.openVideoTitle')} className="absolute top-1 right-1 z-10 bg-black/70 hover:bg-black/90 text-white text-[10px] font-semibold px-2 py-1 rounded shadow-md transition">{t('boards.submission.enlarge')}</a>
           </div>
@@ -612,7 +610,7 @@ function ItemCard({ item, myId, isEducator, onEdit, onDelete, columns, onMoveCol
       })()}
       {item.item_type === 'link' && item.link_url && (
         <a href={item.link_url} target="_blank" rel="noopener noreferrer" className="flex gap-2 p-2 rounded bg-gray-50 hover:bg-gray-100 text-xs">
-          {item.link_image_url && <img src={item.link_image_url} alt="" referrerPolicy="no-referrer" loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} className="w-16 h-16 object-cover rounded" />}
+          {item.link_image_url && <img src={item.link_image_url} alt="" referrerPolicy="no-referrer" loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} className="w-16 h-16 object-cover rounded-[10px]" />}
           <div className="min-w-0">
             <p className="font-semibold truncate">{item.link_title || item.link_url}</p>
             {item.link_description && <p className="text-gray-600 line-clamp-2">{item.link_description}</p>}
@@ -639,9 +637,9 @@ function ItemCard({ item, myId, isEducator, onEdit, onDelete, columns, onMoveCol
           </span>
         </a>
       )}
-      {item.description && <p className="text-xs text-gray-700 whitespace-pre-wrap break-words line-clamp-4 max-h-24 overflow-hidden">{item.description}</p>}
+      {item.description && <p className="text-[14px] text-[#364a63] whitespace-pre-wrap break-words line-clamp-4 max-h-24 overflow-hidden">{item.description}</p>}
 
-      <div className="flex items-center justify-between mt-auto pt-2 border-t border-gray-100 text-xs text-gray-500">
+      <div className="flex items-center justify-between mt-auto pt-2 border-t border-[#e5e9f2] text-[12px] text-[#6e7f99]">
         <span title={new Date(item.created_at).toLocaleString(LOKAL[bahasa])}>{new Date(item.created_at).toLocaleDateString(LOKAL[bahasa])} {new Date(item.created_at).toLocaleTimeString(LOKAL[bahasa], { hour: '2-digit', minute: '2-digit' })}</span>
         <div className="flex items-center gap-2">
           {(item.item_type === 'file' || item.item_type === 'image') && (item.file_url || item.image_url) && (
@@ -656,17 +654,34 @@ function ItemCard({ item, myId, isEducator, onEdit, onDelete, columns, onMoveCol
   );
 }
 
+// KZ-V4-10: label jenis hantaran gaya v4 (12px tebal huruf besar), warna
+// sama seperti papan pembelajaran; chatbot dan jenis lain memakai #526484.
+const WARNA_JENIS_HANTARAN: Record<SubmissionItemType, string> = {
+  link: '#1f9254',
+  image: '#b5520f',
+  video: '#2f6fde',
+  file: '#854fff',
+  text: '#526484',
+  chatbot: '#526484',
+};
+// Kunci i18n label jenis hantaran (en/ms, ditambah dalam KZ-V4-10).
+const KUNCI_JENIS_HANTARAN: Record<SubmissionItemType, KunciKamus> = {
+  link: 'boards.submission.typeLink',
+  image: 'boards.submission.typeImage',
+  video: 'boards.submission.typeVideo',
+  file: 'boards.submission.typeFile',
+  text: 'boards.submission.typeText',
+  chatbot: 'boards.submission.typeChatbot',
+};
+
 function ItemTypeBadge({ type }: { type: SubmissionItemType }) {
-  const map = {
-    text: { icon: <FileText className="w-4 h-4" />, color: 'bg-gray-100 text-gray-700' },
-    image: { icon: <ImageIcon className="w-4 h-4" />, color: 'bg-blue-100 text-blue-700' },
-    video: { icon: <Video className="w-4 h-4" />, color: 'bg-purple-100 text-purple-700' },
-    link: { icon: <LinkIcon className="w-4 h-4" />, color: 'bg-emerald-100 text-emerald-700' },
-    file: { icon: <Paperclip className="w-4 h-4" />, color: 'bg-amber-100 text-amber-700' },
-    chatbot: { icon: <LinkIcon className="w-4 h-4" />, color: 'bg-indigo-100 text-indigo-700' },
-  } as const;
-  const m = map[type];
-  return <span className={`p-1.5 rounded ${m.color}`}>{m.icon}</span>;
+  const { t } = useBahasa();
+  return (
+    <span
+      className="block text-[12px] font-bold uppercase tracking-wide"
+      style={{ color: WARNA_JENIS_HANTARAN[type] }}
+    >{t(KUNCI_JENIS_HANTARAN[type])}</span>
+  );
 }
 
 // ============================================================

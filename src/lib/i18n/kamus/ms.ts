@@ -2417,6 +2417,13 @@ export const ms: Kamus = {
       visPublic: 'Awam (semua dalam kelas)',
       visPrivate: 'Peribadi (penghantar dan pendidik sahaja)',
       visClassScoped: 'Skop kelas',
+      // KZ-V4-10: label jenis hantaran gaya v4 (12px tebal huruf besar).
+      typeLink: 'Pautan',
+      typeImage: 'Imej',
+      typeVideo: 'Video',
+      typeFile: 'Fail',
+      typeText: 'Teks',
+      typeChatbot: 'Chatbot',
       createBoardTitle: 'Papan Hantaran',
       createBoardFailed: 'Gagal mencipta papan',
       failedCreateColumn: 'Gagal mencipta lajur',

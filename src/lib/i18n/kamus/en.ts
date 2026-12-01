@@ -2454,6 +2454,13 @@ export const en = {
       visPublic: 'Public (all in class)',
       visPrivate: 'Private (only submitter + educator)',
       visClassScoped: 'Class-scoped',
+      // KZ-V4-10: label jenis hantaran gaya v4 (12px tebal huruf besar).
+      typeLink: 'Link',
+      typeImage: 'Image',
+      typeVideo: 'Video',
+      typeFile: 'File',
+      typeText: 'Text',
+      typeChatbot: 'Chatbot',
       createBoardTitle: 'Submission Board',
       createBoardFailed: 'Failed to create board',
       failedCreateColumn: 'Failed to create column',
