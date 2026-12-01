@@ -12,7 +12,7 @@ import Shell from "@/components/Shell";
 import ClassShell from "@/components/ClassShell";
 import { LeaderboardPodium } from "@/components/LiveLeaderboard";
 import { EDU_TABS } from '@/lib/eduTabs';
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { BarChart3, Users, RefreshCw, User as UserIcon } from "lucide-react";
 import { listMyHuntsByClass, listTeamScores, listClassTeamScores, listScoreAdjustments, listMyClasses, listTeamMembers, type Hunt, type TeamScore, type ScoreAdjustment, type Klass } from "@/lib/data";
@@ -32,6 +32,19 @@ import { useBahasa } from "@/lib/i18n/BahasaProvider";
 type AggScore = { team_id: string; team_name: string; total_score: number; quest_count: number };
 type BarisRank = { team_id: string; team_name: string; total_score: number; rank: number; quest_count?: number };
 type AhliKumpulan = { user_id: string; profile?: { display_name?: string | null; email?: string | null } | null };
+
+/**
+ * Kepala lajur v4: 12px, huruf besar, #6e7f99. Kit DataTable menetapkan
+ * 13px pada `th`; span ini mengatasinya dengan cara yang sama seperti tab
+ * Orang (KZ-V4-7). Komponen tempatan, tidak dieksport (pengajaran KZ-V4-7).
+ */
+function KepalaV4({ children }: { children: ReactNode }) {
+  return (
+    <span className="text-[12px] font-semibold uppercase tracking-wide text-[#6e7f99]">
+      {children}
+    </span>
+  );
+}
 
 function RankingsInner() {
   const { t } = useBahasa();
@@ -162,7 +175,7 @@ function RankingsInner() {
   const lajur: DataColumn<BarisRank>[] = [
     {
       key: "rank",
-      header: t('educator.rankings.colRank'),
+      header: <KepalaV4>{t('educator.rankings.colRank')}</KepalaV4>,
       render: (r) => (
         <span className="flex items-center gap-1.5 text-[14px] font-semibold text-ink tabular-nums">
           {semuaSifar ? "–" : r.rank}
@@ -172,17 +185,17 @@ function RankingsInner() {
     },
     {
       key: "team",
-      header: t('educator.rankings.colTeam'),
+      header: <KepalaV4>{t('educator.rankings.colTeam')}</KepalaV4>,
       render: (r, i) => (
         <span className="flex items-center gap-3 py-3">
           <InitialTile name={r.team_name} index={i} />
-          <span className="text-[14px] font-medium text-ink truncate">{r.team_name}</span>
+          <span className="text-[15px] font-bold text-[#1f2b3a] truncate">{r.team_name}</span>
         </span>
       ),
     },
     {
       key: "activities",
-      header: t('educator.rankings.colActivities'),
+      header: <KepalaV4>{t('educator.rankings.colActivities')}</KepalaV4>,
       hideOnMobile: true,
       className: "text-right",
       render: (r) => (
@@ -193,7 +206,7 @@ function RankingsInner() {
     },
     {
       key: "progress",
-      header: t('educator.rankings.colProgress'),
+      header: <KepalaV4>{t('educator.rankings.colProgress')}</KepalaV4>,
       hideOnMobile: true,
       render: (r) => (
         <ProgressBar value={r.total_score} max={top} label={t('educator.rankings.progressFor', { nama: r.team_name })} />
@@ -201,9 +214,9 @@ function RankingsInner() {
     },
     {
       key: "points",
-      header: t('educator.rankings.colPoints'),
+      header: <KepalaV4>{t('educator.rankings.colPoints')}</KepalaV4>,
       className: "text-right",
-      render: (r) => <span className="text-[13px] font-medium text-ink tabular-nums">{r.total_score}</span>,
+      render: (r) => <span className="text-[15px] font-bold text-[#1f2b3a] tabular-nums">{r.total_score}</span>,
     },
   ];
 
@@ -211,10 +224,10 @@ function RankingsInner() {
     <>
       <div className="flex items-end justify-between gap-4 flex-wrap mb-5">
         <div>
-          <h2 className="section-title">
+          <h2 className="text-[24px] font-bold text-[#1f2b3a]">
             {semuaSifar ? t('educator.rankings.titleZero') : t('educator.rankings.title')}
           </h2>
-          <p className="text-sm text-ink-muted mt-0.5">
+          <p className="text-[15px] text-[#526484] mt-0.5">
             {t('educator.rankings.desc')}
           </p>
         </div>
@@ -244,14 +257,17 @@ function RankingsInner() {
       )}
 
       {!semuaSifar && ranked.length >= 2 && (
-        <LeaderboardPodium
-          className="mb-6"
-          rows={ranked.slice(0, 3).map(r => ({ rank: r.rank, name: r.team_name, score: r.total_score }))}
-        />
+        /* Podium kekal komponen LiveLeaderboard (AMARAN); hanya dibungkus
+           kad v4 putih di halaman ini, tanpa menyentuh fail itu. */
+        <div className="bg-white border border-[#e5e9f2] rounded-[14px] p-[20px] mb-6">
+          <LeaderboardPodium
+            rows={ranked.slice(0, 3).map(r => ({ rank: r.rank, name: r.team_name, score: r.total_score }))}
+          />
+        </div>
       )}
 
       {ranked.length === 0 ? (
-        <div className="bg-white rounded-[14px] shadow-card">
+        <div className="bg-white border border-[#e5e9f2] rounded-[14px] shadow-card">
           <EmptyState
             icon={<Users className="w-6 h-6" />}
             title={t('educator.rankings.noTeamsTitle')}
@@ -264,6 +280,10 @@ function RankingsInner() {
           columns={lajur}
           rows={ranked}
           rowKey={(r) => r.team_id}
+          /* Latar kepala v4 #f8f9fc: kit di luar skop, maka kelas arbitrer
+             mengatasi latar #ebeef2 kit tanpa menyentuh kit itu sendiri
+             (corak yang sama seperti tab Orang, KZ-V4-7). */
+          className="[&_thead_tr]:bg-[#f8f9fc]"
           onRowClick={(r) => toggleTeam(r.team_id)}
           renderRowExtra={(r) =>
             expandedTeam === r.team_id ? (
@@ -288,9 +308,16 @@ function RankingsInner() {
       )}
 
       {ranked.length > 0 && (
-        <p className="text-xs text-ink-faint mt-3">
-          {t('educator.rankings.footerNote')}
-        </p>
+        <>
+          {/* Nota v4: pangkat sama untuk markah seri; withRank di atas
+              sememangnya beri pangkat sama kepada markah yang seri. */}
+          <p className="text-[13px] text-[#6e7f99] mt-3">
+            {t('educator.rankings.tieNote')}
+          </p>
+          <p className="text-xs text-ink-faint mt-1">
+            {t('educator.rankings.footerNote')}
+          </p>
+        </>
       )}
     </>
   );
@@ -317,7 +344,7 @@ function RankingsInner() {
           </Select>
         </div>
       )}
-      <div className="bg-white rounded-[14px] shadow-card">
+      <div className="bg-white border border-[#e5e9f2] rounded-[14px] shadow-card">
         <EmptyState
           icon={<BarChart3 className="w-6 h-6" />}
           title={t('educator.rankings.pickTitle')}

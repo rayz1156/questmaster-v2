@@ -1280,6 +1280,7 @@ export const ms: Kamus = {
       loadingMembers: 'Memuatkan ahli…',
       noMembers: 'Tiada ahli',
       footerNote: 'Dikemas kini secara automatik · Mata sama berkongsi pangkat · Klik pasukan untuk melihat ahlinya',
+      tieNote: 'Pangkat sama mendapat kedudukan yang sama.',
       pageTitle: 'Kedudukan',
       pageDesc: 'Pilih satu kelas untuk melihat prestasi pasukannya.',
       selectClassAria: 'Pilih satu kelas',

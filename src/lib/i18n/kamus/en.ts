@@ -1317,6 +1317,7 @@ export const en = {
       loadingMembers: 'Loading members…',
       noMembers: 'No members',
       footerNote: 'Updates automatically · Equal scores share a rank · Click a team to see its members',
+      tieNote: 'Tied scores share the same rank.',
       pageTitle: 'Rankings',
       pageDesc: 'Choose a class to see how its teams are doing.',
       selectClassAria: 'Select a class',
