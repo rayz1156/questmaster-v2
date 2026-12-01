@@ -11,11 +11,12 @@
 import Shell from "@/components/Shell";
 import ClassShell from "@/components/ClassShell";
 import { LeaderboardPodium } from "@/components/LiveLeaderboard";
+import KedudukanIndividuV4, { segmenLalai } from "@/components/educator/KedudukanIndividuV4";
 import { EDU_TABS } from '@/lib/eduTabs';
-import { useEffect, useState, Suspense, type ReactNode } from "react";
+import { useEffect, useState, useRef, Suspense, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { BarChart3, Users, RefreshCw, User as UserIcon } from "lucide-react";
-import { listMyHuntsByClass, listTeamScores, listClassTeamScores, listScoreAdjustments, listMyClasses, listTeamMembers, type Hunt, type TeamScore, type ScoreAdjustment, type Klass } from "@/lib/data";
+import { listMyHuntsByClass, listTeamScores, listClassTeamScores, listScoreAdjustments, listMyClasses, listTeamMembers, listClassIndividualScores, type Hunt, type TeamScore, type ScoreAdjustment, type Klass, type ClassIndividualScore } from "@/lib/data";
 import {
   Alert,
   Button,
@@ -32,6 +33,24 @@ import { useBahasa } from "@/lib/i18n/BahasaProvider";
 type AggScore = { team_id: string; team_name: string; total_score: number; quest_count: number };
 type BarisRank = { team_id: string; team_name: string; total_score: number; rank: number; quest_count?: number };
 type AhliKumpulan = { user_id: string; profile?: { display_name?: string | null; email?: string | null } | null };
+
+// ===== KZ-V4-9: segmen Pasukan / Individu =====
+
+const KUNCI_SEGMEN = "kz_kedudukan_segmen";
+type Segmen = "pasukan" | "individu";
+
+/** Baca pilihan segmen tersimpan; null jika tiada atau localStorage tidak tersedia. */
+function bacaSegmenTersimpan(): Segmen | null {
+  try {
+    const v = localStorage.getItem(KUNCI_SEGMEN);
+    return v === "pasukan" || v === "individu" ? v : null;
+  } catch { return null; }
+}
+
+/** Simpan pilihan segmen; kegagalan penyimpanan tidak boleh mematahkan halaman. */
+function simpanSegmen(v: Segmen) {
+  try { localStorage.setItem(KUNCI_SEGMEN, v); } catch { /* abaikan */ }
+}
 
 /**
  * Kepala lajur v4: 12px, huruf besar, #6e7f99. Kit DataTable menetapkan
@@ -63,6 +82,29 @@ function RankingsInner() {
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
   const [teamMembers, setTeamMembers] = useState<Record<string, AhliKumpulan[]>>({});
   const [halaman, setHalaman] = useState(1);
+
+  // ===== KZ-V4-9: segmen Pasukan / Individu =====
+  const [segmen, setSegmen] = useState<Segmen | null>(() => bacaSegmenTersimpan());
+  const [barisIndividu, setBarisIndividu] = useState<ClassIndividualScore[]>([]);
+  const [dataSiap, setDataSiap] = useState(false);
+  const lalaiDikiraRef = useRef(false);
+
+  const pilihSegmen = (p: Segmen) => {
+    setSegmen(p);
+    simpanSegmen(p);
+  };
+
+  // Muat senarai individu hanya bila segmen Individu dibuka (atau kelas bertukar).
+  const muatIndividu = async () => {
+    if (!classId) return;
+    const r = await listClassIndividualScores(classId).catch(() => [] as ClassIndividualScore[]);
+    setBarisIndividu(r);
+  };
+
+  useEffect(() => {
+    if (segmen === "individu") void muatIndividu();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [segmen, classId]);
 
   const toggleTeam = async (teamId: string) => {
     if (expandedTeam === teamId) { setExpandedTeam(null); return; }
@@ -153,6 +195,7 @@ function RankingsInner() {
         setScores([]);
         setAdj(allAdj.sort((a, b) => b.created_at.localeCompare(a.created_at)));
       }
+      setDataSiap(true);
     } catch (e: unknown) { setErr(e instanceof Error ? e.message : t('educator.rankings.loadFailed')); }
   }
 
@@ -168,7 +211,17 @@ function RankingsInner() {
   };
   const leaderboard = activeId ? scores.sort((a, b) => b.total_score - a.total_score) : aggScores;
 
+  // Lalai segmen dikira SEKALI selepas data pasukan dimuat, hanya jika tiada
+  // pilihan tersimpan (spesifikasi KZ-V4-9 item 1).
+  const rankedRef = useRef<BarisRank[]>([]);
+  useEffect(() => {
+    if (!dataSiap || lalaiDikiraRef.current) return;
+    lalaiDikiraRef.current = true;
+    setSegmen((s) => (s === null ? segmenLalai(rankedRef.current) : s));
+  }, [dataSiap]);
+
   const ranked: BarisRank[] = withRank(leaderboard as { team_id: string; team_name: string; total_score: number }[]);
+  rankedRef.current = ranked;
   const top = ranked.length > 0 ? Math.max(1, ...ranked.map(r => r.total_score)) : 1;
   const semuaSifar = ranked.length > 0 && ranked.every(r => r.total_score === 0);
 
@@ -232,13 +285,13 @@ function RankingsInner() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {classId && hunts.length > 0 && (
+          {classId && segmen !== "individu" && hunts.length > 0 && (
             <Select className="w-auto" value={activeId} onChange={e => setActiveId(e.target.value)} aria-label={t('educator.rankings.filterAria')}>
               <option value="">{t('educator.rankings.allActivities')}</option>
               {hunts.map(h => <option key={h.id} value={h.id}>{h.title}</option>)}
             </Select>
           )}
-          <Button variant="outline" onClick={loadScores}>
+          <Button variant="outline" onClick={() => (segmen === "individu" ? muatIndividu() : loadScores())}>
             <RefreshCw className="w-4 h-4" /> {t('common.refresh')}
           </Button>
           <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-kz-up">
@@ -247,76 +300,106 @@ function RankingsInner() {
         </div>
       </div>
 
+      {/* KZ-V4-9: segmen v4 Pasukan / Individu, hanya dalam cabang classId. */}
+      {classId && (
+        <div className="mb-5">
+          <div className="inline-flex rounded-[10px] border border-[#dbdfea] bg-white overflow-hidden text-[14px]" role="group" aria-label={t('educator.rankings.segAria')}>
+            <button
+              type="button"
+              onClick={() => pilihSegmen("pasukan")}
+              aria-pressed={segmen === "pasukan"}
+              className={`px-3.5 py-1.5 font-medium transition ${segmen === "individu" ? "text-ink-muted hover:text-ink" : "bg-[#f2ecff] text-[#5a2bd6]"}`}
+            >
+              {t('educator.rankings.segPasukan')}
+            </button>
+            <button
+              type="button"
+              onClick={() => pilihSegmen("individu")}
+              aria-pressed={segmen === "individu"}
+              className={`px-3.5 py-1.5 font-medium transition border-l border-[#dbdfea] ${segmen === "individu" ? "bg-[#f2ecff] text-[#5a2bd6]" : "text-ink-muted hover:text-ink"}`}
+            >
+              {t('educator.rankings.segIndividu')}
+            </button>
+          </div>
+        </div>
+      )}
+
       {err && <div className="text-sm text-kz-down mb-3">{err}</div>}
 
-      {semuaSifar && (
-        <Alert tone="info" icon={<BarChart3 className="w-4 h-4" />} className="mb-5">
-          <span className="font-semibold text-ink">{t('educator.rankings.freshStart')}</span>{" "}
-          {t('educator.rankings.freshStartDesc')}
-        </Alert>
-      )}
-
-      {!semuaSifar && ranked.length >= 2 && (
-        /* Podium kekal komponen LiveLeaderboard (AMARAN); hanya dibungkus
-           kad v4 putih di halaman ini, tanpa menyentuh fail itu. */
-        <div className="bg-white border border-[#e5e9f2] rounded-[14px] p-[20px] mb-6">
-          <LeaderboardPodium
-            rows={ranked.slice(0, 3).map(r => ({ rank: r.rank, name: r.team_name, score: r.total_score }))}
-          />
-        </div>
-      )}
-
-      {ranked.length === 0 ? (
-        <div className="bg-white border border-[#e5e9f2] rounded-[14px] shadow-card">
-          <EmptyState
-            icon={<Users className="w-6 h-6" />}
-            title={t('educator.rankings.noTeamsTitle')}
-            text={t('educator.rankings.noTeamsText')}
-          />
-        </div>
+      {segmen === "individu" ? (
+        <KedudukanIndividuV4 baris={barisIndividu} />
       ) : (
-        <DataTable
-          label={t('educator.rankings.tableLabel')}
-          columns={lajur}
-          rows={ranked}
-          rowKey={(r) => r.team_id}
-          /* Latar kepala v4 #f8f9fc: kit di luar skop, maka kelas arbitrer
-             mengatasi latar #ebeef2 kit tanpa menyentuh kit itu sendiri
-             (corak yang sama seperti tab Orang, KZ-V4-7). */
-          className="[&_thead_tr]:bg-[#f8f9fc]"
-          onRowClick={(r) => toggleTeam(r.team_id)}
-          renderRowExtra={(r) =>
-            expandedTeam === r.team_id ? (
-              <div className="py-2">
-                <div className="pl-4 sm:pl-[68px] border-l-2 border-[#ebe2ff] space-y-1">
-                  {!teamMembers[r.team_id] ? <p className="text-xs text-ink-faint py-1">{t('educator.rankings.loadingMembers')}</p> :
-                   teamMembers[r.team_id].length === 0 ? <p className="text-xs text-ink-faint py-1">{t('educator.rankings.noMembers')}</p> :
-                   teamMembers[r.team_id].map((m: AhliKumpulan) => (
-                    <div key={m.user_id} className="text-xs text-ink-muted flex items-center gap-2 py-0.5">
-                      <UserIcon className="w-3 h-3 text-ink-faint"/>
-                      <span>{m.profile?.display_name || m.profile?.email || m.user_id.slice(0,8)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null
-          }
-          halaman={halaman}
-          saizHalaman={10}
-          onHalaman={setHalaman}
-        />
-      )}
-
-      {ranked.length > 0 && (
         <>
-          {/* Nota v4: pangkat sama untuk markah seri; withRank di atas
-              sememangnya beri pangkat sama kepada markah yang seri. */}
-          <p className="text-[13px] text-[#6e7f99] mt-3">
-            {t('educator.rankings.tieNote')}
-          </p>
-          <p className="text-xs text-ink-faint mt-1">
-            {t('educator.rankings.footerNote')}
-          </p>
+          {semuaSifar && (
+            <Alert tone="info" icon={<BarChart3 className="w-4 h-4" />} className="mb-5">
+              <span className="font-semibold text-ink">{t('educator.rankings.freshStart')}</span>{" "}
+              {t('educator.rankings.freshStartDesc')}
+            </Alert>
+          )}
+
+          {!semuaSifar && ranked.length >= 2 && (
+            /* Podium kekal komponen LiveLeaderboard (AMARAN); hanya dibungkus
+               kad v4 putih di halaman ini, tanpa menyentuh fail itu. */
+            <div className="bg-white border border-[#e5e9f2] rounded-[14px] p-[20px] mb-6">
+              <LeaderboardPodium
+                rows={ranked.slice(0, 3).map(r => ({ rank: r.rank, name: r.team_name, score: r.total_score }))}
+              />
+            </div>
+          )}
+
+          {ranked.length === 0 ? (
+            <div className="bg-white border border-[#e5e9f2] rounded-[14px] shadow-card">
+              <EmptyState
+                icon={<Users className="w-6 h-6" />}
+                title={t('educator.rankings.noTeamsTitle')}
+                text={t('educator.rankings.noTeamsText')}
+              />
+            </div>
+          ) : (
+            <DataTable
+              label={t('educator.rankings.tableLabel')}
+              columns={lajur}
+              rows={ranked}
+              rowKey={(r) => r.team_id}
+              /* Latar kepala v4 #f8f9fc: kit di luar skop, maka kelas arbitrer
+                 mengatasi latar #ebeef2 kit tanpa menyentuh kit itu sendiri
+                 (corak yang sama seperti tab Orang, KZ-V4-7). */
+              className="[&_thead_tr]:bg-[#f8f9fc]"
+              onRowClick={(r) => toggleTeam(r.team_id)}
+              renderRowExtra={(r) =>
+                expandedTeam === r.team_id ? (
+                  <div className="py-2">
+                    <div className="pl-4 sm:pl-[68px] border-l-2 border-[#ebe2ff] space-y-1">
+                      {!teamMembers[r.team_id] ? <p className="text-xs text-ink-faint py-1">{t('educator.rankings.loadingMembers')}</p> :
+                       teamMembers[r.team_id].length === 0 ? <p className="text-xs text-ink-faint py-1">{t('educator.rankings.noMembers')}</p> :
+                       teamMembers[r.team_id].map((m: AhliKumpulan) => (
+                        <div key={m.user_id} className="text-xs text-ink-muted flex items-center gap-2 py-0.5">
+                          <UserIcon className="w-3 h-3 text-ink-faint"/>
+                          <span>{m.profile?.display_name || m.profile?.email || m.user_id.slice(0,8)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null
+              }
+              halaman={halaman}
+              saizHalaman={10}
+              onHalaman={setHalaman}
+            />
+          )}
+
+          {ranked.length > 0 && (
+            <>
+              {/* Nota v4: pangkat sama untuk markah seri; withRank di atas
+                  sememangnya beri pangkat sama kepada markah yang seri. */}
+              <p className="text-[13px] text-[#6e7f99] mt-3">
+                {t('educator.rankings.tieNote')}
+              </p>
+              <p className="text-xs text-ink-faint mt-1">
+                {t('educator.rankings.footerNote')}
+              </p>
+            </>
+          )}
         </>
       )}
     </>
