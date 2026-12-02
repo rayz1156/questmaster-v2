@@ -14,9 +14,9 @@
  * kepala ini (Activities, Live Quiz, Rankings, Teams) tidak menyalakan
  * mana-mana tab kerana ia bukan halaman kelas.
  *
- * Lapan tab kelas (laluan SEDIA ADA sahaja):
- *   Overview, People, Board, Learning Board, AI Chatroom, LNA,
- *   Certificates, Peer review
+ * Sembilan tab kelas:
+ *   Overview, Announcements (KZ-056), People, Board, Learning Board,
+ *   AI Chatroom, LNA, Certificates, Peer review
  *
  * Aliran data tidak berubah: kelas dimuat sekali (atau diterima melalui prop
  * `klass`), kod kelas disalin ke papan keratan, QR jemputan dibina daripada
@@ -36,6 +36,7 @@ import InviteParticipantsModal from "@/components/InviteParticipantsModal";
 
 export type ClassTabKey =
   | "overview"
+  | "announcements"
   | "people"
   | "board"
   | "learning"
@@ -79,6 +80,8 @@ export default function ClassShell({
 
   const semuaTab: { key: ClassTabKey; label: string; kunci: KunciKamus; href: string }[] = [
     { key: "overview", label: t("kelas.overview"), kunci: "kelas.overview", href: `/educator/classes/${classId}` },
+    // KZ-056: tab Pengumuman kelas, selepas Gambaran.
+    { key: "announcements", label: t("kelas.pengumuman"), kunci: "kelas.pengumuman", href: `/educator/classes/${classId}/announcements` },
     { key: "people", label: t("kelas.people"), kunci: "kelas.people", href: `/educator/classes/${classId}/people` },
     { key: "board", label: t("kelas.board"), kunci: "kelas.board", href: `/educator/classes/${classId}/board` },
     { key: "learning", label: t("kelas.learningBoard"), kunci: "kelas.learningBoard", href: `/educator/classes/${classId}/learning-board` },
