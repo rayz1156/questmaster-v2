@@ -1641,21 +1641,21 @@ function MoodBoardGrid({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl bg-white border border-gray-200 shadow-2xl p-5 text-gray-900"
+            className="w-full max-w-md rounded-[14px] bg-white border border-kz-line shadow-2xl p-5 text-ink-strong"
           >
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-semibold">{t('boards.learning.pickerTitle')}</h3>
-              <button onClick={() => setPickerOpen(false)} className="text-gray-500 hover:text-gray-900">×</button>
+              <button onClick={() => setPickerOpen(false)} className="text-ink-faint hover:text-ink-strong">×</button>
             </div>
-            <p className="text-xs text-slate-400 mb-3">{t('boards.learning.pickerDesc')}</p>
+            <p className="text-xs text-ink-faint mb-3">{t('boards.learning.pickerDesc')}</p>
             <div className="max-h-[55vh] overflow-y-auto pr-1 -mr-1 space-y-1.5">
               <button
                 onClick={() => handleStartAdd(null)}
                 disabled={creatingUncat}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-dashed border-white/15 text-left disabled:opacity-60"
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] bg-white hover:bg-canvas border border-dashed border-kz-line text-left disabled:opacity-60"
               >
-                <span className="inline-flex w-6 h-6 rounded-md items-center justify-center bg-slate-800 text-slate-300 text-xs">,</span>
-                <span className="text-sm">{t('boards.learning.noTopic')} <span className="text-slate-500">{t('boards.learning.uncategorized')}</span></span>
+                <span className="inline-flex w-6 h-6 rounded-[10px] items-center justify-center bg-canvas text-ink-muted text-xs">,</span>
+                <span className="text-sm">{t('boards.learning.noTopic')} <span className="text-ink-faint">{t('boards.learning.uncategorized')}</span></span>
               </button>
               {snap.columns.map((c) => {
                 const g = cardGradient(c.title || c.id);
@@ -1663,7 +1663,7 @@ function MoodBoardGrid({
                   <button
                     key={c.id}
                     onClick={() => handleStartAdd(c.id)}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/10 text-left"
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] hover:bg-canvas text-left"
                   >
                     <span
                       className="inline-flex w-6 h-6 rounded-md items-center justify-center text-[10px] font-bold text-white"
@@ -1672,7 +1672,7 @@ function MoodBoardGrid({
                       {(c.title || '?').slice(0, 1).toUpperCase()}
                     </span>
                     <span className="text-sm truncate flex-1">{c.title || t('boards.learning.untitled')}</span>
-                    <span className="text-xs text-slate-500">{(c.cards || []).length}</span>
+                    <span className="text-xs text-ink-faint">{(c.cards || []).length}</span>
                   </button>
                 );
               })}
@@ -1773,25 +1773,25 @@ function AiThumbnailBatchButton({ classId, onDone }: { classId: string; onDone: 
 
       {confirmOpen && (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" >
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl p-5" onClick={(e)=>e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('boards.learning.aiBatchConfirm')}</h3>
-            <p className="text-sm text-gray-600">{t('boards.learning.aiBatchDesc')}</p>
+          <div className="w-full max-w-md rounded-[14px] bg-white border border-kz-line shadow-2xl p-5" onClick={(e)=>e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-ink-strong mb-2">{t('boards.learning.aiBatchConfirm')}</h3>
+            <p className="text-sm text-ink-muted">{t('boards.learning.aiBatchDesc')}</p>
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setConfirmOpen(false)} className="px-3 py-1.5 rounded-md text-sm bg-gray-100 hover:bg-gray-200 text-gray-700">{t('common.cancel')}</button>
-              <button onClick={start} className="px-3 py-1.5 rounded-md text-sm bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white font-semibold">{t('boards.learning.generate')}</button>
+              <button onClick={() => setConfirmOpen(false)} className="px-3 py-1.5 rounded-[10px] text-sm bg-white border border-hairline text-ink-muted hover:bg-canvas">{t('common.cancel')}</button>
+              <button onClick={start} className="px-3 py-1.5 rounded-[10px] text-sm bg-gradient-to-r from-indigo-500 to-fuchsia-500 hover:opacity-90 text-white font-semibold">{t('boards.learning.generate')}</button>
             </div>
           </div>
         </div>
       )}
 
       {running && progress && (
-        <div className="fixed bottom-4 right-4 z-50 w-80 rounded-xl bg-white text-gray-900 border border-gray-200 shadow-2xl p-4">
+        <div className="fixed bottom-4 right-4 z-50 w-80 rounded-[14px] bg-white text-ink-strong border border-kz-line shadow-2xl p-4">
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-semibold">{t('boards.learning.generatingAi')}</div>
-            <button onClick={() => abortRef.current?.abort()} className="text-xs text-gray-500 hover:text-gray-900">{t('common.cancel')}</button>
+            <button onClick={() => abortRef.current?.abort()} className="text-xs text-ink-faint hover:text-ink-strong">{t('common.cancel')}</button>
           </div>
-          <div className="text-xs text-gray-500 mb-2">{t('boards.learning.progressSummary', { diproses: progress.processed, jumlah: progress.total, berjaya: progress.succeeded, gagal: progress.failed })}</div>
-          <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div className="text-xs text-ink-faint mb-2">{t('boards.learning.progressSummary', { diproses: progress.processed, jumlah: progress.total, berjaya: progress.succeeded, gagal: progress.failed })}</div>
+          <div className="h-2 bg-canvas rounded-full overflow-hidden">
             <div className="h-full bg-gradient-to-r from-indigo-400 to-fuchsia-400 transition-all" style={{ width: `${progress.total ? (progress.processed / progress.total) * 100 : 0}%` }} />
           </div>
         </div>
@@ -1867,61 +1867,61 @@ function EditCardModal({ classId, card, onClose, onSaved }: { classId: string; c
 
   return (
   <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4" >
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white rounded-[14px] border border-kz-line shadow-xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900">{t('boards.learning.editCard')}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-800">✕</button>
+          <h3 className="text-lg font-semibold text-ink-strong">{t('boards.learning.editCard')}</h3>
+          <button onClick={onClose} className="text-ink-faint hover:text-ink-strong">✕</button>
         </div>
 
         <div className="space-y-3">
           {isLink && (
             <>
               <div>
-                <label className="block text-xs text-gray-600 mb-1">{t('boards.learning.urlLabel')}</label>
+                <label className="block text-xs text-ink-muted mb-1">{t('boards.learning.urlLabel')}</label>
                 <div className="flex gap-2">
                   <input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)}
-                    className="flex-1 bg-white border border-gray-200 rounded-md px-3 py-2 text-sm text-gray-900" />
+                    className="flex-1 bg-white border border-hairline rounded-[10px] px-3 py-2 text-sm text-ink-strong" />
                   <button type="button" onClick={refetchPreview} disabled={!linkUrl || uploading}
-                    className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm px-3 rounded-md disabled:opacity-50">{t('common.refresh')}</button>
+                    className="bg-white border border-hairline hover:bg-canvas text-ink-muted text-sm px-3 rounded-[10px] disabled:opacity-50">{t('common.refresh')}</button>
                 </div>
               </div>
             </>
           )}
           <div>
-            <label className="block text-xs text-gray-600 mb-1">{t('boards.learning.titleLabel')}</label>
+            <label className="block text-xs text-ink-muted mb-1">{t('boards.learning.titleLabel')}</label>
             <input value={title} onChange={(e) => { setTitle(e.target.value); if (isLink) setLinkTitle(e.target.value); }}
-              className="w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-sm text-gray-900" />
+              className="w-full bg-white border border-hairline rounded-[10px] px-3 py-2 text-sm text-ink-strong" />
           </div>
           <div>
-            <label className="block text-xs text-gray-600 mb-1">{t('boards.learning.descLabel')}</label>
+            <label className="block text-xs text-ink-muted mb-1">{t('boards.learning.descLabel')}</label>
             <textarea value={description} onChange={(e) => { setDescription(e.target.value); if (isLink) setLinkDescription(e.target.value); }}
               rows={3}
-              className="w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-sm text-gray-900" />
+              className="w-full bg-white border border-hairline rounded-[10px] px-3 py-2 text-sm text-ink-strong" />
           </div>
           {isLink && (
             <div>
-              <label className="block text-xs text-gray-600 mb-1">{t('boards.learning.thumbLabel')}</label>
+              <label className="block text-xs text-ink-muted mb-1">{t('boards.learning.thumbLabel')}</label>
               {linkImageUrl ? (
                 <div className="relative mb-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={linkImageUrl} alt="" className="w-full aspect-video object-cover rounded-md bg-gray-50" />
-                  <button type="button" onClick={() => setLinkImageUrl(null)} className="absolute top-2 right-2 bg-white/90 hover:bg-white text-red-500 text-xs px-2 py-1 rounded-md shadow">{t('boards.learning.remove')}</button>
+                  <img src={linkImageUrl} alt="" className="w-full aspect-video object-cover rounded-[10px] bg-canvas" />
+                  <button type="button" onClick={() => setLinkImageUrl(null)} className="absolute top-2 right-2 bg-white/90 hover:bg-white text-red-500 text-xs px-2 py-1 rounded-[10px] shadow">{t('boards.learning.remove')}</button>
                 </div>
               ) : (
-                <div className="w-full aspect-video rounded-md bg-gray-100 flex items-center justify-center text-xs text-gray-500 mb-2">{t('boards.learning.noThumb')}</div>
+                <div className="w-full aspect-video rounded-[10px] bg-canvas flex items-center justify-center text-xs text-ink-faint mb-2">{t('boards.learning.noThumb')}</div>
               )}
               <input type="file" accept="image/*"
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadThumb(f); }}
                 disabled={uploading}
-                className="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-indigo-600 file:text-white file:cursor-pointer hover:file:bg-indigo-500" />
-              {uploading && <div className="text-xs text-gray-500 mt-1">{t('boards.learning.working')}</div>}
+                className="block w-full text-xs text-ink-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-[10px] file:border-0 file:bg-gradient-to-r file:from-violet-600 file:to-indigo-600 file:text-white file:cursor-pointer hover:file:opacity-90" />
+              {uploading && <div className="text-xs text-ink-faint mt-1">{t('boards.learning.working')}</div>}
             </div>
           )}
-          {err && <div className="text-red-500 text-xs">{err}</div>}
+          {err && <div className="text-red-600 text-xs">{err}</div>}
           <div className="flex justify-end gap-2 pt-2">
-            <button onClick={onClose} className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md">{t('common.cancel')}</button>
+            <button onClick={onClose} className="px-4 py-2 text-sm bg-white border border-hairline text-ink-muted hover:bg-canvas rounded-[10px]">{t('common.cancel')}</button>
             <button onClick={save} disabled={busy || uploading}
-              className="px-4 py-2 text-sm bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-md">{busy ? t('boards.learning.saving') : t('boards.learning.save')}</button>
+              className="px-4 py-2 text-sm bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-90 disabled:opacity-50 text-white rounded-[10px]">{busy ? t('boards.learning.saving') : t('boards.learning.save')}</button>
           </div>
         </div>
       </div>
@@ -1936,22 +1936,22 @@ function ChatbotCardBody({ url, title }: { url: string; title: string | null }) 
     <div className="w-full">
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-3 rounded-md bg-white p-3 hover:bg-slate-50 transition-colors w-full text-left"
+        className="flex items-center gap-3 rounded-[10px] bg-white p-3 hover:bg-canvas transition-colors w-full text-left"
       >
-        <div className="w-12 h-12 rounded-md flex items-center justify-center bg-indigo-100 text-indigo-600 text-xs font-bold">
+        <div className="w-12 h-12 rounded-[10px] flex items-center justify-center bg-indigo-100 text-indigo-600 text-xs font-bold">
           AI
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium text-gray-900 truncate">{title || t('boards.learning.assistantFallback')}</div>
-          <div className="text-xs text-indigo-600">{t('boards.learning.chatAssistant')}</div>
+          <div className="text-sm font-medium text-ink-strong truncate">{title || t('boards.learning.assistantFallback')}</div>
+          <div className="text-xs text-[#854fff]">{t('boards.learning.chatAssistant')}</div>
         </div>
       </button>
       {open && (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" >
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl h-[80vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-4 py-2 border-b border-gray-200">
-              <div className="text-sm font-semibold text-gray-900">{title || t('boards.learning.assistantFallback')}</div>
-              <button onClick={() => setOpen(false)} className="text-gray-500 hover:text-gray-900 text-lg leading-none px-2">{'\u00D7'}</button>
+          <div className="bg-white rounded-[14px] border border-kz-line shadow-xl w-full max-w-2xl h-[80vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 py-2 border-b border-kz-line">
+              <div className="text-sm font-semibold text-ink-strong">{title || t('boards.learning.assistantFallback')}</div>
+              <button onClick={() => setOpen(false)} className="text-ink-faint hover:text-ink-strong text-lg leading-none px-2">{'\u00D7'}</button>
             </div>
             <iframe src={url} title={title || t('boards.learning.assistantFrame')} className="flex-1 w-full border-0" />
           </div>
