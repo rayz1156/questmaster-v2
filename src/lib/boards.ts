@@ -89,9 +89,11 @@ export interface GroupSubmission {
 
 // ============================== BOARDS =====================================
 export async function getBoardForClass(classId: string): Promise<Board | null> {
+  // KZ-055 Bahagian B: lajur eksplisit mengikut jenis Board; lajur
+  // adilo_project_id dan bunny_collection_id tidak dimuat (tiada pengguna).
   const { data, error } = await supabase
     .from('qm_boards')
-    .select('*')
+    .select('id, board_type, class_id, hunt_id, title, description, layout_mode, cover_color, due_date, max_score, show_scores_publicly, owner_id, is_archived, created_at, updated_at')
     .eq('class_id', classId)
     .eq('board_type', 'introduction')
     .maybeSingle();
@@ -102,7 +104,7 @@ export async function getBoardForClass(classId: string): Promise<Board | null> {
 export async function getBoardForHunt(huntId: string): Promise<Board | null> {
   const { data, error } = await supabase
     .from('qm_boards')
-    .select('*')
+    .select('id, board_type, class_id, hunt_id, title, description, layout_mode, cover_color, due_date, max_score, show_scores_publicly, owner_id, is_archived, created_at, updated_at')
     .eq('hunt_id', huntId)
     .eq('board_type', 'quest_submission')
     .maybeSingle();
@@ -112,7 +114,7 @@ export async function getBoardForHunt(huntId: string): Promise<Board | null> {
 
 export async function getBoard(boardId: string): Promise<Board | null> {
   const { data, error } = await supabase
-    .from('qm_boards').select('*').eq('id', boardId).maybeSingle();
+    .from('qm_boards').select('id, board_type, class_id, hunt_id, title, description, layout_mode, cover_color, due_date, max_score, show_scores_publicly, owner_id, is_archived, created_at, updated_at').eq('id', boardId).maybeSingle();
   if (error) throw error;
   return data as Board | null;
 }
@@ -221,9 +223,11 @@ export async function listIntroPosts(boardId: string): Promise<IntroPost[]> {
 export async function getMyIntroPost(boardId: string): Promise<IntroPost | null> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) return null;
+  // KZ-055 Bahagian B: lajur eksplisit (semua lajur qm_intro_posts yang ada
+  // dalam jenis IntroPost); kad intro hilir boleh guna mana-mana lajur video.
   const { data, error } = await supabase
     .from('qm_intro_posts')
-    .select('*')
+    .select('id, board_id, author_id, display_name, description, image_url, image_path, is_hidden, hidden_by, hidden_at, created_at, updated_at, media_type, video_provider, video_provider_id, video_adilo_file_id, video_adilo_project_id, video_thumbnail_url, video_duration_seconds')
     .eq('board_id', boardId)
     .eq('author_id', u.user.id)
     .maybeSingle();
@@ -279,7 +283,8 @@ export async function createOrUpdateIntroPost(input: {
   const { data, error } = await supabase
     .from('qm_intro_posts')
     .upsert(row, { onConflict: 'board_id,author_id' })
-    .select('*')
+    // KZ-055 Bahagian B: lajur eksplisit, sama seperti getMyIntroPost.
+    .select('id, board_id, author_id, display_name, description, image_url, image_path, is_hidden, hidden_by, hidden_at, created_at, updated_at, media_type, video_provider, video_provider_id, video_adilo_file_id, video_adilo_project_id, video_thumbnail_url, video_duration_seconds')
     .single();
   if (error) throw error;
   return data as IntroPost;
@@ -320,9 +325,11 @@ export function detectFileType(mime: string): FileType {
 }
 
 export async function listGroupSubmissions(boardId: string): Promise<GroupSubmission[]> {
+  // KZ-055 Bahagian B: lajur eksplisit (semua lajur qm_group_submissions yang
+  // ada dalam jenis GroupSubmission).
   const { data, error } = await supabase
     .from('qm_group_submissions')
-    .select('*')
+    .select('id, board_id, team_id, submitted_by, title, description, file_url, file_path, file_name, file_type, file_size_bytes, status, score, feedback, graded_by, graded_at, is_late, created_at, updated_at')
     .eq('board_id', boardId)
     .order('created_at', { ascending: false });
   if (error) throw error;
@@ -332,7 +339,7 @@ export async function listGroupSubmissions(boardId: string): Promise<GroupSubmis
 export async function getMyGroupSubmission(boardId: string, teamId: string): Promise<GroupSubmission | null> {
   const { data, error } = await supabase
     .from('qm_group_submissions')
-    .select('*')
+    .select('id, board_id, team_id, submitted_by, title, description, file_url, file_path, file_name, file_type, file_size_bytes, status, score, feedback, graded_by, graded_at, is_late, created_at, updated_at')
     .eq('board_id', boardId)
     .eq('team_id', teamId)
     .maybeSingle();
@@ -415,7 +422,8 @@ export async function createOrUpdateGroupSubmission(input: {
   const { data, error } = await supabase
     .from('qm_group_submissions')
     .upsert(row, { onConflict: 'board_id,team_id' })
-    .select('*')
+    // KZ-055 Bahagian B: lajur eksplisit, sama seperti listGroupSubmissions.
+    .select('id, board_id, team_id, submitted_by, title, description, file_url, file_path, file_name, file_type, file_size_bytes, status, score, feedback, graded_by, graded_at, is_late, created_at, updated_at')
     .single();
   if (error) throw error;
   return data as GroupSubmission;

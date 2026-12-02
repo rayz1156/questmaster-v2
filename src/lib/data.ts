@@ -83,8 +83,10 @@ export async function submitAnswer(challengeId: string, answer: string, teamId: 
   const { data, error } = await supabase.from('qm_submissions').insert({ challenge_id: challengeId, user_id: id, team_id: teamId, answer, status: 'pending' }).select().single();
   if (error) throw error; return data as Submission;
 }
-export async function listTeams(huntId: string): Promise<any[]> {
-  const { data, error } = await supabase.from('qm_teams').select('*').eq('hunt_id', huntId).order('score', { ascending: false });
+// KZ-055 Bahagian B: senarai lajur eksplisit, join_code tidak dimuat di sini
+// (kod sertai pasukan dibaca berasingan dalam joinTeamByCode).
+export async function listTeams(huntId: string): Promise<Team[]> {
+  const { data, error } = await supabase.from('qm_teams').select('id, hunt_id, name, score, created_at, class_id').eq('hunt_id', huntId).order('score', { ascending: false });
   if (error) throw error; return (data || []) as any[];
 }
 export async function leaderboard(huntId: string): Promise<Team[]> {
@@ -93,8 +95,10 @@ export async function leaderboard(huntId: string): Promise<Team[]> {
 
 
 // === CLASS-SCOPED TEAMS ===
+// KZ-055 Bahagian B: lajur eksplisit mengikut penggunaan hilir; join_code
+// disertakan kerana peserta menyertai pasukan daripada kad ini.
 export async function listTeamsByClass(classId: string): Promise<any[]> {
-  const { data, error } = await supabase.from('qm_teams').select('*').eq('class_id', classId).order('score', { ascending: false });
+  const { data, error } = await supabase.from('qm_teams').select('id, name, score, max_members, join_code').eq('class_id', classId).order('score', { ascending: false });
   if (error) throw error; return (data || []) as any[];
 }
 export async function createTeamForClass(classId: string, name: string, maxMembers: number = 5) {
@@ -112,8 +116,10 @@ export async function leaderboardByClass(classId: string): Promise<any[]> {
 }
 
 // === ADMIN ===
+// KZ-055 Bahagian B: lajur eksplisit untuk halaman admin; pengguna hilir
+// (admin/users, admin/settings, adminUsers.ts) guna lajur ini sahaja.
 export async function adminListProfiles(): Promise<Profile[]> {
-  const { data, error } = await supabase.from('qm_profiles').select('*').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('qm_profiles').select('id, display_name, username, role, suspended, approved, created_at, plan, max_classes_owned, max_classes_as_coeducator, can_upload_files, can_upload_videos').order('created_at', { ascending: false });
   if (error) throw error; return (data || []) as Profile[];
 }
 export async function adminListAllHunts(): Promise<Hunt[]> {
@@ -277,7 +283,9 @@ export async function deleteClass(id: string): Promise<void> {
   const { error } = await supabase.from('qm_classes').delete().eq('id', id); if (error) throw error;
 }
 export async function getClass(id: string): Promise<Klass | null> {
-  const { data, error } = await supabase.from('qm_classes').select('*').eq('id', id).single();
+  // KZ-055 Bahagian B: lajur eksplisit mengikut penggunaan hilir (ClassShell,
+  // halaman kelas pendidik, peer-review, sijil); lajur lain tidak dimuat.
+  const { data, error } = await supabase.from('qm_classes').select('id, name, description, join_code, leaderboard_visible, ended_at').eq('id', id).single();
   if (error) return null; return data as Klass;
 }
 export async function listClassMembers(classId: string) {
@@ -644,8 +652,10 @@ export async function softDeleteMyAccount(): Promise<void> {
 }
 
 // === ADMIN EXTENDED CRUD ===
+// KZ-055 Bahagian B: lajur eksplisit untuk pentadbir; pengguna hilir
+// (admin/classes, admin/hunts, admin/audit melalui KelasAdmin) guna lajur ini sahaja.
 export async function adminListAllClasses(): Promise<any[]> {
-  const { data, error } = await supabase.from('qm_classes').select('*').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('qm_classes').select('id, name, owner_id, join_code, color, created_at, is_archived, ended_at').order('created_at', { ascending: false });
   if (error) throw error; return data || [];
 }
 export async function adminUpdateClass(id: string, patch: any): Promise<void> {
@@ -660,8 +670,10 @@ export async function adminUpdateHunt(id: string, patch: Partial<Hunt>): Promise
 export async function adminDeleteHunt(id: string): Promise<void> {
   const { error } = await supabase.from('qm_hunts').delete().eq('id', id); if (error) throw error;
 }
+// KZ-055 Bahagian B: lajur eksplisit untuk pentadbir; pengguna hilir hanya
+// guna id, class_id, name dan score (tinjauan admin/hunts, admin/classes, admin/audit).
 export async function adminListAllTeams(): Promise<Team[]> {
-  const { data, error } = await supabase.from('qm_teams').select('*').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('qm_teams').select('id, class_id, name, score').order('created_at', { ascending: false });
   if (error) throw error; return (data || []) as Team[];
 }
 export async function adminUpdateTeam(id: string, patch: Partial<Team>): Promise<void> {
