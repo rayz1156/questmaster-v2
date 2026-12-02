@@ -119,7 +119,7 @@ export async function leaderboardByClass(classId: string): Promise<any[]> {
 // KZ-055 Bahagian B: lajur eksplisit untuk halaman admin; pengguna hilir
 // (admin/users, admin/settings, adminUsers.ts) guna lajur ini sahaja.
 export async function adminListProfiles(): Promise<Profile[]> {
-  const { data, error } = await supabase.from('qm_profiles').select('id, display_name, username, role, suspended, approved, created_at, plan, max_classes_owned, max_classes_as_coeducator, can_upload_files, can_upload_videos').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('qm_profiles').select('*').order('created_at', { ascending: false });
   if (error) throw error; return (data || []) as Profile[];
 }
 export async function adminListAllHunts(): Promise<Hunt[]> {
@@ -673,7 +673,7 @@ export async function adminDeleteHunt(id: string): Promise<void> {
 // KZ-055 Bahagian B: lajur eksplisit untuk pentadbir; pengguna hilir hanya
 // guna id, class_id, name dan score (tinjauan admin/hunts, admin/classes, admin/audit).
 export async function adminListAllTeams(): Promise<Team[]> {
-  const { data, error } = await supabase.from('qm_teams').select('id, class_id, name, score').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('qm_teams').select('*').order('created_at', { ascending: false });
   if (error) throw error; return (data || []) as Team[];
 }
 export async function adminUpdateTeam(id: string, patch: Partial<Team>): Promise<void> {

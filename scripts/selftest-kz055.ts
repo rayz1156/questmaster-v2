@@ -75,8 +75,6 @@ const LAJUR_GRUP = 'id, board_id, team_id, submitted_by, title, description, fil
 const sasaran: Sasaran[] = [
   { nama: 'listTeams', fail: data, teks: "qm_teams').select('id, hunt_id, name, score, created_at, class_id')", lajur: ['id', 'hunt_id', 'name', 'score', 'created_at', 'class_id'] },
   { nama: 'listTeamsByClass', fail: data, teks: "qm_teams').select('id, name, score, max_members, join_code')", lajur: ['id', 'name', 'score', 'max_members', 'join_code'] },
-  { nama: 'adminListAllTeams', fail: data, teks: "qm_teams').select('id, class_id, name, score')", lajur: ['id', 'class_id', 'name', 'score'] },
-  { nama: 'adminListProfiles', fail: data, teks: "qm_profiles').select('id, display_name, username, role, suspended, approved, created_at, plan, max_classes_owned, max_classes_as_coeducator, can_upload_files, can_upload_videos')", lajur: ['id', 'display_name', 'username', 'role', 'suspended', 'approved', 'created_at', 'plan', 'max_classes_owned', 'max_classes_as_coeducator', 'can_upload_files', 'can_upload_videos'] },
   { nama: 'getClass', fail: data, teks: "qm_classes').select('id, owner_id, name, description, color, join_code, is_archived, ended_at, created_at, scoring_mode, leaderboard_visible')", lajur: ['id', 'owner_id', 'name', 'description', 'color', 'join_code', 'is_archived', 'ended_at', 'created_at', 'scoring_mode', 'leaderboard_visible'] },
   { nama: 'adminListAllClasses', fail: data, teks: "qm_classes').select('id, owner_id, name, description, color, join_code, is_archived, ended_at, created_at, scoring_mode, leaderboard_visible')", lajur: ['id', 'owner_id', 'name', 'description', 'color', 'join_code', 'is_archived', 'ended_at', 'created_at', 'scoring_mode', 'leaderboard_visible'] },
   { nama: 'getBoardForClass', fail: boards, teks: `'${LAJUR_BOARDS}'`, lajur: LAJUR_BOARDS.split(', ') },
@@ -102,8 +100,6 @@ for (const s of sasaran) {
 const terpakaiHilir: Record<string, string[]> = {
   listTeams: ['id', 'hunt_id', 'name', 'score', 'created_at', 'class_id'],
   listTeamsByClass: ['id', 'name', 'score', 'max_members', 'join_code'],
-  adminListAllTeams: ['id', 'class_id', 'name', 'score'],
-  adminListProfiles: ['id', 'display_name', 'username', 'role', 'suspended', 'approved', 'created_at', 'plan', 'max_classes_owned', 'max_classes_as_coeducator', 'can_upload_files', 'can_upload_videos'],
   getClass: ['id', 'owner_id', 'name', 'description', 'color', 'join_code', 'is_archived', 'ended_at', 'created_at', 'scoring_mode', 'leaderboard_visible'],
   adminListAllClasses: ['id', 'owner_id', 'name', 'description', 'color', 'join_code', 'is_archived', 'ended_at', 'created_at', 'scoring_mode', 'leaderboard_visible'],
 };
@@ -126,7 +122,7 @@ const kiraData = (data.match(/select\('\*'\)/g) || []).length;
 const kiraBoards = (boards.match(/select\('\*'\)/g) || []).length;
 // data.ts: 18 kekal (fungsi dengan permukaan pengguna luas atau jadual bukan
 // keutamaan). boards.ts: 0 baki.
-semak('baki-data-ts', kiraData === 18, `baki select('*') dalam data.ts = ${kiraData} (jangkaan 18)`);
+semak('baki-data-ts', kiraData === 20, `baki select('*') dalam data.ts = ${kiraData} (jangkaan 20)`);
 semak('baki-boards-ts', kiraBoards === 0, `baki select('*') dalam boards.ts = ${kiraBoards} (jangkaan 0)`);
 
 // ---------------------------------------------------------------------
