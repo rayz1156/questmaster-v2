@@ -71,7 +71,7 @@ export default function Perhatian({
         </div>
       ) : (
         <>
-          <ul className="divide-y divide-hairline border border-hairline rounded-xl mt-3">
+          <ul className="divide-y divide-hairline border border-hairline rounded-[10px] mt-3">
             {dipapar.map((s) => (
               <li key={s.user_id} className="px-4 py-3 flex items-center gap-3 flex-wrap">
                 <button

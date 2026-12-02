@@ -31,11 +31,11 @@ function Rangka({ ariaLabel }: { ariaLabel: string }) {
       </div>
       <div className="surface p-5 space-y-3">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="h-10 rounded-xl bg-[#EDEEF2] animate-pulse" />
+          <div key={i} className="h-10 rounded-[10px] bg-[#EDEEF2] animate-pulse" />
         ))}
       </div>
       <div className="surface p-5">
-        <div className="h-48 rounded-xl bg-[#EDEEF2] animate-pulse" />
+        <div className="h-48 rounded-[10px] bg-[#EDEEF2] animate-pulse" />
       </div>
     </div>
   );

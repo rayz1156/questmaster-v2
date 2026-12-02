@@ -316,7 +316,7 @@ export default function Page() {
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
           {items.map((item) => (
             <Card key={item.id} padat className="overflow-hidden flex flex-col">
-              <div className="relative bg-slate-100" style={{ aspectRatio: A4_NISBAH }}>
+              <div className="relative bg-canvas" style={{ aspectRatio: A4_NISBAH }}>
                 {item.preview_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img

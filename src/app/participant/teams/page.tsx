@@ -349,7 +349,7 @@ function Inner() {
                                 e.stopPropagation();
                                 setRenamingId(null);
                               }}
-                              className="text-gray-400"
+                              className="text-ink-faint"
                             >
                               <X className="w-4 h-4" />
                             </button>
@@ -444,7 +444,7 @@ function Inner() {
 export default function ParticipantTeams() {
   const { t } = useBahasa();
   return (
-    <Suspense fallback={<p className="p-6 text-gray-400">{t("common.loading")}</p>}>
+    <Suspense fallback={<p className="p-6 text-ink-faint">{t("common.loading")}</p>}>
       <Inner />
     </Suspense>
   );

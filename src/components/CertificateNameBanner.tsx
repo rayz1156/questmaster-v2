@@ -56,8 +56,8 @@ export default function CertificateNameBanner() {
 
   if (notisNama) {
     return (
-      <div className="mb-6 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
-        <span className="text-sm text-slate-700 flex items-center gap-2">
+      <div className="mb-6 rounded-[10px] border border-violet-200 bg-violet-50 px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
+        <span className="text-sm text-ink-muted flex items-center gap-2">
           <Award className="w-4 h-4 text-brand-purple" />
           {t("banner.nameUpdatedByEducator", { nama: notisNama })}
         </span>
@@ -71,8 +71,8 @@ export default function CertificateNameBanner() {
   if (!tunjuk) return null;
 
   return (
-    <div className="mb-6 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
-      <span className="text-sm text-slate-700 flex items-center gap-2">
+    <div className="mb-6 rounded-[10px] border border-violet-200 bg-violet-50 px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
+      <span className="text-sm text-ink-muted flex items-center gap-2">
         <Award className="w-4 h-4 text-brand-purple" />
         {t("banner.confirmNameToPrint")}
       </span>

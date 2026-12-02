@@ -78,7 +78,7 @@ export function Pill({ tone = 'gray', children }: { tone?: 'green' | 'yellow' | 
           ? 'bg-red-100 text-red-700'
           : tone === 'violet'
             ? 'bg-[#EAE6FC] text-brand-purple'
-            : 'bg-gray-100 text-gray-600';
+            : 'bg-canvas text-ink-muted';
   return <span className={`text-[10.8px] rounded-[3px] px-1.5 h-5 inline-flex items-center font-medium ${kelas}`}>{children}</span>;
 }
 

@@ -54,7 +54,7 @@ export default function VideoLightbox({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
     >
       <div
-        className="relative w-full max-w-5xl aspect-video bg-black rounded-xl overflow-hidden shadow-2xl"
+        className="relative w-full max-w-5xl aspect-video bg-black rounded-[10px] overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button

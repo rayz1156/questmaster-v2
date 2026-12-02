@@ -106,7 +106,7 @@ export default function IntroBoardView({ board, canManage, currentUserId }: Prop
       </div>
 
       {err && <div className="p-3 rounded bg-red-50 text-red-700 text-sm">{err}</div>}
-      {loading && <div className="text-sm text-gray-500">{t('common.loading')}</div>}
+      {loading && <div className="text-sm text-ink-faint">{t('common.loading')}</div>}
 
       {!loading && posts.length === 0 && (
         <div className="p-8 rounded-[14px] border-2 border-dashed border-[#c9b6ff] bg-[#faf8ff] text-center">
@@ -141,7 +141,7 @@ export default function IntroBoardView({ board, canManage, currentUserId }: Prop
               <div className="flex items-center gap-3">
                 {thumb ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={thumb} alt={namaKad} className="w-10 h-10 rounded-full object-cover shrink-0 bg-gray-100" />
+                  <img src={thumb} alt={namaKad} className="w-10 h-10 rounded-full object-cover shrink-0 bg-canvas" />
                 ) : (
                   <div className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center text-white text-[15px] font-bold" style={{ background: warnaAvatar(namaKad) }}>
                     {inisialNama(namaKad)}
@@ -167,14 +167,14 @@ export default function IntroBoardView({ board, canManage, currentUserId }: Prop
                       setOpenImage({ src: thumb, title: cardName });
                     }
                   }}
-                  className="relative block w-full aspect-square bg-gray-100 cursor-zoom-in mt-3 rounded-[10px] overflow-hidden"
+                  className="relative block w-full aspect-square bg-canvas cursor-zoom-in mt-3 rounded-[10px] overflow-hidden"
                   aria-label={isVideo ? t('boards.intro.playVideo') : t('boards.intro.viewPhoto')}
                 >
                   {thumb ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img src={thumb} alt={namaKad} className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-400">
+                    <div className="w-full h-full flex items-center justify-center text-ink-faint">
                       <VideoIcon className="w-10 h-10" />
                     </div>
                   )}
@@ -257,7 +257,7 @@ export function IntroVideoLightbox({ boardId, fileId, title, onClose }: { boardI
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={onClose}>
-      <div className="relative w-full max-w-5xl aspect-video bg-black rounded-xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="relative w-full max-w-5xl aspect-video bg-black rounded-[10px] overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <button aria-label={t('common.close')} onClick={onClose} className="absolute top-2 right-2 z-10 p-1.5 bg-white/10 hover:bg-white/20 rounded-md text-white"><X className="w-5 h-5" /></button>
         {title && <div className="absolute top-2 left-2 z-10 text-white text-sm bg-black/40 px-2 py-1 rounded">{title}</div>}
         {error ? (
@@ -360,23 +360,23 @@ function IntroUploadModal({ boardId, existing, onClose, onSaved }: {
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-auto">
+      <div className="bg-white rounded-[10px] max-w-lg w-full max-h-[90vh] overflow-auto">
         <div className="p-4 border-b flex items-center justify-between">
           <h3 className="font-semibold">{existing ? t('boards.intro.editTitle') : t('boards.intro.addTitle')}</h3>
           <button onClick={onClose}><X className="w-5 h-5" /></button>
         </div>
         <div className="p-4 space-y-3">
           {/* Media-type toggle */}
-          <div className="inline-flex rounded-md border border-gray-200 p-0.5 text-sm">
+          <div className="inline-flex rounded-md border border-kz-line p-0.5 text-sm">
             <button
               type="button"
               onClick={() => setMediaType('image')}
-              className={`px-3 py-1 rounded ${mediaType === 'image' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:text-gray-900'}`}
+              className={`px-3 py-1 rounded ${mediaType === 'image' ? 'bg-[#f2ecff] text-[#5a2bd6]' : 'text-ink-muted hover:text-ink-strong'}`}
             >{t('boards.intro.imageTab')}</button>
             <button
               type="button"
               onClick={() => setMediaType('video')}
-              className={`px-3 py-1 rounded ${mediaType === 'video' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:text-gray-900'}`}
+              className={`px-3 py-1 rounded ${mediaType === 'video' ? 'bg-[#f2ecff] text-[#5a2bd6]' : 'text-ink-muted hover:text-ink-strong'}`}
             >{t('boards.intro.videoTab')}</button>
           </div>
 
@@ -385,13 +385,13 @@ function IntroUploadModal({ boardId, existing, onClose, onSaved }: {
               onClick={() => fileInput.current?.click()}
               onDragOver={e => e.preventDefault()}
               onDrop={e => { e.preventDefault(); onPickImage(e.dataTransfer.files?.[0] || null); }}
-              className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer hover:border-indigo-400 transition"
+              className="border-2 border-dashed border-hairline rounded-lg p-4 text-center cursor-pointer hover:border-indigo-400 transition"
             >
               {previewUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img src={previewUrl} alt={t('boards.intro.previewAlt')} className="max-h-48 mx-auto rounded" />
               ) : (
-                <div className="py-6 text-gray-500">
+                <div className="py-6 text-ink-faint">
                   <Upload className="w-8 h-8 mx-auto mb-1" />
                   <p className="text-sm">{t('boards.intro.dropImage')}</p>
                   <p className="text-xs">{t('boards.intro.imageFormats')}</p>
@@ -411,7 +411,7 @@ function IntroUploadModal({ boardId, existing, onClose, onSaved }: {
                 className="w-full px-3 py-2 border rounded-lg"
               />
               {/* KZ-039: muat naik terus dibuang; video hanya melalui pautan YouTube. */}
-              <p className="text-xs text-gray-500">{t('boards.intro.youtubeNote')}</p>
+              <p className="text-xs text-ink-faint">{t('boards.intro.youtubeNote')}</p>
             </div>
           )}
 
@@ -429,7 +429,7 @@ function IntroUploadModal({ boardId, existing, onClose, onSaved }: {
         </div>
         <div className="p-4 border-t flex justify-end gap-2">
           <button onClick={onClose} className="px-4 py-2 rounded-lg border">{t('common.cancel')}</button>
-          <button onClick={mediaType === 'image' ? submitImage : submitVideo} disabled={busy} className="px-4 py-2 rounded-lg bg-indigo-600 text-white disabled:opacity-50 inline-flex items-center gap-2">
+          <button onClick={mediaType === 'image' ? submitImage : submitVideo} disabled={busy} className="px-4 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 text-white disabled:opacity-50 inline-flex items-center gap-2">
             {busy && <Loader2 className="w-4 h-4 animate-spin" />}
             {t('certificates.list.save')}
           </button>

@@ -160,7 +160,7 @@ export default function DialogEksport({
         role="dialog"
         aria-modal="true"
         aria-label={t("insights.export.title")}
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full sm:w-[520px] max-h-full sm:max-h-[85vh] overflow-y-auto bg-white border border-hairline rounded-2xl shadow-raised p-6"
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full sm:w-[520px] max-h-full sm:max-h-[85vh] overflow-y-auto bg-white border border-hairline rounded-[14px] shadow-raised p-6"
       >
         <div className="flex items-start justify-between gap-3 mb-1">
           <h2 className="text-lg font-semibold text-ink">{t("insights.export.title")}</h2>
@@ -169,7 +169,7 @@ export default function DialogEksport({
             type="button"
             onClick={tutup}
             aria-label={t("common.close")}
-            className="w-9 h-9 rounded-xl border border-hairline flex items-center justify-center text-ink-muted hover:text-ink shrink-0"
+            className="w-9 h-9 rounded-[10px] border border-hairline flex items-center justify-center text-ink-muted hover:text-ink shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -179,7 +179,7 @@ export default function DialogEksport({
         </p>
 
         <div className="space-y-1.5">
-          <label className="flex items-center gap-3 rounded-xl border border-hairline px-4 py-3 cursor-pointer">
+          <label className="flex items-center gap-3 rounded-[10px] border border-hairline px-4 py-3 cursor-pointer">
             <input
               type="checkbox"
               checked={semua}
@@ -191,7 +191,7 @@ export default function DialogEksport({
           {BAHAGIAN_INSIGHTS.map((b) => (
             <label
               key={b}
-              className="flex items-start gap-3 rounded-xl border border-hairline px-4 py-3 cursor-pointer"
+              className="flex items-start gap-3 rounded-[10px] border border-hairline px-4 py-3 cursor-pointer"
             >
               <input
                 type="checkbox"

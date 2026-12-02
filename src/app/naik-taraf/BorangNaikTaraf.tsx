@@ -100,7 +100,7 @@ export default function BorangNaikTaraf() {
   if (berjaya) {
     return (
       <div className="mx-auto w-full max-w-[560px] px-6 py-24">
-        <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 text-center">
+        <div className="bg-violet-50 border border-violet-200 rounded-[10px] p-4 text-center">
           <p className="text-[16px] font-medium text-ink">
             Thank you. We will contact you by email.
           </p>
@@ -122,7 +122,7 @@ export default function BorangNaikTaraf() {
         {pelan === "pro" ? (
           <div>
             <label className="block text-[13px] font-medium text-ink mb-1.5">Billing</label>
-            <div className="inline-flex rounded-xl border border-hairline p-0.5 text-sm">
+            <div className="inline-flex rounded-[10px] border border-hairline p-0.5 text-sm">
               {(["tahunan", "bulanan"] as Bil[]).map((b) => (
                 <button
                   key={b}
@@ -184,7 +184,7 @@ export default function BorangNaikTaraf() {
         </div>
 
         {ralat ? (
-          <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 text-[14px] text-ink">
+          <div className="bg-violet-50 border border-violet-200 rounded-[10px] p-4 text-[14px] text-ink">
             {ralat}
           </div>
         ) : null}

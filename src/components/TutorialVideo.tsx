@@ -35,7 +35,7 @@ export default function TutorialVideo({ bahasaAwal = 'en' }: { bahasaAwal?: Baha
   };
 
   return (
-    <section className="rounded-2xl border border-hairline bg-white p-4 sm:p-6" lang={bahasa}>
+    <section className="rounded-[14px] border border-hairline bg-white p-4 sm:p-6" lang={bahasa}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-[20px] font-semibold tracking-tight text-ink">{t.tajuk}</h2>
@@ -59,7 +59,7 @@ export default function TutorialVideo({ bahasaAwal = 'en' }: { bahasaAwal?: Baha
         </div>
       </div>
 
-      <div className="mt-4 rounded-xl overflow-hidden bg-black aspect-video">
+      <div className="mt-4 rounded-[10px] overflow-hidden bg-black aspect-video">
         <video
           key={bahasa}
           ref={ref}

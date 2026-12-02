@@ -222,7 +222,7 @@ function PageInner() {
             <>
               {/* Petua papan kedudukan: hanya bila ada sekurang-kurangnya satu aktiviti. */}
               {!busy && aktivitiKelas.length > 0 && (
-                <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 text-[14px] text-ink-muted mb-4">
+                <div className="bg-violet-50 border border-violet-200 rounded-[10px] p-4 text-[14px] text-ink-muted mb-4">
                   {t("educator.activities.leaderboardCallout")}
                 </div>
               )}

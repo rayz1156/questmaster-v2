@@ -30,9 +30,9 @@ export default function MasukBilik() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-[#f5f6fa]">
       <div className="w-full max-w-sm">
-        <div className="bg-violet-50 border border-violet-200 rounded-xl p-6">
+        <div className="bg-violet-50 border border-violet-200 rounded-[10px] p-6">
           <div className="flex items-center gap-3 mb-5">
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 text-white">
               <Bot className="w-5 h-5" />
             </span>
             <div>
@@ -54,13 +54,13 @@ export default function MasukBilik() {
               autoComplete="off"
               spellCheck={false}
               aria-label="Kod chatroom"
-              className="w-full h-11 rounded-xl border border-violet-200 bg-white px-4 text-center text-[18px] font-bold tracking-[0.35em] uppercase outline-none focus:border-violet-500"
+              className="w-full h-11 rounded-[10px] border border-violet-200 bg-white px-4 text-center text-[18px] font-bold tracking-[0.35em] uppercase outline-none focus:border-violet-500"
             />
             {ralat ? <p className="text-[13px] text-red-600">{ralat}</p> : null}
             <button
               type="submit"
               disabled={!REGEX_KOD.test(bersih)}
-              className="w-full py-2.5 rounded-xl text-white text-sm font-medium bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full py-2.5 rounded-[10px] text-white text-sm font-medium bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Masuk bilik
             </button>

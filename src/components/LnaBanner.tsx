@@ -76,16 +76,16 @@ export default function LnaBanner({ classIds }: { classIds: string[] }) {
   return (
     <Link
       href={`/lna/${lna.roundId}`}
-      className="mt-6 flex items-center gap-3 rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-gray-900 transition hover:border-violet-400"
+      className="mt-6 flex items-center gap-3 rounded-[10px] border border-violet-200 bg-violet-50 p-4 text-sm text-ink-strong transition hover:border-violet-400"
     >
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-100">
         <ClipboardList className="h-5 w-5 text-violet-600" />
       </div>
       <span className="min-w-0 flex-1">
         <span className="font-semibold">{t("banner.lnaOpen", { tajuk: lna.title })}</span>{" "}
-        <span className="text-gray-600">{t("banner.lnaDesc")}</span>
+        <span className="text-ink-muted">{t("banner.lnaDesc")}</span>
       </span>
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-xs font-medium text-white">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-xs font-medium text-white">
         {t("banner.answer")} <ChevronRight className="h-3.5 w-3.5" />
       </span>
     </Link>

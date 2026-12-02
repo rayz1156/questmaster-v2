@@ -10,7 +10,7 @@ import { useBahasa } from "@/lib/i18n/BahasaProvider";
 export default function HadPelanNotis({ pesan }: { pesan: string }) {
   const { t } = useBahasa();
   return (
-    <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 flex items-start gap-3">
+    <div className="bg-violet-50 border border-violet-200 rounded-[10px] p-4 flex items-start gap-3">
       <div className="flex-1 text-sm text-ink">{pesan}</div>
       <Link
         href="/#harga"

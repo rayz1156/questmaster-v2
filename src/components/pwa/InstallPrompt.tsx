@@ -100,19 +100,19 @@ export default function InstallPrompt() {
     <div
       role="dialog"
       aria-label="Install Kuizen"
-      className="fixed inset-x-3 bottom-3 z-[1000] rounded-2xl bg-white shadow-2xl ring-1 ring-purple-200 p-4 flex items-start gap-3 sm:hidden"
+      className="fixed inset-x-3 bottom-3 z-[1000] rounded-[14px] bg-white shadow-2xl ring-1 ring-purple-200 p-4 flex items-start gap-3 sm:hidden"
     >
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-purple-700 text-white text-xl font-bold">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-purple-500 to-purple-700 text-white text-xl font-bold">
         C
       </div>
       <div className="flex-1 min-w-0">
-        <div className="font-semibold text-gray-900">Install Kuizen</div>
+        <div className="font-semibold text-ink-strong">Install Kuizen</div>
         {deferred ? (
-          <p className="text-sm text-gray-600 mt-0.5">
+          <p className="text-sm text-ink-muted mt-0.5">
             Add to your home screen for a faster, fullscreen experience.
           </p>
         ) : (
-          <p className="text-sm text-gray-600 mt-0.5">
+          <p className="text-sm text-ink-muted mt-0.5">
             Tap the Share icon, then choose <strong>Add to Home Screen</strong>.
           </p>
         )}
@@ -127,7 +127,7 @@ export default function InstallPrompt() {
           )}
           <button
             onClick={dismiss}
-            className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100"
+            className="rounded-lg px-3 py-1.5 text-sm font-medium text-ink-muted hover:bg-canvas"
           >
             Not now
           </button>
@@ -136,7 +136,7 @@ export default function InstallPrompt() {
       <button
         onClick={dismiss}
         aria-label="Dismiss"
-        className="text-gray-400 hover:text-gray-600 -mt-1 -mr-1 p-1"
+        className="text-ink-faint hover:text-ink-muted -mt-1 -mr-1 p-1"
       >
         ✕
       </button>

@@ -61,7 +61,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 function IntroCardPreview({ name, bio, imageUrl }: { name: string; bio: string; imageUrl: string | null }) {
   const { t } = useBahasa();
   return (
-    <div className="rounded-2xl bg-white border border-hairline overflow-hidden">
+    <div className="rounded-[14px] bg-white border border-hairline overflow-hidden">
       <div className="h-20 bg-[#EAE6FC]" />
       <div className="px-5 pb-5 -mt-9">
         {imageUrl ? (
@@ -416,7 +416,7 @@ export default function ProfileView({ role }: { role: "educator" | "participant"
                 {t('ui.profil.deleteAccountTitle')}
               </button>
             ) : (
-              <div className="mt-4 rounded-xl border border-hairline p-4">
+              <div className="mt-4 rounded-[10px] border border-hairline p-4">
                 <p className="text-sm text-ink">
                   {t('ui.profil.typeDeletePrefix')}<span className="font-mono font-semibold">DELETE</span>{t('ui.profil.typeDeleteSuffix')}
                 </p>

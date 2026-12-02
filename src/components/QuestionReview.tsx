@@ -54,7 +54,7 @@ export default function QuestionReview({ review: rv, busy, kawal, penuh, setPenu
         </span>
         <div className="flex items-center gap-2 flex-wrap">{butangPenuh}</div>
       </div>
-      <div className={`font-bold text-gray-900 mb-5 text-center ${penuh ? "text-3xl sm:text-4xl" : "text-xl"}`}>
+      <div className={`font-bold text-ink-strong mb-5 text-center ${penuh ? "text-3xl sm:text-4xl" : "text-xl"}`}>
         {rv.question.prompt}
       </div>
 
@@ -65,7 +65,7 @@ export default function QuestionReview({ review: rv, busy, kawal, penuh, setPenu
           const betul = rv.revealed && o.key === rv.question.correct_key;
           return (
             <div key={o.key} className="flex flex-col items-center justify-end">
-              <div className="text-sm font-bold text-gray-700 tabular-nums mb-1">{n}</div>
+              <div className="text-sm font-bold text-ink-muted tabular-nums mb-1">{n}</div>
               <div
                 className={`w-full max-w-[90px] rounded-t-lg ${WARNA_JUBIN[i % WARNA_JUBIN.length]} ${rv.revealed && !betul ? "opacity-30" : ""} motion-safe:transition-all motion-safe:duration-500`}
                 style={{ height: `${Math.max(4, Math.round((n / tertinggi) * (penuh ? 180 : 110)))}px` }}
@@ -81,7 +81,7 @@ export default function QuestionReview({ review: rv, busy, kawal, penuh, setPenu
           return (
             <div
               key={o.key}
-              className={`rounded-xl px-4 py-3 text-white font-semibold flex items-center gap-3 ${WARNA_JUBIN[i % WARNA_JUBIN.length]}
+              className={`rounded-[10px] px-4 py-3 text-white font-semibold flex items-center gap-3 ${WARNA_JUBIN[i % WARNA_JUBIN.length]}
                 ${rv.revealed && !betul ? "opacity-35" : ""} ${betul ? "ring-4 ring-green-400" : ""} ${penuh ? "text-xl" : "text-sm"}`}
             >
               <span className="font-mono">{o.key}</span>
@@ -92,11 +92,11 @@ export default function QuestionReview({ review: rv, busy, kawal, penuh, setPenu
         })}
       </div>
 
-      <div className="mt-4 text-center text-sm text-gray-600 min-h-[1.5rem]">
+      <div className="mt-4 text-center text-sm text-ink-muted min-h-[1.5rem]">
         {rv.revealed ? (
           rv.distribution.jumlahPertama > 0 ? (
             <>
-              <strong className="text-gray-900">{rv.distribution.peratusBetulPertama}%</strong> got it right on the first try
+              <strong className="text-ink-strong">{rv.distribution.peratusBetulPertama}%</strong> got it right on the first try
               ({rv.distribution.betulPertama} of {rv.distribution.jumlahPertama} students). Total attempts: {rv.distribution.jumlahSemuaCubaan}.
             </>
           ) : (
@@ -111,7 +111,7 @@ export default function QuestionReview({ review: rv, busy, kawal, penuh, setPenu
         <button
           onClick={() => kawal("review_prev")}
           disabled={busy || rv.index === 0}
-          className="px-3 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 text-sm flex items-center gap-1 disabled:opacity-40"
+          className="px-3 py-2 rounded-[10px] border border-hairline hover:bg-canvas text-sm flex items-center gap-1 disabled:opacity-40"
         >
           <ChevronLeft className="w-4 h-4" /> Previous
         </button>
@@ -119,7 +119,7 @@ export default function QuestionReview({ review: rv, busy, kawal, penuh, setPenu
           <button
             onClick={() => kawal("review_reveal")}
             disabled={busy}
-            className="py-2 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 flex items-center gap-1 disabled:opacity-50"
+            className="py-2 px-4 rounded-[10px] text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 flex items-center gap-1 disabled:opacity-50"
           >
             <Eye className="w-4 h-4" /> Reveal answer
           </button>
@@ -128,7 +128,7 @@ export default function QuestionReview({ review: rv, busy, kawal, penuh, setPenu
           <button
             onClick={() => kawal("review_end")}
             disabled={busy}
-            className="px-3 py-2 rounded-xl border border-violet-300 text-violet-700 hover:bg-violet-50 text-sm flex items-center gap-1"
+            className="px-3 py-2 rounded-[10px] border border-violet-300 text-violet-700 hover:bg-violet-50 text-sm flex items-center gap-1"
           >
             <Check className="w-4 h-4" /> Finish discussion
           </button>
@@ -136,13 +136,13 @@ export default function QuestionReview({ review: rv, busy, kawal, penuh, setPenu
           <button
             onClick={() => kawal("review_next")}
             disabled={busy}
-            className="px-3 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 text-sm flex items-center gap-1 disabled:opacity-40"
+            className="px-3 py-2 rounded-[10px] border border-hairline hover:bg-canvas text-sm flex items-center gap-1 disabled:opacity-40"
           >
             Next question <ChevronRight className="w-4 h-4" />
           </button>
         )}
       </div>
-      <p className="text-[11px] text-gray-400 text-center mt-2">Keyboard: ← previous · → next · R reveal</p>
+      <p className="text-[11px] text-ink-faint text-center mt-2">Keyboard: ← previous · → next · R reveal</p>
     </div>
   );
 }

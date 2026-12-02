@@ -130,7 +130,7 @@ function KadHarga({ pelan, bahasa }: { pelan: PelanAwam; bahasa: Bahasa }) {
 
   return (
     <div
-      className={`rounded-xl p-6 flex flex-col ${
+      className={`rounded-[10px] p-6 flex flex-col ${
         popular
           ? "border-2 border-violet-500 bg-white shadow-[0_8px_30px_rgba(124,58,237,0.08)]"
           : "border border-hairline bg-white"

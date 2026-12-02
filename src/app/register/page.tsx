@@ -101,7 +101,7 @@ export default function Register() {
                 {t('auth.openLinkToConfirm')}
               </p>
               {role === 'educator' && (
-                <p className="text-sm text-[#8A6100] bg-[#FEF6E7] rounded-xl px-3.5 py-2.5 mt-4">
+                <p className="text-sm text-[#8A6100] bg-[#FEF6E7] rounded-[10px] px-3.5 py-2.5 mt-4">
                   {t('auth.educatorApprovedByAdmin')}
                 </p>
               )}
@@ -117,7 +117,7 @@ export default function Register() {
               <Link href="/login" className="btn-primary w-full mt-5">{t('common.backToSignIn')}</Link>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-hairline p-6">
+            <div className="bg-white rounded-[14px] border border-hairline p-6">
               <GoogleButton role={role} className="mb-5 empty:hidden" label={t('auth.signUpGoogle')} />
 
               <form onSubmit={submit}>
@@ -168,7 +168,7 @@ export default function Register() {
                 </div>
 
                 <div className="text-sm font-medium text-ink mb-1.5">{t('auth.iAmA')}</div>
-                <div className="inline-flex rounded-xl border border-hairline overflow-hidden text-sm mb-1">
+                <div className="inline-flex rounded-[10px] border border-hairline overflow-hidden text-sm mb-1">
                   <button
                     type="button"
                     onClick={() => setRole('participant')}

@@ -327,16 +327,16 @@ export default function AdminShell({
         <div className="hidden xl:block w-[248px] shrink-0 bg-white shadow-bar p-4">
           <div className="h-7 w-32 bg-[#F4F4F6] rounded-lg animate-pulse mb-8" />
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <div key={i} className="h-11 bg-[#F4F4F6] rounded-xl animate-pulse mb-2" />
+            <div key={i} className="h-11 bg-[#F4F4F6] rounded-[10px] animate-pulse mb-2" />
           ))}
         </div>
         <div className="flex-1">
           <div className="h-[65px] bg-white shadow-bar px-6 flex items-center gap-4">
-            <div className="h-9 w-48 bg-[#F4F4F6] rounded-xl animate-pulse" />
+            <div className="h-9 w-48 bg-[#F4F4F6] rounded-[10px] animate-pulse" />
           </div>
           <div className="max-w-shell px-6 py-6">
             <div className="h-8 w-40 bg-[#F4F4F6] rounded-lg animate-pulse mb-6" />
-            <div className="h-48 bg-[#F4F4F6] rounded-2xl animate-pulse" />
+            <div className="h-48 bg-[#F4F4F6] rounded-[14px] animate-pulse" />
           </div>
         </div>
       </div>
@@ -446,7 +446,7 @@ export default function AdminShell({
                 onChange={(e) => setCarian(e.target.value)}
                 placeholder={tr('nav.search')}
                 aria-label={tr('nav.search')}
-                className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#F4F4F6] border border-transparent text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:bg-white focus:border-brand-purple/40"
+                className="w-full h-9 pl-9 pr-3 rounded-[10px] bg-[#F4F4F6] border border-transparent text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:bg-white focus:border-brand-purple/40"
               />
             </form>
 

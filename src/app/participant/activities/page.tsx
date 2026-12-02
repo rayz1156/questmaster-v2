@@ -279,5 +279,5 @@ function Inner() {
 
 export default function Page() {
   const { t } = useBahasa();
-  return <Suspense fallback={<div className="p-4 text-sm text-slate-500">{t("common.loadingDots")}</div>}><Inner /></Suspense>;
+  return <Suspense fallback={<div className="p-4 text-sm text-ink-faint">{t("common.loadingDots")}</div>}><Inner /></Suspense>;
 }

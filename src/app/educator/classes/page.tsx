@@ -463,13 +463,13 @@ export default function EduClasses() {
       )}
       {dupTarget && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => !dupBusy && setDupTarget(null)}>
-          <div onClick={(e)=>e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+          <div onClick={(e)=>e.stopPropagation()} className="w-full max-w-md rounded-[14px] bg-white p-5 shadow-2xl">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-semibold">{t("educator.classes.dupTitle")}</h3>
-              <button onClick={()=>setDupTarget(null)} disabled={dupBusy} className="text-gray-500 hover:text-gray-900">✕</button>
+              <button onClick={()=>setDupTarget(null)} disabled={dupBusy} className="text-ink-faint hover:text-ink-strong">✕</button>
             </div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">{t("educator.classes.dupNewTitle")}</label>
-            <input value={dupTitle} onChange={(e)=>setDupTitle(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder={t("educator.classes.dupCopyOf", { nama: dupTarget.name })} />
+            <label className="block text-xs font-medium text-ink-muted mb-1">{t("educator.classes.dupNewTitle")}</label>
+            <input value={dupTitle} onChange={(e)=>setDupTitle(e.target.value)} className="w-full border border-hairline rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder={t("educator.classes.dupCopyOf", { nama: dupTarget.name })} />
             <div className="space-y-2 mb-4">
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dupLB} onChange={(e)=>setDupLB(e.target.checked)} className="rounded"/> {t("educator.classes.dupCopyLearningBoard")}</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dupAct} onChange={(e)=>setDupAct(e.target.checked)} className="rounded"/> {t("educator.classes.dupCopyActivities")}</label>
@@ -477,15 +477,15 @@ export default function EduClasses() {
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dupEdu} onChange={(e)=>setDupEdu(e.target.checked)} className="rounded"/> {t("educator.classes.dupCopyEducators")}</label>
             </div>
             <details className="mb-4">
-              <summary className="text-xs font-medium text-gray-700 cursor-pointer select-none">{t("educator.classes.dupAdvanced")}</summary>
+              <summary className="text-xs font-medium text-ink-muted cursor-pointer select-none">{t("educator.classes.dupAdvanced")}</summary>
               <div className="mt-2 space-y-2 pl-1">
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dupTpl} onChange={(e)=>setDupTpl(e.target.checked)} className="rounded"/> {t("educator.classes.dupTemplate")} <span className="text-xs text-gray-500">{t("educator.classes.dupTemplateNote")}</span></label>
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dupDraft} onChange={(e)=>setDupDraft(e.target.checked)} className="rounded"/> {t("educator.classes.dupDraft")} <span className="text-xs text-gray-500">{t("educator.classes.dupDraftNote")}</span></label>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dupTpl} onChange={(e)=>setDupTpl(e.target.checked)} className="rounded"/> {t("educator.classes.dupTemplate")} <span className="text-xs text-ink-faint">{t("educator.classes.dupTemplateNote")}</span></label>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dupDraft} onChange={(e)=>setDupDraft(e.target.checked)} className="rounded"/> {t("educator.classes.dupDraft")} <span className="text-xs text-ink-faint">{t("educator.classes.dupDraftNote")}</span></label>
               </div>
             </details>
             {dupErr && <div className="text-xs text-red-600 mb-2">{dupErr}</div>}
             <div className="flex items-center justify-end gap-2">
-              <button onClick={()=>setDupTarget(null)} disabled={dupBusy} className="px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm">{t("common.cancel")}</button>
+              <button onClick={()=>setDupTarget(null)} disabled={dupBusy} className="px-3 py-1.5 rounded-lg border border-hairline hover:bg-canvas text-sm">{t("common.cancel")}</button>
               <button onClick={onDuplicate} disabled={dupBusy} className="btn-primary py-1.5 px-3 text-sm">{dupBusy ? t("educator.classes.duplicating") : t("educator.classes.duplicate")}</button>
             </div>
           </div>
@@ -510,7 +510,7 @@ function KadStoran({ pelan }: { pelan: RingkasanPelan }) {
   const fmt = (n: number) => (n >= 100 ? Math.round(n).toString() : n.toFixed(1).replace(/\.0$/, ""));
 
   return (
-    <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 mb-6">
+    <div className="bg-violet-50 border border-violet-200 rounded-[10px] p-4 mb-6">
       <div className="flex items-center gap-2 mb-2">
         <HardDrive className="w-4 h-4 text-brand-purple" />
         <div className="font-semibold text-ink text-sm">{t("educator.classes.storageTitle")}</div>

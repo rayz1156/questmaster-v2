@@ -123,7 +123,7 @@ export default function EmailIntegrationCard() {
   };
 
   return (
-    <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 mb-6">
+    <div className="bg-violet-50 border border-violet-200 rounded-[10px] p-4 mb-6">
       <div className="flex items-center justify-between gap-3 mb-1">
         <div className="flex items-center gap-2 text-ink font-semibold">
           <Mail className="w-4 h-4 text-brand-purple" /> {t('email.integration.title')}

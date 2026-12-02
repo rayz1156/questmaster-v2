@@ -52,7 +52,7 @@ export default function Susar({
         ) : (
           <ul className="mt-3 space-y-3">
             {questions.map((q) => (
-              <li key={q.question_id} className="border border-hairline rounded-xl p-3">
+              <li key={q.question_id} className="border border-hairline rounded-[10px] p-3">
                 <div className="text-sm text-ink">{potongPrompt(q.prompt)}</div>
                 <div className="text-xs text-ink-faint mt-0.5">{q.quiz_title}</div>
                 <div className="mt-2">
@@ -82,7 +82,7 @@ export default function Susar({
         ) : (
           <ul className="mt-3 space-y-3">
             {challenges.map((c) => (
-              <li key={c.challenge_id} className="border border-hairline rounded-xl p-3">
+              <li key={c.challenge_id} className="border border-hairline rounded-[10px] p-3">
                 <div className="text-sm text-ink">{potongPrompt(c.title, 80)}</div>
                 <div className="text-xs text-ink-faint mt-0.5">{c.hunt_title}</div>
                 <div className="mt-2">

@@ -310,11 +310,11 @@ export default function LandingPage({ bahasa }: { bahasa: Bahasa }) {
                   <li key={a.slug}>
                     <Link
                       href={pautan(a)}
-                      className="group block h-full rounded-2xl border border-hairline p-5 transition hover:border-brand-purple"
+                      className="group block h-full rounded-[14px] border border-hairline p-5 transition hover:border-brand-purple"
                     >
                       <div
                         aria-hidden="true"
-                        className="h-20 rounded-xl"
+                        className="h-20 rounded-[10px]"
                         style={{ background: `linear-gradient(135deg, ${a.warna[0]}, ${a.warna[1]})` }}
                       />
                       <p className="mt-4 text-[12px] uppercase tracking-wide text-ink-faint">

@@ -77,7 +77,7 @@ export default function RowMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-1 w-56 bg-white rounded-xl border border-hairline shadow-raised py-1 z-50"
+          className="absolute right-0 mt-1 w-56 bg-white rounded-[10px] border border-hairline shadow-raised py-1 z-50"
         >
           {normal.map((it, i) => <Row key={i} it={it} />)}
           {danger.length > 0 && normal.length > 0 && <div className="h-px bg-hairline my-1" />}

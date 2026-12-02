@@ -82,7 +82,7 @@ export default function Progres({
           </p>
           <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {improved.map(({ pelajar, delta }) => (
-              <li key={pelajar.user_id} className="border border-hairline rounded-xl p-3">
+              <li key={pelajar.user_id} className="border border-hairline rounded-[10px] p-3">
                 <div className="text-sm text-ink truncate">{pelajar.name ?? t("insights.unnamed")}</div>
                 <div className="flex items-center gap-1 text-xs font-semibold text-[#2E7D4F] mt-0.5">
                   <TrendingUp className="w-3.5 h-3.5" /> {t("insights.progres.improvedBy", { n: delta.toFixed(0) })}

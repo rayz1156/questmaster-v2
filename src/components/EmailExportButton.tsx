@@ -157,7 +157,7 @@ function EmailExportButtonDalam({ classId }: { classId: string }) {
 
       {buka && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
-          <div className="bg-white rounded-xl border border-violet-200 w-full max-w-md p-5">
+          <div className="bg-white rounded-[10px] border border-violet-200 w-full max-w-md p-5">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-semibold text-ink">{t('email.export.modalTitle')}</h3>
               <button type="button" onClick={() => setBuka(false)} className="text-ink-muted" aria-label={t('email.export.closeAria')}>
