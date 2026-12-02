@@ -99,21 +99,21 @@ function ConsentInner() {
   ].filter((p) => scope.includes(p.scope));
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
+    <div className="min-h-screen flex items-center justify-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-md rounded-[14px] bg-white p-8 shadow-[0_1px_2px_rgba(16,24,40,0.04)] border border-kz-line">
         <div className="mb-6">
-          <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-lg font-bold text-white">
+          <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 text-lg font-bold text-white">
             K
           </div>
-          <h1 className="text-xl font-semibold text-slate-900">
+          <h1 className="text-xl font-semibold text-ink-strong">
             {t("oauth.allowTitle", { nama: clientName })}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-ink-faint">
             {t("oauth.reportedName")}
           </p>
         </div>
 
-        <div className="mb-6 rounded-xl border border-violet-200 bg-violet-50 p-4">
+        <div className="mb-6 rounded-[10px] border border-violet-200 bg-violet-50 p-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-violet-800">
             {t("oauth.permissionsTitle")}
           </p>
@@ -129,10 +129,10 @@ function ConsentInner() {
 
         {status && (
           <div
-            className={`mb-4 rounded-lg px-3 py-2 text-sm ${
+            className={`mb-4 rounded-[10px] px-3 py-2 text-sm ${
               status.kind === "error"
                 ? "bg-rose-50 text-rose-700"
-                : "bg-slate-100 text-slate-700"
+                : "bg-canvas text-ink-muted"
             }`}
           >
             {status.text}
@@ -141,21 +141,21 @@ function ConsentInner() {
 
         {sessionEmail ? (
           <>
-            <p className="mb-4 text-sm text-slate-600">
+            <p className="mb-4 text-sm text-ink-muted">
               {t("oauth.signedInAs", { emel: sessionEmail })}
             </p>
             <div className="flex gap-3">
               <button
                 onClick={() => submit("deny")}
                 disabled={busy}
-                className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="flex-1 rounded-[10px] bg-white border border-hairline px-4 py-2.5 text-sm font-medium text-ink-muted hover:bg-canvas disabled:opacity-50"
               >
                 {t("oauth.deny")}
               </button>
               <button
                 onClick={() => submit("approve")}
                 disabled={busy}
-                className="flex-1 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:opacity-95 disabled:opacity-50"
+                className="flex-1 rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:opacity-95 disabled:opacity-50"
               >
                 {busy ? t("oauth.processing") : t("oauth.allow")}
               </button>
@@ -169,7 +169,7 @@ function ConsentInner() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t("oauth.emailPlaceholder")}
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200"
+              className="w-full rounded-[10px] border border-hairline px-3.5 py-2.5 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200"
             />
             <input
               type="password"
@@ -177,12 +177,12 @@ function ConsentInner() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={t("oauth.passwordPlaceholder")}
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200"
+              className="w-full rounded-[10px] border border-hairline px-3.5 py-2.5 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200"
             />
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:opacity-95 disabled:opacity-50"
+              className="w-full rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:opacity-95 disabled:opacity-50"
             >
               {busy ? t("oauth.signingIn") : t("oauth.signInToContinue")}
             </button>
@@ -197,7 +197,7 @@ export default function ConsentPage() {
   const { t } = useBahasa();
   return (
     <Suspense
-      fallback={<div className="flex min-h-screen items-center justify-center text-slate-500">{t("common.loadingDots")}</div>}
+      fallback={<div className="flex min-h-screen items-center justify-center text-ink-faint">{t("common.loadingDots")}</div>}
     >
       <ConsentInner />
     </Suspense>

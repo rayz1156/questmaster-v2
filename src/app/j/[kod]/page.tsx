@@ -79,8 +79,8 @@ export default function JoinByCodePage({ params }: { params: { kod: string } }) 
   };
 
   // Kad ralat ringkas dengan gaya kotak sedia ada.
-  const ErrBox = () => err ? <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 text-sm text-rose-700">{err}</div> : null;
-  const OkBox = () => ok ? <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-emerald-700">{ok}</div> : null;
+  const ErrBox = () => err ? <div className="bg-rose-50 border border-rose-200 rounded-[10px] p-4 text-sm text-rose-700">{err}</div> : null;
+  const OkBox = () => ok ? <div className="bg-emerald-50 border border-emerald-200 rounded-[10px] p-4 text-sm text-emerald-700">{ok}</div> : null;
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
@@ -90,20 +90,20 @@ export default function JoinByCodePage({ params }: { params: { kod: string } }) 
         {state === "loading" && <p className="text-sm text-ink-muted">{t("common.loading")}</p>}
 
         {state === "member" && (
-          <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 text-sm text-violet-800">
+          <div className="bg-violet-50 border border-violet-200 rounded-[10px] p-4 text-sm text-violet-800">
             {t("sertai.alreadyMember")}
           </div>
         )}
 
         {state === "ended" && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">
+          <div className="bg-amber-50 border border-amber-200 rounded-[10px] p-4 text-sm text-amber-800">
             {t("sertai.classEndedNoNewMembers")}
           </div>
         )}
 
         {state === "missing" && (
           <>
-            <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 text-sm text-violet-800">
+            <div className="bg-violet-50 border border-violet-200 rounded-[10px] p-4 text-sm text-violet-800">
               {t("participant.codeNotFound")}
             </div>
             <form
@@ -126,18 +126,18 @@ export default function JoinByCodePage({ params }: { params: { kod: string } }) 
         {state === "preview" && preview && (
           <>
             <div
-              className="bg-violet-50 border border-violet-200 rounded-xl p-4 flex items-center gap-3"
+              className="bg-violet-50 border border-violet-200 rounded-[10px] p-4 flex items-center gap-3"
               style={preview.class_color ? { borderLeft: `6px solid ${preview.class_color}` } : undefined}
             >
               <div className="flex-1">
-                <div className="font-semibold text-gray-900">{t("sertai.joinQuestion", { nama: preview.class_name })}</div>
-                <div className="text-xs text-gray-500 mt-0.5">{t("sertai.byEducator", { pendidik: preview.educator_name })}</div>
+                <div className="font-semibold text-ink-strong">{t("sertai.joinQuestion", { nama: preview.class_name })}</div>
+                <div className="text-xs text-ink-faint mt-0.5">{t("sertai.byEducator", { pendidik: preview.educator_name })}</div>
               </div>
             </div>
-            <button disabled={busy} onClick={onJoin} className="w-full py-2.5 rounded-xl text-white text-sm font-medium bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 disabled:opacity-50">
+            <button disabled={busy} onClick={onJoin} className="w-full py-2.5 rounded-[10px] text-white text-sm font-medium bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 disabled:opacity-50">
               {busy ? t("participant.joining") : t("participant.joinClassButton")}
             </button>
-            <button disabled={busy} onClick={() => router.replace("/participant/home")} className="w-full py-2 rounded-xl border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50">
+            <button disabled={busy} onClick={() => router.replace("/participant/home")} className="w-full py-2 rounded-[10px] bg-white border border-hairline text-sm font-medium text-ink-muted hover:bg-canvas">
               {t("common.notNow")}
             </button>
           </>

@@ -45,11 +45,11 @@ export default async function HalamanSahkanSijil({
 
   if (!baris) {
     return (
-      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="bg-white border border-slate-200 rounded-xl p-8 max-w-md w-full text-center">
-          <h1 className="text-xl font-semibold text-slate-800 mb-2">Sijil tidak ditemui</h1>
-          <p className="text-sm text-slate-500 mb-1">Certificate not found</p>
-          <p className="text-xs text-slate-400 font-mono break-all">{kod || '-'}</p>
+      <main className="min-h-screen bg-canvas flex items-center justify-center p-6">
+        <div className="bg-white border border-kz-line rounded-[14px] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-8 max-w-md w-full text-center">
+          <h1 className="text-xl font-semibold text-ink-strong mb-2">Sijil tidak ditemui</h1>
+          <p className="text-sm text-ink-faint mb-1">Certificate not found</p>
+          <p className="text-xs text-ink-faint font-mono break-all">{kod || '-'}</p>
         </div>
       </main>
     );
@@ -61,10 +61,10 @@ export default async function HalamanSahkanSijil({
   });
 
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="bg-white border border-slate-200 rounded-xl p-8 max-w-md w-full">
+    <main className="min-h-screen bg-canvas flex items-center justify-center p-6">
+      <div className="bg-white border border-kz-line rounded-[14px] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-8 max-w-md w-full">
         <div
-          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${
+          className={`inline-flex items-center gap-2 px-3 py-1 rounded-[10px] text-sm font-medium ${
             sah
               ? 'bg-green-50 text-green-700 border border-green-200'
               : 'bg-red-50 text-red-700 border border-red-200'
@@ -75,32 +75,32 @@ export default async function HalamanSahkanSijil({
         </div>
         <span className="sr-only">{sah ? 'Valid' : 'Revoked'}</span>
 
-        <h1 className="mt-6 text-2xl font-semibold text-slate-900 break-words">
+        <h1 className="mt-6 text-2xl font-semibold text-ink-strong break-words">
           {baris.name_snapshot}
         </h1>
 
         <dl className="mt-6 space-y-4 text-sm">
           <div>
-            <dt className="text-slate-500">Program <span className="text-slate-400 text-xs">/ Program</span></dt>
-            <dd className="text-slate-900 font-medium">{baris.program_snapshot}</dd>
+            <dt className="text-ink-faint">Program <span className="text-ink-faint text-xs">/ Program</span></dt>
+            <dd className="text-ink-strong font-medium">{baris.program_snapshot}</dd>
           </div>
           <div>
-            <dt className="text-slate-500">Tarikh <span className="text-slate-400 text-xs">/ Date</span></dt>
-            <dd className="text-slate-900 font-medium">{tarikh}</dd>
+            <dt className="text-ink-faint">Tarikh <span className="text-ink-faint text-xs">/ Date</span></dt>
+            <dd className="text-ink-strong font-medium">{tarikh}</dd>
           </div>
           <div>
-            <dt className="text-slate-500">Dikeluarkan oleh <span className="text-slate-400 text-xs">/ Issued by</span></dt>
-            <dd className="text-slate-900 font-medium">{baris.issuer_name}</dd>
+            <dt className="text-ink-faint">Dikeluarkan oleh <span className="text-ink-faint text-xs">/ Issued by</span></dt>
+            <dd className="text-ink-strong font-medium">{baris.issuer_name}</dd>
           </div>
           <div>
-            <dt className="text-slate-500">Kod sijil <span className="text-slate-400 text-xs">/ Certificate code</span></dt>
-            <dd className="font-mono text-slate-700">{kod}</dd>
+            <dt className="text-ink-faint">Kod sijil <span className="text-ink-faint text-xs">/ Certificate code</span></dt>
+            <dd className="font-mono text-ink-muted">{kod}</dd>
           </div>
         </dl>
 
         <Link
           href="/"
-          className="mt-8 inline-flex justify-center w-full rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-sm font-medium text-white"
+          className="mt-8 inline-flex justify-center w-full rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-sm font-medium text-white"
         >
           Kuizen
         </Link>

@@ -76,7 +76,7 @@ function NamaPadaSijil({ nama, p }: { nama: string; p: Pratonton }) {
   return (
     <div
       ref={kotak}
-      className="relative w-full rounded-lg overflow-hidden border border-slate-200 bg-white shadow-sm"
+      className="relative w-full rounded-[10px] overflow-hidden border border-kz-line bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
       style={{ paddingTop: `${nisbah * 100}%` }}
     >
       {p.background_url ? (
@@ -170,48 +170,48 @@ export default function HalamanNama() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 flex items-start sm:items-center justify-center p-4 sm:p-8">
-      <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-8">
+    <main className="min-h-screen bg-canvas flex items-start sm:items-center justify-center p-4 sm:p-8">
+      <div className="w-full max-w-2xl bg-white border border-kz-line rounded-[14px] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5 sm:p-8">
         <p className="text-xs font-semibold tracking-wide text-violet-600 uppercase mb-1">Kuizen</p>
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4">Sahkan nama penuh untuk sijil</h1>
+        <h1 className="text-xl sm:text-2xl font-bold text-ink-strong mb-4">Sahkan nama penuh untuk sijil</h1>
 
-        {!m && <p className="text-sm text-slate-500">Memuatkan...</p>}
+        {!m && <p className="text-sm text-ink-faint">Memuatkan...</p>}
 
         {m && m.status !== "pending" && !siap && (
-          <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 text-sm text-slate-700">{m.message}</div>
+          <div className="bg-violet-50 border border-violet-200 rounded-[10px] p-4 text-sm text-ink-muted">{m.message}</div>
         )}
 
         {siap && (
-          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-emerald-800">{siap}</div>
+          <div className="bg-emerald-50 border border-emerald-200 rounded-[10px] p-4 text-sm text-emerald-800">{siap}</div>
         )}
 
         {m && m.status === "pending" && !siap && (
           <div className="space-y-5">
             <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
               <div className="sm:col-span-3">
-                <dt className="text-slate-500">Kursus</dt>
-                <dd className="font-medium text-slate-900">{m.course}</dd>
+                <dt className="text-ink-faint">Kursus</dt>
+                <dd className="font-medium text-ink-strong">{m.course}</dd>
               </div>
               {m.date && (
                 <div>
-                  <dt className="text-slate-500">Tarikh</dt>
-                  <dd className="font-medium text-slate-900">{m.date}</dd>
+                  <dt className="text-ink-faint">Tarikh</dt>
+                  <dd className="font-medium text-ink-strong">{m.date}</dd>
                 </div>
               )}
               {m.location && (
                 <div className="sm:col-span-2">
-                  <dt className="text-slate-500">Tempat</dt>
-                  <dd className="font-medium text-slate-900">{m.location}</dd>
+                  <dt className="text-ink-faint">Tempat</dt>
+                  <dd className="font-medium text-ink-strong">{m.location}</dd>
                 </div>
               )}
               <div className="sm:col-span-3">
-                <dt className="text-slate-500">Nama pada sijil sekarang</dt>
-                <dd className="font-medium text-slate-900">{m.current_name || "-"}</dd>
+                <dt className="text-ink-faint">Nama pada sijil sekarang</dt>
+                <dd className="font-medium text-ink-strong">{m.current_name || "-"}</dd>
               </div>
             </dl>
 
             <div>
-              <label htmlFor="nama" className="block text-sm font-medium text-slate-800 mb-1">
+              <label htmlFor="nama" className="block text-sm font-medium text-ink-strong mb-1">
                 Nama penuh seperti dalam kad pengenalan
               </label>
               <input
@@ -221,9 +221,9 @@ export default function HalamanNama() {
                 maxLength={120}
                 autoComplete="name"
                 onChange={(e) => setNama(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-violet-400"
+                className="w-full rounded-[10px] border border-hairline px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-violet-400"
               />
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-ink-faint mt-1">
                 Contoh: Norfarahin binti Amat @ Adnin. Jangan gunakan nama panggilan atau gelaran seperti &quot;Bro&quot; atau &quot;Puan&quot;.
               </p>
               {amaran && <p className="text-xs text-amber-700 mt-1">{amaran}</p>}
@@ -231,34 +231,34 @@ export default function HalamanNama() {
 
             {m.preview && (
               <div>
-                <p className="text-sm font-medium text-slate-800 mb-2">Pratonton nama pada sijil</p>
+                <p className="text-sm font-medium text-ink-strong mb-2">Pratonton nama pada sijil</p>
                 <NamaPadaSijil nama={nama} p={m.preview} />
               </div>
             )}
 
-            <label className="flex items-start gap-3 text-sm text-slate-700">
+            <label className="flex items-start gap-3 text-sm text-ink-muted">
               <input
                 type="checkbox"
                 checked={setuju}
                 onChange={(e) => setSetuju(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-violet-600"
+                className="mt-0.5 h-4 w-4 rounded border-hairline text-violet-600"
               />
               <span>Saya mengesahkan nama ini betul dan akan dicetak pada sijil saya.</span>
             </label>
 
-            {ralat && <div className="text-sm rounded-lg bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2">{ralat}</div>}
+            {ralat && <div className="text-sm rounded-[10px] bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2">{ralat}</div>}
 
             <button
               type="button"
               disabled={!setuju || sibuk || !!amaran || !nama.trim()}
               onClick={hantar}
-              className="w-full sm:w-auto rounded-xl px-5 py-3 text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 disabled:opacity-50"
+              className="w-full sm:w-auto rounded-[10px] px-5 py-3 text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 disabled:opacity-50"
             >
               {sibuk ? "Menghantar..." : "Sahkan dan hantar sijil baharu"}
             </button>
 
             {m.expires_at && (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-ink-faint">
                 Pautan sah sehingga {new Date(m.expires_at).toLocaleDateString("ms-MY", { day: "numeric", month: "long", year: "numeric" })}.
               </p>
             )}
