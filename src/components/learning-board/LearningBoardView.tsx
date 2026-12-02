@@ -134,11 +134,11 @@ export default function LearningBoardView({ classId, isEditor }: { classId: stri
     } finally { refresh(); }
   }, [classId, refresh]);
 
-  if (loading && !snap) return <div className="text-gray-600 p-8">{t('common.loading')}</div>;
-  if (error) return <div className="text-red-400 p-8">{t('boards.learning.errorPrefix', { mesej: error })}</div>;
+  if (loading && !snap) return <div className="text-ink-muted p-8">{t('common.loading')}</div>;
+  if (error) return <div className="text-red-600 p-8">{t('boards.learning.errorPrefix', { mesej: error })}</div>;
   if (!snap || !snap.board) {
     return (
-      <div className="text-gray-600 p-8">
+      <div className="text-ink-muted p-8">
         {isEditor ? t('boards.learning.noBoardEditor') : t('boards.learning.noBoardStudent')}
       </div>
     );
@@ -294,32 +294,32 @@ export default function LearningBoardView({ classId, isEditor }: { classId: stri
       )}
     {impOpen && (
    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" >
-        <div onClick={(e)=>e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+        <div onClick={(e)=>e.stopPropagation()} className="w-full max-w-md rounded-[14px] bg-white border border-kz-line p-5 shadow-2xl">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-base font-semibold text-gray-900">{t('boards.learning.importTitle')}</h3>
-            <button onClick={()=>setImpOpen(false)} disabled={impBusy} className="text-gray-500 hover:text-gray-900">✕</button>
+            <h3 className="text-base font-semibold text-ink-strong">{t('boards.learning.importTitle')}</h3>
+            <button onClick={()=>setImpOpen(false)} disabled={impBusy} className="text-ink-faint hover:text-ink-strong">✕</button>
           </div>
-          <p className="text-xs text-gray-600 mb-3">{t('boards.learning.importDesc')}</p>
-          <label className="block text-xs font-medium text-gray-700 mb-1">{t('boards.learning.importSource')}</label>
-          <select value={impSourceId} onChange={(e)=>setImpSourceId(e.target.value)} disabled={impLoading || impBusy} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-4 bg-white">
+          <p className="text-xs text-ink-muted mb-3">{t('boards.learning.importDesc')}</p>
+          <label className="block text-xs font-medium text-ink-muted mb-1">{t('boards.learning.importSource')}</label>
+          <select value={impSourceId} onChange={(e)=>setImpSourceId(e.target.value)} disabled={impLoading || impBusy} className="w-full border border-hairline rounded-[10px] px-3 py-2 text-sm mb-4 bg-white">
             <option value="">{impLoading ? t('common.loading') : t('boards.learning.importSelectClass')}</option>
             {impClasses.map((c:any) => (<option key={c.id} value={c.id}>{c.name}</option>))}
           </select>
-          <label className="block text-xs font-medium text-gray-700 mb-1">{t('boards.learning.importMode')}</label>
+          <label className="block text-xs font-medium text-ink-muted mb-1">{t('boards.learning.importMode')}</label>
           <div className="space-y-1.5 mb-4">
             <label className="flex items-start gap-2 text-sm cursor-pointer">
               <input type="radio" name="impmode" value="append" checked={impMode==='append'} onChange={()=>setImpMode('append')} className="mt-1"/>
-              <span><span className="font-medium">{t('boards.learning.importAppend')}</span> <span className="text-xs text-gray-500">{t('boards.learning.importAppendNote')}</span></span>
+              <span><span className="font-medium">{t('boards.learning.importAppend')}</span> <span className="text-xs text-ink-faint">{t('boards.learning.importAppendNote')}</span></span>
             </label>
             <label className="flex items-start gap-2 text-sm cursor-pointer">
               <input type="radio" name="impmode" value="replace" checked={impMode==='replace'} onChange={()=>setImpMode('replace')} className="mt-1"/>
-              <span><span className="font-medium text-red-700">{t('boards.learning.importReplace')}</span> <span className="text-xs text-gray-500">{t('boards.learning.importReplaceNote')}</span></span>
+              <span><span className="font-medium text-red-700">{t('boards.learning.importReplace')}</span> <span className="text-xs text-ink-faint">{t('boards.learning.importReplaceNote')}</span></span>
             </label>
           </div>
           {impErr && <div className="text-xs text-red-600 mb-2">{impErr}</div>}
           <div className="flex items-center justify-end gap-2">
-            <button onClick={()=>setImpOpen(false)} disabled={impBusy} className="px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm text-gray-700">{t('common.cancel')}</button>
-            <button onClick={onImport} disabled={impBusy || !impSourceId} className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 text-sm disabled:opacity-60">{impBusy ? t('boards.learning.importing') : t('boards.learning.importGo')}</button>
+            <button onClick={()=>setImpOpen(false)} disabled={impBusy} className="px-3 py-1.5 rounded-[10px] border border-hairline text-ink-muted hover:bg-canvas text-sm disabled:opacity-60">{t('common.cancel')}</button>
+            <button onClick={onImport} disabled={impBusy || !impSourceId} className="px-3 py-1.5 rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-90 text-white text-sm disabled:opacity-60">{impBusy ? t('boards.learning.importing') : t('boards.learning.importGo')}</button>
           </div>
         </div>
       </div>
@@ -506,30 +506,30 @@ function ColumnCard({
         }}
         onDragEnd={() => onColumnDragEnd()}
       >
-        <span className={`select-none ${isEditor ? 'text-gray-600 cursor-grab active:cursor-grabbing' : 'text-gray-400'}`} aria-hidden title={isEditor ? t('boards.learning.dragColumnTitle') : ''}>≡</span>
+        <span className={`select-none ${isEditor ? 'text-ink-muted cursor-grab active:cursor-grabbing' : 'text-ink-faint'}`} aria-hidden title={isEditor ? t('boards.learning.dragColumnTitle') : ''}>≡</span>
         <div className="flex-1 flex items-center gap-2 min-w-0">
-        <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: `linear-gradient(135deg, ${cardGradient(column.title || column.id).from}, ${cardGradient(column.title || column.id).to})` }}>
+        <div className="w-7 h-7 rounded-[10px] flex items-center justify-center shrink-0" style={{ background: `linear-gradient(135deg, ${cardGradient(column.title || column.id).from}, ${cardGradient(column.title || column.id).to})` }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
         </div>
-        <h3 className="flex-1 text-slate-900 font-semibold truncate text-sm">{column.title}</h3>
+        <h3 className="flex-1 text-[15px] font-bold text-ink-strong truncate">{column.title}</h3>
       </div>
         {isEditor && (
           <div className="relative" onClick={(e) => e.stopPropagation()}>
             <button
-              className="text-gray-600 hover:text-gray-900 px-1"
+              className="text-ink-muted hover:text-ink-strong px-1"
               aria-label={t('boards.learning.columnMenu')}
               onClick={() => onToggleMenu(!menuOpen)}
             >…</button>
             {menuOpen && (
-              <div className="absolute right-0 top-7 z-20 bg-white border border-gray-200 rounded-md shadow-lg w-44 text-sm">
-                <button onClick={renameColumn} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-gray-700">{t('boards.learning.rename')}</button>
-                <div className="h-px bg-gray-100" />
-                <button disabled={columnIndex === 0} onClick={() => { onToggleMenu(false); moveColumn(column.id, { action: 'first' }); }} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveToFirst')}</button>
-                <button disabled={columnIndex === 0} onClick={() => { onToggleMenu(false); moveColumn(column.id, { action: 'left' }); }} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveLeft')}</button>
-                <button disabled={columnIndex >= totalColumns - 1} onClick={() => { onToggleMenu(false); moveColumn(column.id, { action: 'right' }); }} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveRight')}</button>
-                <button disabled={columnIndex >= totalColumns - 1} onClick={() => { onToggleMenu(false); moveColumn(column.id, { action: 'last' }); }} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveToLast')}</button>
-                <div className="h-px bg-gray-100" />
-                <button onClick={deleteColumn} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-red-400">{t('boards.learning.deleteLabel')}</button>
+              <div className="absolute right-0 top-7 z-20 bg-white border border-kz-line rounded-[10px] shadow-lg w-44 text-sm">
+                <button onClick={renameColumn} className="w-full text-left px-3 py-2 hover:bg-canvas text-ink-muted">{t('boards.learning.rename')}</button>
+                <div className="h-px bg-kz-line" />
+                <button disabled={columnIndex === 0} onClick={() => { onToggleMenu(false); moveColumn(column.id, { action: 'first' }); }} className="w-full text-left px-3 py-2 hover:bg-canvas text-ink-muted disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveToFirst')}</button>
+                <button disabled={columnIndex === 0} onClick={() => { onToggleMenu(false); moveColumn(column.id, { action: 'left' }); }} className="w-full text-left px-3 py-2 hover:bg-canvas text-ink-muted disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveLeft')}</button>
+                <button disabled={columnIndex >= totalColumns - 1} onClick={() => { onToggleMenu(false); moveColumn(column.id, { action: 'right' }); }} className="w-full text-left px-3 py-2 hover:bg-canvas text-ink-muted disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveRight')}</button>
+                <button disabled={columnIndex >= totalColumns - 1} onClick={() => { onToggleMenu(false); moveColumn(column.id, { action: 'last' }); }} className="w-full text-left px-3 py-2 hover:bg-canvas text-ink-muted disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveToLast')}</button>
+                <div className="h-px bg-kz-line" />
+                <button onClick={deleteColumn} className="w-full text-left px-3 py-2 hover:bg-canvas text-red-600">{t('boards.learning.deleteLabel')}</button>
               </div>
             )}
           </div>
@@ -539,7 +539,7 @@ function ColumnCard({
       {isEditor && (
         <button
           onClick={() => onAddCard()}
-          className="mx-3 my-3 flex items-center justify-center gap-2 py-2.5 rounded-xl border border-dashed text-sm font-medium transition group"
+          className="mx-3 my-3 flex items-center justify-center gap-2 py-2.5 rounded-[10px] border border-dashed text-sm font-medium transition group"
           style={{ borderColor: cardGradient(column.title || column.id).from + '40', color: cardGradient(column.title || column.id).from, background: cardGradient(column.title || column.id).from + '0d' }}
           aria-label={t('boards.learning.addResource')}
         >
@@ -563,11 +563,11 @@ function ColumnCard({
         }}
       >
         {column.cards.length === 0 && !isEditor && (
-          <div className="text-gray-500 text-xs text-center py-6">{t('boards.learning.noItems')}</div>
+          <div className="text-ink-faint text-xs text-center py-6">{t('boards.learning.noItems')}</div>
         )}
         {column.cards.length === 0 && isEditor && dragCardId && (
           <div
-            className={`h-16 rounded-md border-2 border-dashed ${dropTarget && dropTarget.columnId === column.id ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200'}`}
+            className={`h-16 rounded-[10px] border-2 border-dashed ${dropTarget && dropTarget.columnId === column.id ? 'border-[#854fff] bg-[#faf8ff]' : 'border-kz-line'}`}
             onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; onCardDragOver(column.id, 0); }}
             onDrop={(e) => { e.preventDefault(); onCardDrop(column.id, 0); }}
           />
@@ -578,7 +578,7 @@ function ColumnCard({
           return (
             <div key={card.id}>
               {showIndicatorBefore && (
-                <div className="h-1.5 bg-indigo-500 rounded-full mb-2" aria-hidden />
+                <div className="h-1.5 bg-[#854fff] rounded-full mb-2" aria-hidden />
               )}
               {isEditor && (
                 <InsertCardStrip onClick={() => onAddCard(idx)} />
@@ -629,7 +629,7 @@ function ColumnCard({
           );
         })}
         {isEditor && dragCardId && dropTarget && dropTarget.columnId === column.id && dropTarget.index === column.cards.length && (
-          <div className="h-1.5 bg-indigo-500 rounded-full" aria-hidden />
+          <div className="h-1.5 bg-[#854fff] rounded-full" aria-hidden />
         )}
         {isEditor && column.cards.length > 0 && (
           <InsertCardStrip onClick={() => onAddCard(column.cards.length)} />
@@ -646,11 +646,11 @@ function InsertCardStrip({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label={t('boards.learning.insertHere')}
-      className="group block w-full my-1 py-1 flex items-center justify-center text-slate-300 hover:text-indigo-500 transition-colors"
+      className="group block w-full my-1 py-1 flex items-center justify-center text-ink-faint hover:text-[#854fff] transition-colors"
     >
-      <span className="flex-1 h-px bg-slate-200 group-hover:bg-indigo-300 transition-colors" />
+      <span className="flex-1 h-px bg-kz-line group-hover:bg-[#c9b6ff] transition-colors" />
       <span className="mx-2 w-5 h-5 rounded-full border border-current flex items-center justify-center text-xs leading-none">+</span>
-      <span className="flex-1 h-px bg-slate-200 group-hover:bg-indigo-300 transition-colors" />
+      <span className="flex-1 h-px bg-kz-line group-hover:bg-[#c9b6ff] transition-colors" />
     </button>
   );
 }
