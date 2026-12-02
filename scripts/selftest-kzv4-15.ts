@@ -369,9 +369,8 @@ function skopDibenarkan(baris: string, dibenarkan: Set<string>): boolean {
       // Status bukan sifar: benarkan HANYA dua bentuk skop yang diketahui;
       // sebarang FAIL lain ialah gagal regresi.
       const barisFail = (r14.stdout || '').split(/\r?\n/).filter((l) => l.startsWith('FAIL '));
-      let lainLain: string[] = [];
+      const lainLain: string[] = [];
       for (const baris of barisFail) {
-        const PANAS_E = `FAIL (e) regresi ${skrip14.replace('.ts', '')} `;
         // Bentuk 1: semakan skop v4-14 sendiri, senarai ⊆ fail v4-15.
         if (skopDibenarkan(baris, SKOP_V414_DIBENARKAN)) continue;
         // Bentuk 2: regresi v4-13 dalam v4-14; failLain mesti baris skop
