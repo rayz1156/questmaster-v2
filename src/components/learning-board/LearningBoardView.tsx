@@ -695,7 +695,7 @@ function LinkThumb({ src, alt, grad, letter }: { src: string | null | undefined;
   const showImage = !!src && !failed;
   if (showImage) {
     return (
-      <div className="aspect-video bg-slate-100 rounded-[10px] overflow-hidden">
+      <div className="aspect-video bg-canvas rounded-[10px] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src as string}
@@ -711,10 +711,10 @@ function LinkThumb({ src, alt, grad, letter }: { src: string | null | undefined;
   return (
     <div className="aspect-video rounded-[10px] overflow-hidden flex items-center justify-center relative"
          style={{ background: `linear-gradient(135deg, ${grad.from} 0%, ${grad.to} 100%)` }}>
-      <div className="w-14 h-14 rounded-xl bg-white/95 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+      <div className="w-14 h-14 rounded-[10px] bg-white/95 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
         <span className="text-2xl font-bold tracking-tight" style={{ color: grad.from }}>{letter}</span>
       </div>
-      <div className="absolute bottom-2 right-2 inline-flex items-center gap-1 bg-white/95 text-slate-700 text-[10px] font-medium px-1.5 py-0.5 rounded shadow-sm" title={t('boards.learning.openLinkTitle')}>{t('boards.learning.openLink')}</div>
+      <div className="absolute bottom-2 right-2 inline-flex items-center gap-1 bg-white/95 text-ink-muted text-[10px] font-medium px-1.5 py-0.5 rounded shadow-sm" title={t('boards.learning.openLinkTitle')}>{t('boards.learning.openLink')}</div>
     </div>
   );
 }
@@ -801,7 +801,7 @@ function CardRenderer({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={card.video_thumbnail_url} alt={card.title || ''} className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-gray-500 text-xs">{t('boards.learning.processing')}</div>
+              <div className="w-full h-full flex items-center justify-center text-ink-faint text-xs">{t('boards.learning.processing')}</div>
             )}
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="bg-black/60 rounded-full w-12 h-12 flex items-center justify-center text-white">▶</div>
@@ -822,7 +822,7 @@ function CardRenderer({
             <button
               type="button"
               onClick={() => onOpenImage(card.link_image_url!, card.title || 'QR code')}
-              className="block w-full bg-white rounded-md overflow-hidden cursor-zoom-in group"
+              className="block w-full bg-white rounded-[10px] overflow-hidden cursor-zoom-in group"
               aria-label={t('boards.learning.qrViewAria')}
             >
               <div className="aspect-square bg-white p-2">
@@ -834,7 +834,7 @@ function CardRenderer({
               href={card.link_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="absolute bottom-1 right-1 inline-flex items-center gap-1 bg-indigo-600 text-white text-[11px] px-2 py-0.5 rounded-md hover:bg-indigo-500"
+              className="absolute bottom-1 right-1 inline-flex items-center gap-1 bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-90 text-white text-[11px] px-2 py-0.5 rounded-[10px]"
               title={t('boards.learning.openLinkTitle')}
             >{t('boards.learning.openLink')}</a>
           </div>
@@ -855,7 +855,7 @@ function CardRenderer({
       <button
         type="button"
         onClick={() => onOpenImage(card.image_url!, card.title || null)}
-        className="block w-full rounded-md overflow-hidden bg-white cursor-zoom-in group"
+        className="block w-full rounded-[10px] overflow-hidden bg-white cursor-zoom-in group"
         aria-label={t('boards.learning.imageFullAria')}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -876,21 +876,21 @@ function CardRenderer({
         ext === 'xls' || ext === 'xlsx' || ext === 'csv' ? 'bg-emerald-100 text-emerald-700' :
         ext === 'ppt' || ext === 'pptx' ? 'bg-orange-100 text-orange-700' :
         ext === 'zip' || ext === 'rar' || ext === '7z' ? 'bg-amber-100 text-amber-800' :
-        'bg-slate-100 text-slate-700';
+        'bg-canvas text-ink-muted';
       return (
         <a
           href={card.file_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-3 rounded-md bg-white p-2 hover:bg-slate-50 transition-colors"
+          className="flex items-center gap-3 rounded-[10px] bg-white p-2 hover:bg-canvas transition-colors"
           title={card.file_name || ''}
         >
-          <div className={`w-12 h-14 rounded-md flex items-center justify-center text-[10px] font-bold ${iconBg}`}>
+          <div className={`w-12 h-14 rounded-[10px] flex items-center justify-center text-[10px] font-bold ${iconBg}`}>
             {ext ? ext.toUpperCase().slice(0, 4) : 'FILE'}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-medium text-gray-900 truncate">{card.file_name || card.title || 'File'}</div>
-            <div className="text-xs text-gray-500">{sizeLabel}</div>
+            <div className="text-sm font-medium text-ink-strong truncate">{card.file_name || card.title || 'File'}</div>
+            <div className="text-xs text-ink-faint">{sizeLabel}</div>
           </div>
         </a>
       );
@@ -903,7 +903,7 @@ function CardRenderer({
     const host = card.link_site_name || (card.link_url ? hostnameFromUrl(card.link_url) : '');
     if (!host) return null;
     return (
-      <div className={`flex items-center gap-1.5 mb-2 ${mood ? 'text-[14px] text-[#6e7f99]' : 'text-xs text-slate-500'}`}>
+      <div className={`flex items-center gap-1.5 mb-2 ${mood ? 'text-[14px] text-[#6e7f99]' : 'text-xs text-ink-faint'}`}>
         {card.link_favicon_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={card.link_favicon_url} alt="" referrerPolicy="no-referrer" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} className="w-4 h-4 rounded" />
@@ -923,27 +923,27 @@ function CardRenderer({
       className={`relative transition-all duration-150 ${
         mood
           ? 'p-4'
-          : 'bg-white border border-[#e5e9f2] rounded-[14px] p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#c9b6ff] hover:shadow-[0_4px_16px_rgba(15,23,42,0.08)]'
+          : 'bg-white border border-kz-line rounded-[14px] p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#c9b6ff] hover:shadow-[0_4px_16px_rgba(15,23,42,0.08)]'
       }`}
     >
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-gray-500 select-none flex-shrink-0" aria-hidden>≡</span>
+        <span className="text-ink-faint select-none flex-shrink-0" aria-hidden>≡</span>
         <div className="flex-1" />
         {isEditor && (
           <div className="relative" onClick={(e) => e.stopPropagation()}>
             <button
-              className="text-gray-600 hover:text-gray-900 px-1"
+              className="text-ink-muted hover:text-ink-strong px-1"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label={t('boards.learning.cardMenu')}
             >…</button>
             {menuOpen && (
-              <div className="absolute right-0 top-6 z-20 bg-white border border-gray-200 rounded-md shadow-lg w-44 text-sm">
-                <button disabled={cardIndex === 0} onClick={() => { setMenuOpen(false); moveCard(card.id, { action: 'top' }); }} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveToTop')}</button>
-                <button disabled={cardIndex === 0} onClick={() => { setMenuOpen(false); moveCard(card.id, { action: 'up' }); }} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveUp')}</button>
-                <button disabled={cardIndex >= totalCards - 1} onClick={() => { setMenuOpen(false); moveCard(card.id, { action: 'down' }); }} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveDown')}</button>
-                <button disabled={cardIndex >= totalCards - 1} onClick={() => { setMenuOpen(false); moveCard(card.id, { action: 'bottom' }); }} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveToBottom')}</button>
-                <div className="h-px bg-gray-100" />
-                <button onClick={() => { setMenuOpen(false); onEdit(card); }} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-gray-700">{t('boards.learning.editLabel')}</button>
+              <div className="absolute right-0 top-6 z-20 bg-white border border-kz-line rounded-[10px] shadow-lg w-44 text-sm">
+                <button disabled={cardIndex === 0} onClick={() => { setMenuOpen(false); moveCard(card.id, { action: 'top' }); }} className="w-full text-left px-3 py-2 hover:bg-canvas text-ink-muted disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveToTop')}</button>
+                <button disabled={cardIndex === 0} onClick={() => { setMenuOpen(false); moveCard(card.id, { action: 'up' }); }} className="w-full text-left px-3 py-2 hover:bg-canvas text-ink-muted disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveUp')}</button>
+                <button disabled={cardIndex >= totalCards - 1} onClick={() => { setMenuOpen(false); moveCard(card.id, { action: 'down' }); }} className="w-full text-left px-3 py-2 hover:bg-canvas text-ink-muted disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveDown')}</button>
+                <button disabled={cardIndex >= totalCards - 1} onClick={() => { setMenuOpen(false); moveCard(card.id, { action: 'bottom' }); }} className="w-full text-left px-3 py-2 hover:bg-canvas text-ink-muted disabled:opacity-40 disabled:cursor-not-allowed">{t('boards.learning.moveToBottom')}</button>
+                <div className="h-px bg-kz-line" />
+                <button onClick={() => { setMenuOpen(false); onEdit(card); }} className="w-full text-left px-3 py-2 hover:bg-canvas text-ink-muted">{t('boards.learning.editLabel')}</button>
               <button onClick={async () => {
                   setMenuOpen(false);
                   try {
@@ -953,8 +953,8 @@ function CardRenderer({
                   } catch (e: any) {
                     alert(t('boards.learning.aiThumbFailed', { ralat: e?.message || t('common.unknownError') }));
                   }
-                }} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-indigo-600">{t('boards.learning.aiThumbMenu')}</button>
-              <button onClick={handleDelete} className="w-full text-left px-3 py-2 hover:bg-gray-100 text-red-400">{t('boards.learning.deleteLabel')}</button>
+                }} className="w-full text-left px-3 py-2 hover:bg-canvas text-[#854fff]">{t('boards.learning.aiThumbMenu')}</button>
+              <button onClick={handleDelete} className="w-full text-left px-3 py-2 hover:bg-canvas text-red-600">{t('boards.learning.deleteLabel')}</button>
               </div>
             )}
           </div>
@@ -966,14 +966,14 @@ function CardRenderer({
         card.card_type === 'link' && card.link_url ? (
           <a href={card.link_url} target="_blank" rel="noopener noreferrer" className="block mt-2 group">
             {mood && <div className="text-[12px] font-bold uppercase tracking-wide" style={{ color: WARNA_JENIS_KAD[card.card_type] }}>{t(KUNCI_JENIS_KAD[card.card_type])}</div>}
-            {title && <div className={mood ? 'text-[16px] font-bold text-[#1f2b3a] leading-snug line-clamp-2 mb-1' : 'text-gray-900 text-sm font-semibold leading-snug mb-1 group-hover:text-indigo-600 transition-colors'}>{title}</div>}
-            {desc && <div className="text-gray-600 text-xs leading-snug whitespace-pre-wrap break-words">{desc}</div>}
+            {title && <div className={mood ? 'text-[16px] font-bold text-[#1f2b3a] leading-snug line-clamp-2 mb-1' : 'text-ink-strong text-sm font-semibold leading-snug mb-1 group-hover:text-[#5a2bd6] transition-colors'}>{title}</div>}
+            {desc && <div className="text-ink-muted text-xs leading-snug whitespace-pre-wrap break-words">{desc}</div>}
           </a>
         ) : (
           <div className="mt-2">
             {mood && <div className="text-[12px] font-bold uppercase tracking-wide" style={{ color: WARNA_JENIS_KAD[card.card_type] }}>{t(KUNCI_JENIS_KAD[card.card_type])}</div>}
-            {title && <div className={mood ? 'text-[16px] font-bold text-[#1f2b3a] leading-snug line-clamp-2 mb-1' : 'text-gray-900 text-sm font-semibold leading-snug mb-1'}>{title}</div>}
-            {desc && <div className="text-gray-600 text-xs leading-snug whitespace-pre-wrap break-words">{desc}</div>}
+            {title && <div className={mood ? 'text-[16px] font-bold text-[#1f2b3a] leading-snug line-clamp-2 mb-1' : 'text-ink-strong text-sm font-semibold leading-snug mb-1'}>{title}</div>}
+            {desc && <div className="text-ink-muted text-xs leading-snug whitespace-pre-wrap break-words">{desc}</div>}
           </div>
         )
       )}
@@ -1006,21 +1006,21 @@ function AddCardModal({
   return (
   <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4" >
       <div
-        className="bg-white border border-gray-200 rounded-xl w-full max-w-xl p-5 shadow-2xl"
+        className="bg-white border border-kz-line rounded-[14px] w-full max-w-xl p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xl font-semibold">{t('boards.learning.addCardTitle')}</h3>
-          <button onClick={onClose} className="text-gray-600 hover:text-gray-900">✕</button>
+          <button onClick={onClose} className="text-ink-muted hover:text-ink-strong">✕</button>
         </div>
-        <div className="flex flex-wrap gap-1 mb-5 bg-white p-1 rounded-lg">
+        <div className="flex flex-wrap gap-1 mb-5 bg-white p-1 rounded-[10px]">
           {/* KZ-039: tab 'video' (muat naik terus) dan 'chatbot' dibuang;
               kad video hanya melalui tab 'youtube' (pautan luar). */}
           {(['link', 'qr', 'text', 'file', 'image', 'youtube'] as Array<LearningCardType | 'qr' | 'youtube'>).map((jenis) => (
             <button
               key={jenis}
               onClick={() => setTab(jenis)}
-              className={`px-3 py-1.5 rounded-md text-sm capitalize ${tab === jenis ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:text-gray-900'}`}
+              className={`px-3 py-1.5 rounded-[10px] text-sm capitalize border ${tab === jenis ? 'bg-[#f2ecff] text-[#5a2bd6] border-[#c9b6ff]' : 'bg-white border-hairline text-ink-muted hover:text-ink'}`}
             >{t(jenis === 'link' ? 'boards.learning.tabLink' : jenis === 'qr' ? 'boards.learning.tabQr' : jenis === 'text' ? 'boards.learning.tabText' : jenis === 'file' ? 'boards.learning.tabFile' : jenis === 'image' ? 'boards.learning.tabImage' : 'boards.learning.tabYoutube')}</button>
           ))}
         </div>
@@ -1061,17 +1061,17 @@ function YouTubeForm({ classId, columnId, insertIndex, onCreated }: { classId: s
   return (
     <div className="space-y-3">
       <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..."
-        className="w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-gray-900 text-sm placeholder-gray-400" />
-      <p className="text-xs text-gray-500">{t('boards.learning.ytNote')}</p>
+        className="w-full bg-white border border-hairline rounded-[10px] px-3 py-2 text-ink-strong text-sm" />
+      <p className="text-xs text-ink-faint">{t('boards.learning.ytNote')}</p>
       {/* KZ-039: muat naik video terus dibuang; ini satu-satunya jalan untuk video. */}
-      <p className="text-xs text-gray-500">{t('boards.learning.ytVideoNote')}</p>
+      <p className="text-xs text-ink-faint">{t('boards.learning.ytVideoNote')}</p>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('boards.learning.titleOptional')}
-        className="w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-gray-900 text-sm placeholder-gray-400" />
+        className="w-full bg-white border border-hairline rounded-[10px] px-3 py-2 text-ink-strong text-sm" />
       <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('boards.learning.descOptional')} rows={2}
-        className="w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-gray-900 text-sm placeholder-gray-400" />
-      {err && <div className="text-red-400 text-xs">{err}</div>}
+        className="w-full bg-white border border-hairline rounded-[10px] px-3 py-2 text-ink-strong text-sm" />
+      {err && <div className="text-red-600 text-xs">{err}</div>}
       <button onClick={submit} disabled={busy || !url.trim()}
-        className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-medium rounded-md py-2 text-sm">{busy ? t('boards.learning.adding') : t('boards.learning.addYt')}</button>
+        className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-90 disabled:opacity-50 text-white font-medium rounded-[10px] py-2 text-sm">{busy ? t('boards.learning.adding') : t('boards.learning.addYt')}</button>
     </div>
   );
 }
@@ -1158,19 +1158,19 @@ function LinkForm({ classId, columnId, insertIndex, onCreated }: { classId: stri
           value={url} onChange={(e) => setUrl(e.target.value)}
           onBlur={() => { if (url && !autoMeta) fetchPreview(); }}
           placeholder="https://..."
-          className="flex-1 bg-white border border-gray-200 rounded-md px-3 py-2 text-gray-900 text-sm placeholder-gray-400"
+          className="flex-1 bg-white border border-hairline rounded-[10px] px-3 py-2 text-ink-strong text-sm"
         />
         <button
           type="button"
           onClick={fetchPreview}
           disabled={!url || previewLoading}
-          className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm px-3 rounded-md disabled:opacity-50"
+          className="bg-white border border-hairline hover:bg-canvas text-ink-muted text-sm px-3 rounded-[10px] disabled:opacity-50"
         >{previewLoading ? '...' : t('boards.learning.previewBtn')}</button>
       </div>
 
       {(imageUrl || autoMeta) && (
-        <div className="border border-gray-200 rounded-md p-3 bg-gray-50">
-          <div className="text-xs text-gray-500 mb-2">{t('boards.learning.previewLabel')}</div>
+        <div className="border border-kz-line rounded-[10px] p-3 bg-canvas">
+          <div className="text-xs text-ink-faint mb-2">{t('boards.learning.previewLabel')}</div>
           {imageUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src={imageUrl} alt="" className="w-full aspect-video object-cover rounded-md mb-2 bg-white" />
@@ -1180,33 +1180,33 @@ function LinkForm({ classId, columnId, insertIndex, onCreated }: { classId: stri
           <input
             value={title} onChange={(e) => setTitle(e.target.value)}
             placeholder={t('boards.learning.titlePlaceholder')}
-            className="w-full bg-white border border-gray-200 rounded-md px-2 py-1.5 text-sm text-gray-900 mb-2"
+            className="w-full bg-white border border-hairline rounded-[10px] px-2 py-1.5 text-sm text-ink-strong mb-2"
           />
           <textarea
             value={description} onChange={(e) => setDescription(e.target.value)}
             placeholder={t('boards.learning.descOptional')}
             rows={2}
-            className="w-full bg-white border border-gray-200 rounded-md px-2 py-1.5 text-sm text-gray-900"
+            className="w-full bg-white border border-hairline rounded-[10px] px-2 py-1.5 text-sm text-ink-strong"
           />
         </div>
       )}
 
       <div>
-        <label className="block text-xs text-gray-600 mb-1">{t('boards.learning.customThumb')}</label>
+        <label className="block text-xs text-ink-muted mb-1">{t('boards.learning.customThumb')}</label>
         <input
           type="file" accept="image/*"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCustomThumb(f); }}
           disabled={uploading}
-          className="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-indigo-600 file:text-white file:cursor-pointer hover:file:bg-indigo-500"
+          className="block w-full text-xs text-ink-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-[10px] file:border-0 file:bg-gradient-to-r file:from-violet-600 file:to-indigo-600 file:text-white file:cursor-pointer hover:file:opacity-90"
         />
-        {uploading && <div className="text-xs text-gray-500 mt-1">{t('boards.learning.uploadingThumb')}</div>}
+        {uploading && <div className="text-xs text-ink-faint mt-1">{t('boards.learning.uploadingThumb')}</div>}
       </div>
 
-      {err && <div className="text-red-400 text-xs">{err}</div>}
+      {err && <div className="text-red-600 text-xs">{err}</div>}
       <button
         onClick={submit}
         disabled={!url || busy || uploading}
-        className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-medium rounded-md py-2 text-sm"
+        className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-90 disabled:opacity-50 text-white font-medium rounded-[10px] py-2 text-sm"
       >{busy ? t('boards.learning.adding') : t('boards.learning.addLink')}</button>
     </div>
   );
@@ -1237,19 +1237,19 @@ function QRForm({ classId, columnId, insertIndex, onCreated }: { classId: string
       <input
         value={url} onChange={(e) => setUrl(e.target.value)}
         placeholder="https://..."
-        className="w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-gray-900 text-sm placeholder-gray-400"
+        className="w-full bg-white border border-hairline rounded-[10px] px-3 py-2 text-ink-strong text-sm"
       />
       <input
         value={title} onChange={(e) => setTitle(e.target.value)}
         placeholder={t('boards.learning.titleOptional')}
-        className="w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-gray-900 text-sm placeholder-gray-400"
+        className="w-full bg-white border border-hairline rounded-[10px] px-3 py-2 text-ink-strong text-sm"
       />
-      <p className="text-xs text-gray-500">{t('boards.learning.qrNote')}</p>
-      {err && <div className="text-red-400 text-xs">{err}</div>}
+      <p className="text-xs text-ink-faint">{t('boards.learning.qrNote')}</p>
+      {err && <div className="text-red-600 text-xs">{err}</div>}
       <button
         onClick={submit}
         disabled={!url.trim() || busy}
-        className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-medium rounded-md py-2 text-sm"
+        className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-90 disabled:opacity-50 text-white font-medium rounded-[10px] py-2 text-sm"
       >{busy ? t('boards.learning.creatingQr') : t('boards.learning.addQr')}</button>
     </div>
   );
@@ -1310,28 +1310,28 @@ function ImageForm({ classId, columnId, insertIndex, onCreated }: { classId: str
         accept="image/*"
         onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         disabled={busy}
-        className="w-full text-sm text-gray-900 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-indigo-600 file:text-white file:text-sm file:font-medium hover:file:bg-indigo-500 file:cursor-pointer disabled:opacity-50"
+        className="w-full text-sm text-ink-strong file:mr-3 file:py-1.5 file:px-3 file:rounded-[10px] file:border-0 file:bg-gradient-to-r file:from-violet-600 file:to-indigo-600 file:text-white file:text-sm file:font-medium hover:file:opacity-90 file:cursor-pointer disabled:opacity-50"
       />
       {file && (
-        <div className="text-xs text-gray-600">
+        <div className="text-xs text-ink-muted">
           {file.name} · {file.size >= 1024 * 1024 ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : `${Math.round(file.size / 1024)} KB`}
         </div>
       )}
       <input
         value={title} onChange={(e) => setTitle(e.target.value)}
         placeholder={t('boards.learning.captionOptional')}
-        className="w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-gray-900 text-sm placeholder-gray-400"
+        className="w-full bg-white border border-hairline rounded-[10px] px-3 py-2 text-ink-strong text-sm"
       />
       {busy && (
-        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-          <div className="h-full bg-indigo-600 transition-all" style={{ width: `${progress}%` }} />
+        <div className="w-full h-1.5 bg-canvas rounded-full overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-violet-600 to-indigo-600 transition-all" style={{ width: `${progress}%` }} />
         </div>
       )}
-      {err && <div className="text-red-400 text-xs">{err}</div>}
+      {err && <div className="text-red-600 text-xs">{err}</div>}
       <button
         onClick={submit}
         disabled={!file || busy}
-        className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-medium rounded-md py-2 text-sm"
+        className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-90 disabled:opacity-50 text-white font-medium rounded-[10px] py-2 text-sm"
       >{busy ? t('boards.learning.uploading') : t('boards.learning.addImage')}</button>
     </div>
   );
@@ -1361,19 +1361,19 @@ function TextForm({ classId, columnId, insertIndex, onCreated }: { classId: stri
       <input
         value={title} onChange={(e) => setTitle(e.target.value)}
         placeholder={t('boards.learning.titlePlaceholder')}
-        className="w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-gray-900 text-sm placeholder-gray-400"
+        className="w-full bg-white border border-hairline rounded-[10px] px-3 py-2 text-ink-strong text-sm"
       />
       <textarea
         value={description} onChange={(e) => setDescription(e.target.value)}
         placeholder={t('boards.learning.notePlaceholder')}
         rows={5}
-        className="w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-gray-900 text-sm placeholder-gray-400"
+        className="w-full bg-white border border-hairline rounded-[10px] px-3 py-2 text-ink-strong text-sm"
       />
-      {err && <div className="text-red-400 text-xs">{err}</div>}
+      {err && <div className="text-red-600 text-xs">{err}</div>}
       <button
         onClick={submit}
         disabled={busy}
-        className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-medium rounded-md py-2 text-sm"
+        className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-90 disabled:opacity-50 text-white font-medium rounded-[10px] py-2 text-sm"
       >{busy ? t('boards.learning.adding') : t('boards.learning.addNote')}</button>
     </div>
   );
@@ -1441,30 +1441,30 @@ function FileForm({ classId, columnId, insertIndex, onCreated }: { classId: stri
         accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.rtf,.odt,.ods,.odp,.zip,.rar,.7z,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/csv"
         onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         disabled={busy}
-        className="w-full text-sm text-gray-900 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-indigo-600 file:text-white file:text-sm file:font-medium hover:file:bg-indigo-500 file:cursor-pointer disabled:opacity-50"
+        className="w-full text-sm text-ink-strong file:mr-3 file:py-1.5 file:px-3 file:rounded-[10px] file:border-0 file:bg-gradient-to-r file:from-violet-600 file:to-indigo-600 file:text-white file:text-sm file:font-medium hover:file:opacity-90 file:cursor-pointer disabled:opacity-50"
       />
       {file && (
-        <div className="text-xs text-gray-600">
+        <div className="text-xs text-ink-muted">
           {file.name} · {file.size >= 1024 * 1024 ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : `${Math.round(file.size / 1024)} KB`}
         </div>
       )}
       <input
         value={title} onChange={(e) => setTitle(e.target.value)}
         placeholder={t('boards.learning.titleOptional')}
-        className="w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-gray-900 text-sm placeholder-gray-400"
+        className="w-full bg-white border border-hairline rounded-[10px] px-3 py-2 text-ink-strong text-sm"
       />
       {busy && (
-        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-          <div className="h-full bg-indigo-600 transition-all" style={{ width: `${progress}%` }} />
+        <div className="w-full h-1.5 bg-canvas rounded-full overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-violet-600 to-indigo-600 transition-all" style={{ width: `${progress}%` }} />
         </div>
       )}
-      {err && <div className="text-red-400 text-xs">{err}</div>}
+      {err && <div className="text-red-600 text-xs">{err}</div>}
       <button
         onClick={submit}
         disabled={!file || busy}
-        className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-medium rounded-md py-2 text-sm"
+        className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-90 disabled:opacity-50 text-white font-medium rounded-[10px] py-2 text-sm"
       >{busy ? t('boards.learning.uploading') : t('boards.learning.uploadFile')}</button>
-      <div className="text-[11px] text-gray-500">{t('boards.learning.fileSupports')}</div>
+      <div className="text-[11px] text-ink-faint">{t('boards.learning.fileSupports')}</div>
     </div>
   );
 }
