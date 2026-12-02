@@ -32,6 +32,7 @@ export default function KadPengumuman({
   pengumuman,
   namaPenulis,
   bolehUrus = false,
+  baharu = false,
   onSunting,
   onTogolPin,
   onPadam,
@@ -41,6 +42,8 @@ export default function KadPengumuman({
   namaPenulis: string | null;
   /** Papar menu "..." (pendidik sahaja). */
   bolehUrus?: boolean;
+  /** Cip "Baharu" bagi pengumuman kurang 7 hari (paparan pelajar). */
+  baharu?: boolean;
   onSunting?: (id: string, isi: { title?: string; body?: string }) => Promise<void> | void;
   onTogolPin?: (id: string, pinned: boolean) => Promise<void> | void;
   onPadam?: (id: string) => Promise<void> | void;
@@ -105,6 +108,11 @@ export default function KadPengumuman({
             {pengumuman.pinned ? (
               <span className="inline-flex items-center rounded-[8px] bg-[#FEF6E7] px-2 py-0.5 text-[11px] font-semibold text-[#8A6100]">
                 {t('pengumuman.dipin')}
+              </span>
+            ) : null}
+            {baharu ? (
+              <span className="inline-flex items-center rounded-[8px] bg-[#f2ecff] px-2 py-0.5 text-[11px] font-semibold text-[#5a2bd6]">
+                {t('pengumuman.baharu')}
               </span>
             ) : null}
           </div>
