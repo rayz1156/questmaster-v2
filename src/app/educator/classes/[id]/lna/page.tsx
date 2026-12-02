@@ -428,7 +428,7 @@ export default function HalamanLnaKelas() {
               subtitle={t("lnaEducator.headerSubtitle")}
             />
             {/* Panduan tetap (tiket E): kotak violet. */}
-            <div className="mt-4 bg-violet-50 border border-violet-200 rounded-xl p-4 text-[14px] text-ink">
+            <div className="mt-4 bg-violet-50 border border-violet-200 rounded-[14px] p-4 text-[14px] text-ink">
               {t("lnaEducator.guide")}
             </div>
             <form onSubmit={cipta} className="mt-4 grid gap-4">
@@ -455,9 +455,9 @@ export default function HalamanLnaKelas() {
                     key={kunci}
                     type="button"
                     onClick={() => setCara(kunci)}
-                    className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold border ${
+                    className={`px-3 py-1.5 rounded-[10px] text-[13px] font-semibold border ${
                       cara === kunci
-                        ? "border-violet-400 bg-violet-50 text-violet-700"
+                        ? "border-[#c9b6ff] bg-[#f2ecff] text-[#5a2bd6]"
                         : "border-hairline bg-white text-ink-muted"
                     }`}
                   >
@@ -523,7 +523,7 @@ export default function HalamanLnaKelas() {
                       <button
                         type="button"
                         onClick={() => setAiTerbuka((b) => !b)}
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold rounded-lg px-4 py-2 border border-violet-300 bg-white text-violet-700 hover:bg-violet-50"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold rounded-[10px] px-4 py-2 border border-hairline bg-white text-ink-muted hover:bg-canvas"
                       >
                         <Sparkles className="w-4 h-4" />
                         {t("lnaEducator.aiSuggest")}
@@ -532,7 +532,7 @@ export default function HalamanLnaKelas() {
                   ) : null}
 
                   {aiSedia && aiTerbuka ? (
-                    <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 grid gap-2">
+                    <div className="bg-violet-50 border border-violet-200 rounded-[14px] p-4 grid gap-2">
                       <Field
                         label={t("lnaEducator.aiLabel")}
                         htmlFor="lna-ai-teks"
@@ -554,7 +554,7 @@ export default function HalamanLnaKelas() {
                           type="button"
                           onClick={janaAi}
                           disabled={aiBusy}
-                          className="inline-flex items-center gap-1.5 text-sm font-semibold rounded-lg px-4 py-2 text-white bg-gradient-to-r from-violet-600 to-indigo-600 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 text-sm font-semibold rounded-[10px] px-4 py-2 text-white bg-gradient-to-r from-violet-600 to-indigo-600 disabled:opacity-50"
                         >
                           {aiBusy ? t("lnaEducator.aiGenerating") : t("lnaEducator.aiGenerate")}
                         </button>
@@ -651,7 +651,7 @@ export default function HalamanLnaKelas() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold rounded-lg px-4 py-2 text-white bg-gradient-to-r from-violet-600 to-indigo-600 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold rounded-[10px] px-4 py-2 text-white bg-gradient-to-r from-violet-600 to-indigo-600 disabled:opacity-50"
                 >
                   <Plus className="w-4 h-4" />
                   {t("lnaEducator.ciptaBtn")}
@@ -745,7 +745,7 @@ export default function HalamanLnaKelas() {
                     lna.rounds.map((r) => (
                       <div
                         key={r.id}
-                        className="flex flex-wrap items-center gap-3 rounded-lg border border-hairline px-4 py-3"
+                        className="flex flex-wrap items-center gap-3 rounded-[10px] border border-hairline px-4 py-3"
                       >
                         <span className="text-[14px] font-bold text-ink">
                           {r.kind === "pre" ? t("lnaEducator.praLabel") : t("lnaEducator.pascaLabel")}
@@ -803,9 +803,9 @@ export default function HalamanLnaKelas() {
                   type="button"
                   onClick={() => setPusinganPapar("pra")}
                   disabled={!laporan.pra}
-                  className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold border disabled:opacity-40 ${
+                  className={`px-3 py-1.5 rounded-[10px] text-[13px] font-semibold border disabled:opacity-40 ${
                     pusinganPapar === "pra"
-                      ? "border-violet-400 bg-violet-50 text-violet-700"
+                      ? "border-[#c9b6ff] bg-[#f2ecff] text-[#5a2bd6]"
                       : "border-hairline bg-white text-ink-muted"
                   }`}
                 >
@@ -815,9 +815,9 @@ export default function HalamanLnaKelas() {
                   type="button"
                   onClick={() => setPusinganPapar("pasca")}
                   disabled={!laporan.pasca}
-                  className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold border disabled:opacity-40 ${
+                  className={`px-3 py-1.5 rounded-[10px] text-[13px] font-semibold border disabled:opacity-40 ${
                     pusinganPapar === "pasca"
-                      ? "border-violet-400 bg-violet-50 text-violet-700"
+                      ? "border-[#c9b6ff] bg-[#f2ecff] text-[#5a2bd6]"
                       : "border-hairline bg-white text-ink-muted"
                   }`}
                 >
@@ -911,7 +911,7 @@ export default function HalamanLnaKelas() {
                     </p>
                     <svg
                       viewBox="0 0 100 100"
-                      className="w-full max-w-[320px] bg-canvas rounded-lg"
+                      className="w-full max-w-[320px] bg-canvas rounded-[10px]"
                       role="img"
                       aria-label={t("lnaEducator.cartaKuadran")}
                     >
@@ -1104,7 +1104,7 @@ export default function HalamanLnaKelas() {
             <button
               type="button"
               onClick={() => setQr(null)}
-              className="mt-4 text-sm font-semibold rounded-lg px-4 py-2 text-white bg-gradient-to-r from-violet-600 to-indigo-600"
+              className="mt-4 text-sm font-semibold rounded-[10px] px-4 py-2 text-white bg-gradient-to-r from-violet-600 to-indigo-600"
             >
               {t("lnaEducator.tutup")}
             </button>
