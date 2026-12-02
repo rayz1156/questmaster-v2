@@ -285,7 +285,7 @@ export async function deleteClass(id: string): Promise<void> {
 export async function getClass(id: string): Promise<Klass | null> {
   // KZ-055 Bahagian B: lajur eksplisit mengikut penggunaan hilir (ClassShell,
   // halaman kelas pendidik, peer-review, sijil); lajur lain tidak dimuat.
-  const { data, error } = await supabase.from('qm_classes').select('id, name, description, join_code, leaderboard_visible, ended_at').eq('id', id).single();
+  const { data, error } = await supabase.from('qm_classes').select('id, owner_id, name, description, color, join_code, is_archived, ended_at, created_at, scoring_mode, leaderboard_visible').eq('id', id).single();
   if (error) return null; return data as Klass;
 }
 export async function listClassMembers(classId: string) {
@@ -655,7 +655,7 @@ export async function softDeleteMyAccount(): Promise<void> {
 // KZ-055 Bahagian B: lajur eksplisit untuk pentadbir; pengguna hilir
 // (admin/classes, admin/hunts, admin/audit melalui KelasAdmin) guna lajur ini sahaja.
 export async function adminListAllClasses(): Promise<any[]> {
-  const { data, error } = await supabase.from('qm_classes').select('id, name, owner_id, join_code, color, created_at, is_archived, ended_at').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('qm_classes').select('id, owner_id, name, description, color, join_code, is_archived, ended_at, created_at, scoring_mode, leaderboard_visible').order('created_at', { ascending: false });
   if (error) throw error; return data || [];
 }
 export async function adminUpdateClass(id: string, patch: any): Promise<void> {
