@@ -59,31 +59,31 @@ export default function InviteParticipantsModal({
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
       <div
-        className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-md p-6 relative"
+        className="bg-white rounded-[14px] border border-kz-line shadow-xl w-full max-w-md p-6 relative"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
           aria-label={t('educator.classDetail.close')}
-          className="absolute top-4 right-4 rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"
+          className="absolute top-4 right-4 rounded-lg p-1.5 text-ink-faint hover:bg-canvas"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <h2 className="text-lg font-semibold text-gray-900">{t('educator.inviteModal.title')}</h2>
-        <p className="text-sm text-gray-500 mt-1">{t('educator.inviteModal.desc')}</p>
+        <h2 className="text-lg font-semibold text-ink-strong">{t('educator.inviteModal.title')}</h2>
+        <p className="text-sm text-ink-faint mt-1">{t('educator.inviteModal.desc')}</p>
 
-        <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 mt-4 flex flex-col items-center gap-3">
+        <div className="bg-violet-50 border border-violet-200 rounded-[10px] p-4 mt-4 flex flex-col items-center gap-3">
           {qrDataUrl
             ? <img src={qrDataUrl} alt={t('educator.inviteModal.qrAlt', { kod: joinCode })} className="w-56 h-56 rounded-lg bg-white" />
-            : <div className="w-56 h-56 rounded-lg bg-white flex items-center justify-center text-xs text-gray-400">{t('educator.inviteModal.generating')}</div>}
-          <div className="font-mono text-2xl font-bold tracking-[0.25em] text-gray-900">{joinCode}</div>
+            : <div className="w-56 h-56 rounded-lg bg-white flex items-center justify-center text-xs text-ink-faint">{t('educator.inviteModal.generating')}</div>}
+          <div className="font-mono text-2xl font-bold tracking-[0.25em] text-ink-strong">{joinCode}</div>
         </div>
 
         <div className="mt-4 space-y-2">
           <button
             onClick={copyLink}
-            className="w-full py-2.5 rounded-xl border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center justify-center gap-2"
+            className="w-full py-2.5 rounded-[10px] border border-hairline text-sm font-medium text-ink-muted hover:bg-canvas inline-flex items-center justify-center gap-2"
           >
             {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
             {copied ? t('educator.inviteModal.linkCopied') : t('educator.inviteModal.copyLink')}
@@ -92,7 +92,7 @@ export default function InviteParticipantsModal({
             href={`https://wa.me/?text=${waText}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full py-2.5 rounded-xl text-white text-sm font-medium bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 inline-flex items-center justify-center gap-2"
+            className="w-full py-2.5 rounded-[10px] text-white text-sm font-medium bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 inline-flex items-center justify-center gap-2"
           >
             <Share2 className="w-4 h-4" />
             {t('educator.inviteModal.shareWhatsapp')}

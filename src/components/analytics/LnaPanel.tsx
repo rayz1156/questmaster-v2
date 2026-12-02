@@ -123,12 +123,12 @@ export default function LnaPanel({ classId }: { classId: string | null }) {
       </div>
 
       <div className="p-4">
-        {loading ? <p className="text-sm text-gray-500">{t("common.loadingDots")}</p> : null}
+        {loading ? <p className="text-sm text-ink-faint">{t("common.loadingDots")}</p> : null}
         {error ? <p className="text-sm text-rose-600">{error}</p> : null}
 
         {!loading && !error && !terkini ? (
           <div className="text-center py-6">
-            <p className="text-[14px] text-gray-500 mb-3">
+            <p className="text-[14px] text-ink-faint mb-3">
               {t("analytics.lna.empty")}
             </p>
             <a
@@ -142,12 +142,12 @@ export default function LnaPanel({ classId }: { classId: string | null }) {
 
         {terkini ? (
           <>
-            <p className="text-[13px] text-gray-500 mb-3">
+            <p className="text-[13px] text-ink-faint mb-3">
               {terkini.title}
             </p>
 
             {keutamaan.length === 0 ? (
-              <p className="text-[13px] text-gray-500">
+              <p className="text-[13px] text-ink-faint">
                 {t("analytics.lna.noAnswers")}
               </p>
             ) : (
@@ -159,7 +159,7 @@ export default function LnaPanel({ classId }: { classId: string | null }) {
                     </span>
                     <span>
                       {o.label}
-                      <span className="text-gray-400"> · MWDS {o.mwds}</span>
+                      <span className="text-ink-faint"> · MWDS {o.mwds}</span>
                     </span>
                   </li>
                 ))}

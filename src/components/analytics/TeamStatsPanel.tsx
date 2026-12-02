@@ -61,7 +61,7 @@ export default function TeamStatsPanel({ classId }: { classId: string | null }) 
     return (
       <div className="bg-white rounded-[14px] border border-[#e5e9f2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
         <h2 className="text-[15px] font-bold text-[#1f2b3a] flex items-center gap-2"><Users className="w-5 h-5 text-[#854fff]"/> {t('analytics.team.title')}</h2>
-        <p className="text-xs text-gray-500 mt-2">{t('analytics.team.pickHint')}</p>
+        <p className="text-xs text-ink-faint mt-2">{t('analytics.team.pickHint')}</p>
       </div>
     );
   }
@@ -83,16 +83,16 @@ export default function TeamStatsPanel({ classId }: { classId: string | null }) 
         <h2 className="text-[15px] font-bold text-[#1f2b3a] flex items-center gap-2">
           <Users className="w-5 h-5 text-[#854fff]"/> {t('analytics.team.title')} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-[10px] bg-[#f2ecff] text-[#5a2bd6] text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 3 })}>3</span>
         </h2>
-        <div className="text-xs text-gray-500">
+        <div className="text-xs text-ink-faint">
           {t('analytics.team.summary', { n: allTeams.length, purata: avgBalance, senget: skewedCount })}
         </div>
       </div>
-      <p className="text-xs text-gray-500 mt-1">{t('analytics.team.balanceNote')}</p>
+      <p className="text-xs text-ink-faint mt-1">{t('analytics.team.balanceNote')}</p>
 
-      {loading && <div className="mt-4 text-sm text-gray-500">{t('common.loadingDots')}</div>}
+      {loading && <div className="mt-4 text-sm text-ink-faint">{t('common.loadingDots')}</div>}
       {error && <div className="mt-4 text-sm text-red-600">{error}</div>}
       {!loading && hunts.length === 0 && !error && (
-        <div className="mt-4 text-sm text-gray-500">{t('analytics.team.noTeams')}</div>
+        <div className="mt-4 text-sm text-ink-faint">{t('analytics.team.noTeams')}</div>
       )}
 
       <div className="mt-4 space-y-5">
@@ -107,7 +107,7 @@ export default function TeamStatsPanel({ classId }: { classId: string | null }) 
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="font-medium text-[#1f2b3a] truncate">{pas.name}</div>
-                        <div className="text-xs text-gray-500">{t('analytics.team.membersPtsSubs', { penuh: pas.memberCount, maks: pas.maxMembers, mata: pas.score, siap: pas.totalApprovedContributions })}</div>
+                        <div className="text-xs text-ink-faint">{t('analytics.team.membersPtsSubs', { penuh: pas.memberCount, maks: pas.maxMembers, mata: pas.score, siap: pas.totalApprovedContributions })}</div>
                       </div>
                       <span className={`text-xs px-2 py-0.5 rounded-full text-white ${balanceColor(pas.balanceScore)}`}>
                         {balanceLabel(pas.balanceScore)} {pas.balanceScore}%
@@ -117,7 +117,7 @@ export default function TeamStatsPanel({ classId }: { classId: string | null }) 
                       <div className="flex-1 h-1.5 rounded-full bg-[#e5e9f2] overflow-hidden">
                         <div className={`h-full ${balanceColor(pas.balanceScore)}`} style={{ width: `${Math.min(100, pas.balanceScore)}%` }} />
                       </div>
-                      <span className="text-[10px] text-gray-500 tabular-nums">{t('analytics.team.topShare', { n: pas.topContributorShare })}</span>
+                      <span className="text-[10px] text-ink-faint tabular-nums">{t('analytics.team.topShare', { n: pas.topContributorShare })}</span>
                     </div>
                     <button
                       onClick={() => setExpanded(s => ({ ...s, [pas.id]: !isOpen }))}
@@ -135,11 +135,11 @@ export default function TeamStatsPanel({ classId }: { classId: string | null }) 
                               <div className="w-24 h-1.5 rounded-full bg-[#e5e9f2] overflow-hidden">
                                 <div className="h-full bg-purple-500" style={{ width: `${share}%` }} />
                               </div>
-                              <span className="tabular-nums text-gray-500 w-12 text-right">{t('analytics.team.subCount', { n: m.approvedSubmissions })}</span>
+                              <span className="tabular-nums text-ink-faint w-12 text-right">{t('analytics.team.subCount', { n: m.approvedSubmissions })}</span>
                             </li>
                           );
                         })}
-                        {pas.members.length === 0 && <li className="text-xs text-gray-400">{t('analytics.team.noMembers')}</li>}
+                        {pas.members.length === 0 && <li className="text-xs text-ink-faint">{t('analytics.team.noMembers')}</li>}
                       </ul>
                     )}
                   </div>

@@ -54,7 +54,7 @@ export default function ActivityStatsPanel({ classId }: { classId: string | null
     return (
       <div className="bg-white rounded-[14px] border border-[#e5e9f2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
         <h2 className="text-[15px] font-bold text-[#1f2b3a] flex items-center gap-2"><ListChecks className="w-5 h-5 text-[#854fff]"/> {t('analytics.activity.title')}</h2>
-        <p className="text-xs text-gray-500 mt-2">{t('analytics.activity.pickHint')}</p>
+        <p className="text-xs text-ink-faint mt-2">{t('analytics.activity.pickHint')}</p>
       </div>
     );
   }
@@ -72,7 +72,7 @@ export default function ActivityStatsPanel({ classId }: { classId: string | null
         <h2 className="text-[15px] font-bold text-[#1f2b3a] flex items-center gap-2">
           <ListChecks className="w-5 h-5 text-[#854fff]"/> {t('analytics.activity.title')} <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-[10px] bg-[#f2ecff] text-[#5a2bd6] text-xs font-semibold align-middle" aria-label={t('analytics.levelBadge', { n: 2 })}>2</span>
         </h2>
-        <div className="text-xs text-gray-500">
+        <div className="text-xs text-ink-faint">
           {t('analytics.activity.summary', {
             ahli: data?.memberCount ?? 0,
             siap: avgCompletion,
@@ -81,19 +81,19 @@ export default function ActivityStatsPanel({ classId }: { classId: string | null
           })}
         </div>
       </div>
-      <p className="text-xs text-gray-500 mt-1">{t('analytics.activity.completionNote')}</p>
+      <p className="text-xs text-ink-faint mt-1">{t('analytics.activity.completionNote')}</p>
 
-      {loading && <div className="mt-4 text-sm text-gray-500">{t('common.loadingDots')}</div>}
+      {loading && <div className="mt-4 text-sm text-ink-faint">{t('common.loadingDots')}</div>}
       {error && <div className="mt-4 text-sm text-red-600">{error}</div>}
 
       {!loading && quests.length === 0 && !error && (
-        <div className="mt-4 text-sm text-gray-500">{t('analytics.activity.noQuests')}</div>
+        <div className="mt-4 text-sm text-ink-faint">{t('analytics.activity.noQuests')}</div>
       )}
 
       {quests.length > 0 && (
         <div className="mt-4 overflow-auto max-h-[420px]">
           <table className="w-full text-sm">
-            <thead className="text-xs uppercase tracking-wide text-gray-500">
+            <thead className="text-xs uppercase tracking-wide text-ink-faint">
               <tr className="border-b">
                 <th className="text-left py-2 pr-3">{t('analytics.activity.colQuest')}</th>
                 <th className="text-left py-2 pr-3">{t('analytics.activity.colStatus')}</th>
@@ -124,7 +124,7 @@ export default function ActivityStatsPanel({ classId }: { classId: string | null
                       <span className="text-xs text-[#526484] tabular-nums w-10 text-right">{q.completionPct}%</span>
                     </div>
                   </td>
-                  <td className="py-2 text-right tabular-nums">{q.pointsEarned}<span className="text-xs text-gray-400">/{q.maxPoints}</span></td>
+                  <td className="py-2 text-right tabular-nums">{q.pointsEarned}<span className="text-xs text-ink-faint">/{q.maxPoints}</span></td>
                 </tr>
               ))}
             </tbody>

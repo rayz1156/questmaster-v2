@@ -229,13 +229,13 @@ export default function SubmissionBoardView({ huntId, classId, initialBoard, ini
   if (!board) {
     return (
       <div className="card p-6 text-center">
-        <p className="text-sm text-gray-600 mb-3">{t('boards.submission.noBoard')}</p>
+        <p className="text-sm text-ink-muted mb-3">{t('boards.submission.noBoard')}</p>
         {isEducator ? (
           <button onClick={createBoard} disabled={savingBoard} className="btn-primary inline-flex items-center gap-2 px-4 py-2">
             <Plus className="w-4 h-4" /> {t('boards.submission.createBoardBtn')}
           </button>
         ) : (
-          <p className="text-xs text-gray-500">{t('boards.submission.askEducator')}</p>
+          <p className="text-xs text-ink-faint">{t('boards.submission.askEducator')}</p>
         )}
         {err && <p className="text-xs text-red-600 mt-2">{err}</p>}
       </div>
@@ -248,17 +248,17 @@ export default function SubmissionBoardView({ huntId, classId, initialBoard, ini
       <div className="card p-4 flex flex-wrap items-center gap-3 justify-between">
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-bold truncate">{board.title}</h2>
-          {board.description && <p className="text-sm text-gray-600 mt-1">{board.description}</p>}
+          {board.description && <p className="text-sm text-ink-muted mt-1">{board.description}</p>}
           <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
-            <span className="px-2 py-0.5 rounded bg-gray-100 inline-flex items-center gap-1">
+            <span className="px-2 py-0.5 rounded bg-canvas inline-flex items-center gap-1">
               {board.visibility === 'private' ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
               {visibilityLabel(board.visibility)}
             </span>
-            <span className={`px-2 py-0.5 rounded inline-flex items-center gap-1 ${board.is_open ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}>
+            <span className={`px-2 py-0.5 rounded inline-flex items-center gap-1 ${board.is_open ? 'bg-emerald-100 text-emerald-800' : 'bg-canvas text-ink-muted'}`}>
               {board.is_open ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
               {board.is_open ? t('boards.submission.openLabel') : t('boards.submission.closedLabel')}
             </span>
-            <span className="text-gray-500 inline-flex items-center gap-1"><Users className="w-3 h-3" /> {terjemahBilangan(bahasa, 'boards.submission.submissionOne', 'boards.submission.submissionOther', items.length, { n: items.length })}</span>
+            <span className="text-ink-faint inline-flex items-center gap-1"><Users className="w-3 h-3" /> {terjemahBilangan(bahasa, 'boards.submission.submissionOne', 'boards.submission.submissionOther', items.length, { n: items.length })}</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -290,7 +290,7 @@ export default function SubmissionBoardView({ huntId, classId, initialBoard, ini
 
       {/* Layout toolbar */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-gray-600">{t('boards.submission.viewLabel')}</span>
+        <span className="text-ink-muted">{t('boards.submission.viewLabel')}</span>
         {/* KZ-V4-10: segmen susun atur gaya v4 (putih, sempadan #dbdfea, sudut 10px). */}
         <div className="inline-flex rounded-[10px] overflow-hidden border border-[#dbdfea] bg-white text-[14px]">
           <button
@@ -308,8 +308,8 @@ export default function SubmissionBoardView({ huntId, classId, initialBoard, ini
             title={t('boards.submission.layoutMoodTitle')}
           >{t('boards.submission.layoutMood')}</button>
         </div>
-        <span className="text-gray-400">·</span>
-        <span className="text-gray-500">{terjemahBilangan(bahasa, 'boards.submission.itemOne', 'boards.submission.itemOther', items.length, { n: items.length })} {t('boards.submission.wordIn')} {terjemahBilangan(bahasa, 'boards.submission.columnOne', 'boards.submission.columnOther', Math.max(1, columns.length), { n: Math.max(1, columns.length) })}</span>
+        <span className="text-ink-faint">·</span>
+        <span className="text-ink-faint">{terjemahBilangan(bahasa, 'boards.submission.itemOne', 'boards.submission.itemOther', items.length, { n: items.length })} {t('boards.submission.wordIn')} {terjemahBilangan(bahasa, 'boards.submission.columnOne', 'boards.submission.columnOther', Math.max(1, columns.length), { n: Math.max(1, columns.length) })}</span>
       </div>
 
       {/* Items renderer */}
@@ -478,7 +478,7 @@ function ColumnsView(props: ColumnsViewProps) {
               <button
                 type="button"
                 onClick={() => onDeleteColumn(col.id)}
-                className="text-xs text-gray-400 hover:text-red-600 px-1"
+                className="text-xs text-ink-faint hover:text-red-600 px-1"
                 title={colItems.length > 0 && !isEducator ? t('boards.submission.colNotEmptyTitle') : t('boards.submission.deleteColumnLabel')}
               >✕</button>
             </div>
@@ -609,21 +609,21 @@ function ItemCard({ item, myId, isEducator, onEdit, onDelete, columns, onMoveCol
         );
       })()}
       {item.item_type === 'link' && item.link_url && (
-        <a href={item.link_url} target="_blank" rel="noopener noreferrer" className="flex gap-2 p-2 rounded bg-gray-50 hover:bg-gray-100 text-xs">
+        <a href={item.link_url} target="_blank" rel="noopener noreferrer" className="flex gap-2 p-2 rounded bg-canvas hover:bg-canvas text-xs">
           {item.link_image_url && <img src={item.link_image_url} alt="" referrerPolicy="no-referrer" loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} className="w-16 h-16 object-cover rounded-[10px]" />}
           <div className="min-w-0">
             <p className="font-semibold truncate">{item.link_title || item.link_url}</p>
-            {item.link_description && <p className="text-gray-600 line-clamp-2">{item.link_description}</p>}
-            {item.link_site_name && <p className="text-gray-500 truncate">{item.link_site_name}</p>}
+            {item.link_description && <p className="text-ink-muted line-clamp-2">{item.link_description}</p>}
+            {item.link_site_name && <p className="text-ink-faint truncate">{item.link_site_name}</p>}
           </div>
         </a>
       )}
       {item.item_type === 'file' && item.file_url && (
-        <a href={item.file_url} download={item.file_name || true} className="flex items-center gap-2 p-2 rounded bg-gray-50 hover:bg-gray-100 text-xs">
+        <a href={item.file_url} download={item.file_name || true} className="flex items-center gap-2 p-2 rounded bg-canvas hover:bg-canvas text-xs">
           <Paperclip className="w-4 h-4" />
           <div className="min-w-0 flex-1">
             <p className="font-semibold truncate">{item.file_name || t('common.download')}</p>
-            <p className="text-gray-500">{item.file_mime_type} · {formatBytes(item.file_size_bytes)}</p>
+            <p className="text-ink-faint">{item.file_mime_type} · {formatBytes(item.file_size_bytes)}</p>
           </div>
           <Download className="w-4 h-4" />
         </a>
@@ -643,10 +643,10 @@ function ItemCard({ item, myId, isEducator, onEdit, onDelete, columns, onMoveCol
         <span title={new Date(item.created_at).toLocaleString(LOKAL[bahasa])}>{new Date(item.created_at).toLocaleDateString(LOKAL[bahasa])} {new Date(item.created_at).toLocaleTimeString(LOKAL[bahasa], { hour: '2-digit', minute: '2-digit' })}</span>
         <div className="flex items-center gap-2">
           {(item.item_type === 'file' || item.item_type === 'image') && (item.file_url || item.image_url) && (
-            <a href={item.file_url || item.image_url!} download className="hover:text-gray-900" title={t('common.download')}><Download className="w-4 h-4" /></a>
+            <a href={item.file_url || item.image_url!} download className="hover:text-ink-strong" title={t('common.download')}><Download className="w-4 h-4" /></a>
           )}
           {(canEdit || isEducator) && columns.length > 0 && (() => { const idx = columns.findIndex(c => c.id === item.column_id); const prev = idx > 0 ? columns[idx-1] : null; const next = idx >= 0 && idx < columns.length-1 ? columns[idx+1] : null; return (<><button type="button" onClick={() => onMoveCol(prev ? prev.id : null)} disabled={idx === 0 && !item.column_id} className="hover:text-indigo-700 disabled:opacity-30 px-1" title={prev ? t('boards.submission.moveWithTitle', { tajuk: prev.title }) : t('boards.submission.moveToUncategorised')}>←</button><button type="button" onClick={() => onMoveCol(next ? next.id : (columns[0]?.id || null))} className="hover:text-indigo-700 px-1" title={next ? t('boards.submission.moveWithTitle', { tajuk: next.title }) : (columns[0] ? t('boards.submission.moveWithTitle', { tajuk: columns[0].title }) : t('boards.submission.moveLabel'))}>→</button></>); })()}
-        {canEdit && <button onClick={onEdit} className="hover:text-gray-900" title={t('boards.submission.editLabel')}><Edit2 className="w-4 h-4" /></button>}
+        {canEdit && <button onClick={onEdit} className="hover:text-ink-strong" title={t('boards.submission.editLabel')}><Edit2 className="w-4 h-4" /></button>}
           {canEdit && <button onClick={onDelete} className="hover:text-red-600" title={t('boards.submission.deleteLabel')}><Trash2 className="w-4 h-4" /></button>}
         </div>
       </div>
@@ -769,13 +769,13 @@ function SubmitModal({ apiBase, classId, isEducator, columnId, onClose, onCreate
       <div className="bg-white rounded-lg max-w-lg w-full max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b flex items-center justify-between">
           <h3 className="font-bold">{t('boards.submission.newSubmission')}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-900"><X className="w-5 h-5" /></button>
+          <button onClick={onClose} className="text-ink-faint hover:text-ink-strong"><X className="w-5 h-5" /></button>
         </div>
         <div className="p-4 space-y-3">
           <div className="flex gap-1 flex-wrap">
             {/* KZ-039: tab 'video' (muat naik terus) dan 'chatbot' dibuang. */}
             {(['text', 'image', 'youtube', 'link', 'file'] as TabType[]).map((jenis) => (
-              <button key={jenis} onClick={() => setTab(jenis)} className={`px-3 py-1.5 rounded text-xs ${tab === jenis ? 'bg-purple-600 text-white' : 'bg-gray-100'}`}>{t(jenis === 'text' ? 'boards.submission.tabText' : jenis === 'image' ? 'boards.submission.tabImage' : jenis === 'youtube' ? 'boards.submission.tabYoutube' : jenis === 'link' ? 'boards.submission.tabLink' : 'boards.submission.tabFile')}</button>
+              <button key={jenis} onClick={() => setTab(jenis)} className={`px-3 py-1.5 rounded text-xs ${tab === jenis ? 'bg-[#f2ecff] text-[#5a2bd6]' : 'bg-canvas'}`}>{t(jenis === 'text' ? 'boards.submission.tabText' : jenis === 'image' ? 'boards.submission.tabImage' : jenis === 'youtube' ? 'boards.submission.tabYoutube' : jenis === 'link' ? 'boards.submission.tabLink' : 'boards.submission.tabFile')}</button>
             ))}
           </div>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('boards.submission.titleOptional')} className="input w-full" />
@@ -784,7 +784,7 @@ function SubmitModal({ apiBase, classId, isEducator, columnId, onClose, onCreate
           {tab === 'youtube' && (
             <div className="space-y-1">
               <input value={ytUrl} onChange={(e) => setYtUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." className="input w-full" />
-              <p className="text-xs text-gray-500">{t('boards.submission.ytNote')}</p>
+              <p className="text-xs text-ink-faint">{t('boards.submission.ytNote')}</p>
             </div>
           )}
           {tab === 'image' && (
@@ -899,7 +899,7 @@ function EditModal({ apiBase, item, onClose, onSaved }: { apiBase: string; item:
       <div className="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b flex items-center justify-between"><h3 className="font-bold">{t('boards.submission.editSubmission')}</h3><button onClick={onClose}><X className="w-5 h-5" /></button></div>
         <div className="p-4 space-y-3">
-          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{item.item_type}</div>
+          <div className="text-xs font-semibold text-ink-faint uppercase tracking-wide">{item.item_type}</div>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('boards.submission.titlePlaceholder')} className="input w-full" />
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('boards.submission.descPlaceholder')} className="input w-full" rows={3} />
           {isLink && (
@@ -907,12 +907,12 @@ function EditModal({ apiBase, item, onClose, onSaved }: { apiBase: string; item:
           )}
           {(isFile || isImage) && (
             <div>
-              <label className="text-xs text-slate-600 block mb-1">{t('boards.submission.replaceTypeOptional', { jenis: item.item_type })}</label>
+              <label className="text-xs text-ink-muted block mb-1">{t('boards.submission.replaceTypeOptional', { jenis: item.item_type })}</label>
               <input type="file" accept={isImage ? 'image/*' : '*/*'} onChange={(e) => setNewFile(e.target.files?.[0] || null)} className="input w-full" />
             </div>
           )}
           {isVideo && (
-            <p className="text-xs text-slate-500">{t('boards.submission.videoReplaceHint')}</p>
+            <p className="text-xs text-ink-faint">{t('boards.submission.videoReplaceHint')}</p>
           )}
           {err && <p className="text-xs text-red-600">{err}</p>}
         </div>

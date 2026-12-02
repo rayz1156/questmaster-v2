@@ -47,9 +47,9 @@ function PromptModal({ opts, onDone }: { opts: PromptOptions; onDone: (v: string
   }, []);
   return (
     <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/40 px-4" onMouseDown={() => onDone(null)}>
-      <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="text-base font-semibold text-slate-900">{opts.title}</div>
-        {opts.description && <div className="mt-1 text-sm text-slate-500">{opts.description}</div>}
+      <div className="w-full max-w-md rounded-[14px] bg-white p-5 shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="text-base font-semibold text-ink-strong">{opts.title}</div>
+        {opts.description && <div className="mt-1 text-sm text-ink-faint">{opts.description}</div>}
         <input
           ref={inputRef}
           type={opts.inputType ?? 'text'}
@@ -60,11 +60,11 @@ function PromptModal({ opts, onDone }: { opts: PromptOptions; onDone: (v: string
             if (e.key === 'Enter') { e.preventDefault(); onDone(value); }
             if (e.key === 'Escape') { e.preventDefault(); onDone(null); }
           }}
-          className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+          className="mt-3 w-full rounded-[10px] border border-hairline px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
         />
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={() => onDone(null)} className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">{opts.cancelLabel ?? terjemah(bahasa, 'common.cancel')}</button>
-          <button type="button" onClick={() => onDone(value)} className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700">{opts.confirmLabel ?? terjemah(bahasa, 'ui.ok')}</button>
+          <button type="button" onClick={() => onDone(null)} className="rounded-[10px] px-3 py-1.5 text-sm font-medium text-ink-muted hover:bg-canvas">{opts.cancelLabel ?? terjemah(bahasa, 'common.cancel')}</button>
+          <button type="button" onClick={() => onDone(value)} className="rounded-[10px] bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:opacity-90">{opts.confirmLabel ?? terjemah(bahasa, 'ui.ok')}</button>
         </div>
       </div>
     </div>
@@ -74,14 +74,14 @@ function PromptModal({ opts, onDone }: { opts: PromptOptions; onDone: (v: string
 function ConfirmModal({ opts, onDone }: { opts: ConfirmOptions; onDone: (ok: boolean) => void }) {
   // Bahasa disimpan sekali ketika modal dibuka, bukan semasa setiap render.
   const [bahasa] = useState(bahasaModal);
-  const confirmClass = (opts.tone ?? 'default') === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-indigo-600 hover:bg-indigo-700';
+  const confirmClass = (opts.tone ?? 'default') === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-90';
   return (
     <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/40 px-4" onMouseDown={() => onDone(false)}>
-      <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="text-base font-semibold text-slate-900">{opts.title}</div>
-        {opts.description && <div className="mt-1 text-sm text-slate-500">{opts.description}</div>}
+      <div className="w-full max-w-md rounded-[14px] bg-white p-5 shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="text-base font-semibold text-ink-strong">{opts.title}</div>
+        {opts.description && <div className="mt-1 text-sm text-ink-faint">{opts.description}</div>}
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={() => onDone(false)} className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">{opts.cancelLabel ?? terjemah(bahasa, 'common.cancel')}</button>
+          <button type="button" onClick={() => onDone(false)} className="rounded-[10px] px-3 py-1.5 text-sm font-medium text-ink-muted hover:bg-canvas">{opts.cancelLabel ?? terjemah(bahasa, 'common.cancel')}</button>
           <button type="button" onClick={() => onDone(true)} className={`rounded-lg ${confirmClass} px-4 py-1.5 text-sm font-semibold text-white`}>{opts.confirmLabel ?? terjemah(bahasa, 'common.confirm')}</button>
         </div>
       </div>
