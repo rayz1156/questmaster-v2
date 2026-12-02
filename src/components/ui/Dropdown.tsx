@@ -37,6 +37,10 @@ export default function Dropdown({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  // KZ-V4-19B: kedudukan menu `fixed` dikira daripada butang pencetus, supaya
+  // menu tidak dipotong oleh bekas induk yang `overflow-hidden` (contoh kad
+  // kepala kelas) dan sentiasa berada dalam skrin telefon.
+  const [kedudukan, setKedudukan] = useState<{ top: number; left?: number; right?: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLSpanElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -58,19 +62,39 @@ export default function Dropdown({
         fokusPencetus();
       }
     };
+    // Kira kedudukan menu relatif kepada tetingkap.
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (rect) {
+      const lebarMenu = 200;
+      const jarak = 8;
+      if (align === "left") {
+        const kiri = Math.max(jarak, Math.min(rect.left, window.innerWidth - lebarMenu - jarak));
+        setKedudukan({ top: rect.bottom + 4, left: kiri });
+      } else {
+        const kanan = Math.max(jarak, window.innerWidth - rect.right);
+        setKedudukan({ top: rect.bottom + 4, right: kanan });
+      }
+    }
+    // Menu `fixed` tidak bergerak bersama halaman: tutup apabila skrol atau saiz berubah.
+    const tutupGerak = () => setOpen(false);
+    window.addEventListener("scroll", tutupGerak, true);
+    window.addEventListener("resize", tutupGerak);
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
     // Fokuskan item pertama yang aktif apabila menu dibuka.
     const t = window.setTimeout(() => {
       const fokus = menuRef.current?.querySelector<HTMLElement>("button:not(:disabled)");
-      fokus?.focus();
+      fokus?.focus({ preventScroll: true });
     }, 0);
     return () => {
+      setKedudukan(null);
+      window.removeEventListener("scroll", tutupGerak, true);
+      window.removeEventListener("resize", tutupGerak);
       document.removeEventListener("mousedown", away);
       document.removeEventListener("keydown", esc);
       window.clearTimeout(t);
     };
-  }, [open]);
+  }, [open, align]);
 
   const gerakFokus = (arah: 1 | -1) => {
     const butang = Array.from(
@@ -126,15 +150,18 @@ export default function Dropdown({
           toggle: () => setOpen((v) => !v),
         })}
       </span>
-      {open && (
+      {open && kedudukan && (
         <div
           ref={menuRef}
           role="menu"
           aria-label={label}
-          className={`absolute z-50 mt-1 min-w-[180px] bg-white rounded-[14px] border border-kz-line py-1.5 ${
-            align === "right" ? "right-0" : "left-0"
-          }`}
-          style={{ boxShadow: "0 3px 12px 1px rgba(44, 55, 130, 0.15)" }}
+          className="fixed z-[70] min-w-[180px] max-w-[calc(100vw-16px)] bg-white rounded-[14px] border border-kz-line py-1.5"
+          style={{
+            boxShadow: "0 3px 12px 1px rgba(44, 55, 130, 0.15)",
+            top: kedudukan.top,
+            left: kedudukan.left,
+            right: kedudukan.right,
+          }}
         >
           {normal.map((it, i) => (
             <Baris key={i} it={it} />
