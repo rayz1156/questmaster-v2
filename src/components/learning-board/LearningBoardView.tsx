@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { formatDuration, hostnameFromUrl, type LearningCard, type LearningCardType, type LearningColumn } from '@/lib/learning-boards';
 import VideoLightbox from './VideoLightbox';
 import ImageLightbox from './ImageLightbox';
@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useCapabilities } from '@/lib/useCapabilities';
 import { showPrompt, showConfirm } from '@/components/ui/promptModal';
 import { importLearningBoardFromClass, listMyEducatorClasses } from '@/lib/data';
+import type { EducatorClassRow } from '@/lib/types';
 import { mampatImej } from '@/lib/mampatImej';
 import { FolderInput } from 'lucide-react';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
@@ -52,7 +53,7 @@ export default function LearningBoardView({ classId, isEditor }: { classId: stri
   const [dragCardId, setDragCardId] = useState<string | null>(null);
   // --- Import learning board from another class ---
   const [impOpen, setImpOpen] = useState(false);
-  const [impClasses, setImpClasses] = useState<any[]>([]);
+  const [impClasses, setImpClasses] = useState<EducatorClassRow[]>([]);
   const [impLoading, setImpLoading] = useState(false);
   const [impSourceId, setImpSourceId] = useState('');
   const [impMode, setImpMode] = useState<'replace'|'append'>('append');
@@ -63,7 +64,7 @@ export default function LearningBoardView({ classId, isEditor }: { classId: stri
     setImpLoading(true);
     try {
       const rows = await listMyEducatorClasses();
-      setImpClasses((rows || []).filter((r: any) => r.id !== classId));
+      setImpClasses((rows || []).filter((r) => r.id !== classId));
     } catch (e: any) { setImpErr(e?.message || t('boards.learning.importFailed')); }
     finally { setImpLoading(false); }
   };
@@ -303,7 +304,7 @@ export default function LearningBoardView({ classId, isEditor }: { classId: stri
           <label className="block text-xs font-medium text-ink-muted mb-1">{t('boards.learning.importSource')}</label>
           <select value={impSourceId} onChange={(e)=>setImpSourceId(e.target.value)} disabled={impLoading || impBusy} className="w-full border border-hairline rounded-[10px] px-3 py-2 text-sm mb-4 bg-white">
             <option value="">{impLoading ? t('common.loading') : t('boards.learning.importSelectClass')}</option>
-            {impClasses.map((c:any) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+            {impClasses.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
           </select>
           <label className="block text-xs font-medium text-ink-muted mb-1">{t('boards.learning.importMode')}</label>
           <div className="space-y-1.5 mb-4">
