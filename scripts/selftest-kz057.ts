@@ -80,6 +80,19 @@ function cekRpc(sumber: string, nama: string, param: string) {
 cekRpc(m0090, 'qm_join_team_by_code', 'p_code text');
 cekRpc(m0090, 'qm_team_preview_by_code', 'p_code text');
 
+// Gelagat pembaikan CTO (komit 9e2e0f8, diuji pada DB sebenar): kod pasukan
+// yang sah ialah jemputan ke kelas pasukan; kelas tamat ditolak dan kelas
+// diarkib dianggap kod tidak sah.
+{
+  const mula = m0090.indexOf('create or replace function public.qm_join_team_by_code(');
+  const hujung = m0090.indexOf('$function$;', mula);
+  const blok = mula >= 0 && hujung > mula ? m0090.slice(mula, hujung) : '';
+  semak('0090-rpc-join-jemputan-kelas', blok.includes('insert into public.qm_class_members(class_id, user_id)'), 'RPC memasukkan pelajar ke kelas pasukan jika belum ahli');
+  semak('0090-rpc-join-tolak-kelas-tamat', blok.includes("'This class has ended and is no longer accepting new members'"), 'kelas tamat ditolak');
+  semak('0090-rpc-join-tolak-arkib', /if v_arkib then[\s\S]*?'Invalid team code'/.test(blok), 'kelas diarkib dianggap kod tidak sah');
+  semak('0090-rpc-join-hunt-ahli', /qm_memberships[\s\S]*?hunt_id = v_hunt and m\.user_id = v_uid/.test(blok), 'pasukan hunt tanpa kelas mesti ahli hunt');
+}
+
 semak('0090-revoke-join', m0090.includes('revoke execute on function public.qm_join_team_by_code(text) from public, anon'), 'qm_join_team_by_code direvoke daripada public dan anon');
 semak('0090-revoke-preview', m0090.includes('revoke execute on function public.qm_team_preview_by_code(text) from public, anon'), 'qm_team_preview_by_code direvoke daripada public dan anon');
 semak('0090-grant-authenticated', (m0090.match(/grant execute on function public\.qm_(join_team|team_preview)_by_code\(text\) to authenticated;/g) || []).length === 2, 'kedua-dua RPC diberikan kepada authenticated');
