@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { kiraKemasKiniNamaIntro } from './namaProfil';
 import type { Hunt, Challenge, Team, Submission, Profile, Membership } from './types';
+import type { KunciKamus } from './i18n';
 
 export type { Hunt, Challenge, Team, Submission, Profile, Membership };
 
@@ -65,14 +66,9 @@ export async function listJoinedHunts(): Promise<Hunt[]> {
   if (error) throw error;
   return (data || []).map((r: any) => r.hunt).filter(Boolean) as Hunt[];
 }
-export async function joinHuntByCode(code: string): Promise<Hunt> {
-  const id = await uid(); if (!id) throw new Error('not authed');
-  const { data: hunt, error: e1 } = await supabase.from('qm_hunts').select('*').eq('invite_code', code.trim().toUpperCase()).maybeSingle();
-  if (e1) throw e1; if (!hunt) throw new Error('Invalid code');
-  const { error: e2 } = await supabase.from('qm_memberships').upsert({ hunt_id: hunt.id, user_id: id });
-  if (e2) throw e2;
-  return hunt as Hunt;
-}
+// KZ-057: joinHuntByCode dibuang. Aliran sertai hunt dengan kod tiada lagi
+// dalam UI (tiada halaman/komponen/MCP memanggilnya) dan ia bergantung pada
+// dasar INSERT qm_memberships_self yang ditutup dalam migrasi 0090.
 export async function listMySubmissions(): Promise<Submission[]> {
   const id = await uid(); if (!id) return [];
   const { data, error } = await supabase.from('qm_submissions').select('*').eq('user_id', id).order('created_at', { ascending: false });
@@ -532,32 +528,26 @@ export async function listQuestsForParticipant(): Promise<Hunt[]> {
 }
 
 // === TEAM JOIN CODES ===
-export async function joinTeamByCode(code: string): Promise<{ team_id: string; hunt_id: string }> {
+// KZ-057: sertai pasukan kini melalui RPC SECURITY DEFINER (migrasi 0090).
+// Semakan keahlian kelas, had max_members dan semakan "sudah ahli" berlaku
+// di pelayan; auto-enroll ke kelas tanpa kod telah dibuang (pepijat logik:
+// memasukkan pelajar ke kelas tanpa kod jemputan).
+export async function joinTeamByCode(code: string): Promise<string> {
   const me = await uid(); if (!me) throw new Error('Not signed in');
   const norm = code.trim().toUpperCase();
   if (!norm) throw new Error('Enter a team code');
-  const { data: team, error: e1 } = await supabase.from('qm_teams').select('id, hunt_id, max_members').eq('join_code', norm).maybeSingle();
-  if (e1) throw e1;
-  if (!team) throw new Error('Invalid team code');
-  // auto-enroll in class if not already a member
-  const huntId = (team as any).hunt_id;
-  const { data: hunt } = await supabase.from('qm_hunts').select('class_id').eq('id', huntId).maybeSingle();
-  if (hunt?.class_id) {
-    const { data: membership } = await supabase.from('qm_class_members').select('class_id').eq('class_id', hunt.class_id).eq('user_id', me).maybeSingle();
-    if (!membership) {
-      await supabase.from('qm_class_members').insert({ class_id: hunt.class_id, user_id: me });
-    }
-  }
-  // capacity check
-  const { count } = await supabase.from('qm_team_members').select('*', { count: 'exact', head: true }).eq('team_id', (team as any).id);
-  if ((team as any).max_members && (count || 0) >= (team as any).max_members) throw new Error('This team is full');
-  // already in?
-  const { data: existing } = await supabase.from('qm_team_members').select('team_id').eq('user_id', me).eq('team_id', (team as any).id).maybeSingle();
-  if (!existing) {
-    const { error: e2 } = await supabase.from('qm_team_members').insert({ team_id: (team as any).id, user_id: me });
-    if (e2) throw new Error(e2.message.includes('row-level security') ? 'You must join this class first before joining a team in it.' : e2.message);
-  }
-  return { team_id: (team as any).id, hunt_id: (team as any).hunt_id };
+  const { data, error } = await supabase.rpc('qm_join_team_by_code', { p_code: norm });
+  if (error) throw new Error(error.message);
+  return data as string;
+}
+
+// KZ-057: padanan mesej ralat RPC pasukan kepada kunci i18n sedia ada.
+// Mesej lain (contoh "You must join this class first...") dipaparkan
+// seperti sedia ada, sama seperti sebelum migrasi.
+export function kunciRalatPasukan(mesej: string): KunciKamus | null {
+  if (/team is full/i.test(mesej)) return 'participant.teamFull';
+  if (/Invalid team code/i.test(mesej)) return 'participant.codeNotFound';
+  return null;
 }
 
 export async function regenerateTeamCode(teamId: string): Promise<string> {
@@ -574,11 +564,24 @@ export async function leaveTeam(teamId: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function getTeamByCode(code: string): Promise<any | null> {
-  const norm = code.trim().toUpperCase(); if (!norm) return null;
-  const { data, error } = await supabase.from('qm_teams').select('id, hunt_id, name, join_code, max_members').eq('join_code', norm).maybeSingle();
+// Baris pratonton pasukan seperti yang dipulangkan RPC qm_team_preview_by_code
+// (migrasi 0090). RPC memulangkan nama sahaja; tiada join_code didedahkan.
+export type TeamPreview = {
+  team_id: string;
+  team_name: string;
+  class_name: string | null;
+  member_count: number;
+  max_members: number | null;
+};
+
+// KZ-057: pratonton pasukan dengan kod melalui RPC (menggantikan bacaan
+// terus qm_teams yang dahulinya dibenarkan kepada sesiapa yang log masuk).
+export async function previewTeamByCode(code: string): Promise<TeamPreview | null> {
+  const norm = code.trim().toUpperCase();
+  if (!norm) return null;
+  const { data, error } = await supabase.rpc('qm_team_preview_by_code', { p_code: norm });
   if (error) throw error;
-  return data;
+  return (data && data.length > 0 ? (data[0] as TeamPreview) : null);
 }
 
 // === SELF PROFILE UPDATES ===

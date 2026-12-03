@@ -28,6 +28,7 @@ import {
   leaveTeam,
   renameTeam,
   listTeamMembers,
+  kunciRalatPasukan,
   type Klass,
 } from "@/lib/data";
 import { getBoardForClass } from "@/lib/boards";
@@ -159,7 +160,9 @@ function Inner() {
         setTeams(ts as Kumpulan[]);
       }
     } catch (err: unknown) {
-      setJoinMsg({ type: "err", text: (err as { message?: string })?.message || t("participant.failedToJoinTeam") });
+      const m = String((err as { message?: string })?.message || '');
+      const kunci = kunciRalatPasukan(m);
+      setJoinMsg({ type: "err", text: kunci ? t(kunci) : (m || t("participant.failedToJoinTeam")) });
     } finally {
       setJoinBusy(false);
     }
@@ -177,7 +180,9 @@ function Inner() {
       }
       setExpandedTeam(team.id);
     } catch (err: unknown) {
-      alert((err as { message?: string })?.message || t("participant.failedToJoin"));
+      const m = String((err as { message?: string })?.message || '');
+      const kunci = kunciRalatPasukan(m);
+      alert(kunci ? t(kunci) : (m || t("participant.failedToJoin")));
     }
   }
 

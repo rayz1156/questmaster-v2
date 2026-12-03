@@ -4,12 +4,13 @@
  *
  * Kad tengah gaya AuthSplit: borang Field/Input kit dalam Card kit.
  * Aliran tidak berubah: semak sesi (belum log masuk -> halaman log
- * masuk dengan next), pratonton nama pasukan melalui getTeamByCode
- * apabila kod cukup panjang, dan borang tetap memanggil joinTeamByCode.
+ * masuk dengan next), pratonton nama pasukan melalui previewTeamByCode
+ * (RPC qm_team_preview_by_code, KZ-057) apabila kod cukup panjang, dan
+ * borang tetap memanggil joinTeamByCode (RPC qm_join_team_by_code).
  */
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { joinTeamByCode, getTeamByCode } from '@/lib/data';
+import { joinTeamByCode, previewTeamByCode, kunciRalatPasukan } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 import {
   Alert,
@@ -42,7 +43,7 @@ function Inner() {
   async function lookup(c: string) {
     setErr(null); setPreview(null);
     if (c.length < 4) return;
-    try { const pasukan = await getTeamByCode(c); setPreview(pasukan ? { name: (pasukan as { name: string }).name } : null); }
+    try { const pasukan = await previewTeamByCode(c); setPreview(pasukan ? { name: pasukan.team_name } : null); }
     catch { /* ignore */ }
   }
 
@@ -54,7 +55,11 @@ function Inner() {
       await joinTeamByCode(code);
       setOk(t('participant.joinedTeamRedirecting'));
       setTimeout(() => router.replace('/participant/home'), 800);
-    } catch (e: unknown) { setErr((e as { message?: string })?.message || t('participant.failedToJoin')); }
+    } catch (e: unknown) {
+      const m = String((e as { message?: string })?.message || '');
+      const kunci = kunciRalatPasukan(m);
+      setErr(kunci ? t(kunci) : (m || t('participant.failedToJoin')));
+    }
     finally { setBusy(false); }
   }
 
