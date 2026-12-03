@@ -529,9 +529,9 @@ export async function listQuestsForParticipant(): Promise<Hunt[]> {
 
 // === TEAM JOIN CODES ===
 // KZ-057: sertai pasukan kini melalui RPC SECURITY DEFINER (migrasi 0090).
-// Semakan keahlian kelas, had max_members dan semakan "sudah ahli" berlaku
-// di pelayan; auto-enroll ke kelas tanpa kod telah dibuang (pepijat logik:
-// memasukkan pelajar ke kelas tanpa kod jemputan).
+// Semakan had max_members dan "sudah ahli" berlaku di pelayan. Kod pasukan
+// yang sah juga berfungsi sebagai jemputan kelas: RPC memasukkan pelajar ke
+// kelas pasukan jika belum ahli (kecuali kelas tamat atau diarkib).
 export async function joinTeamByCode(code: string): Promise<string> {
   const me = await uid(); if (!me) throw new Error('Not signed in');
   const norm = code.trim().toUpperCase();

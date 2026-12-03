@@ -123,8 +123,11 @@ drop policy if exists qm_teams_code_lookup on public.qm_teams;
 -- 6) RPC baharu: sertai pasukan dengan kod.
 --    Gelagat mengikut joinTeamByCode sedia ada (data.ts):
 --    - normalisasi huruf besar dan buang ruang;
---    - pasukan kelas: pemanggil WAJIB ahli kelas dan kelas belum tamat;
---    - pasukan hunt: pemanggil WAJIB ahli hunt atau ahli kelas hunt;
+--    - kod pasukan juga berfungsi sebagai jemputan kelas (gelagat lama
+--      joinTeamByCode): jika pemanggil belum ahli kelas pasukan (atau kelas
+--      hunt pasukan), dia dimasukkan ke kelas itu, kecuali kelas tamat atau
+--      diarkib (pembaikan CTO 3 Dis);
+--    - pasukan hunt tanpa kelas: pemanggil WAJIB ahli hunt;
 --    - had max_members dihormati (baris pasukan dikunci FOR UPDATE);
 --    - pemanggil yang sudah ahli tidak berbuat apa-apa (gelagat semasa
 --      membenarkan ahli berada dalam lebih satu pasukan; dikekalkan);
@@ -144,6 +147,9 @@ declare
   v_class uuid;
   v_hunt  uuid;
   v_count integer;
+  v_kelas uuid;
+  v_tamat timestamptz;
+  v_arkib boolean;
 begin
   if v_uid is null then
     raise exception 'Not authenticated';
@@ -164,34 +170,40 @@ begin
     raise exception 'Invalid team code';
   end if;
 
-  if v_class is not null then
-    -- Pasukan kelas.
+  -- Kelas sasaran: kelas pasukan, atau kelas hunt bagi pasukan hunt.
+  v_kelas := v_class;
+  if v_kelas is null and v_hunt is not null then
+    select h.class_id into v_kelas from public.qm_hunts h where h.id = v_hunt;
+  end if;
+
+  if v_kelas is not null then
+    select c.ended_at, coalesce(c.is_archived, false)
+      into v_tamat, v_arkib
+      from public.qm_classes c where c.id = v_kelas;
     if not exists (
       select 1 from public.qm_class_members cm
-      where cm.class_id = v_class and cm.user_id = v_uid
+      where cm.class_id = v_kelas and cm.user_id = v_uid
     ) then
-      raise exception 'You must join this class first before joining a team in it.';
-    end if;
-    if public.qm_is_class_ended(v_class) then
+      -- Kod pasukan yang sah ialah jemputan ke kelas pasukan itu.
+      if v_tamat is not null then
+        raise exception 'This class has ended and is no longer accepting new members';
+      end if;
+      if v_arkib then
+        raise exception 'Invalid team code';
+      end if;
+      insert into public.qm_class_members(class_id, user_id)
+      values (v_kelas, v_uid)
+      on conflict do nothing;
+    elsif v_class is not null and v_tamat is not null then
       raise exception 'This class has ended and is no longer accepting new team members';
     end if;
   else
-    -- Pasukan hunt: ahli hunt ATAU ahli kelas hunt.
+    -- Pasukan hunt tanpa kelas: pemanggil WAJIB ahli hunt.
     if not exists (
-      select 1 from public.qm_hunts h
-      where h.id = v_hunt
-        and (
-          exists (
-            select 1 from public.qm_memberships m
-            where m.hunt_id = h.id and m.user_id = v_uid
-          )
-          or exists (
-            select 1 from public.qm_class_members cm
-            where cm.class_id = h.class_id and cm.user_id = v_uid
-          )
-        )
+      select 1 from public.qm_memberships m
+      where m.hunt_id = v_hunt and m.user_id = v_uid
     ) then
-      raise exception 'You must join this class first before joining a team in it.';
+      raise exception 'You must join this activity first before joining a team in it.';
     end if;
   end if;
 
