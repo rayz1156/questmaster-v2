@@ -68,4 +68,3 @@ export async function pautanPdf(svc: SupabaseClient, rekod: RekodTranskrip, byte
   if (error || !data) throw new Error('Transcript download link unavailable');
   return data.signedUrl;
 }
-

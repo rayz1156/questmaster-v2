@@ -32,4 +32,3 @@ drop function if exists public.qm_transcript_check_sources();
 drop function if exists public.qm_transcript_check_level();
 drop function if exists public.qm_transcript_clear_queue();
 notify pgrst, 'reload schema';
-

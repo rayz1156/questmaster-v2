@@ -51,4 +51,3 @@ export type RekodTranskrip = {
   public_revoked_at: string | null; manage_token: string; generated_at: string;
 };
 export const MOD_HANTAR = ['with_certificate', 'separate', 'certificate_only'] as const;
-

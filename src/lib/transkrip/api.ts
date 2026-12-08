@@ -84,4 +84,3 @@ export function booleanSah(v: unknown): boolean {
   if (typeof v !== 'boolean') throw new RalatTranskrip('Expected a boolean.');
   return v;
 }
-

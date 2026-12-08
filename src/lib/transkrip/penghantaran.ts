@@ -14,4 +14,3 @@ export function tambahanBarisSijil(mod: ModHantar, transcriptId: string | undefi
     ? { transcript_id: transcriptId ?? null, include_transcript: true, delivery_mode: mod }
     : {};
 }
-

@@ -19,7 +19,7 @@ export async function sediaTranskripEmel(
   svc: SupabaseClient, baris: {
     class_id: string; transcript_id: string | null; requested_by: string | null;
     kind: string; certificate_id: string | null;
-  }, participantId: string, sijilBytes: number,
+  }, participantId: string, sijilBytes: number, sijilUrl?: string,
 ): Promise<LampiranTranskrip | null> {
   const ahli = await hasil(svc.from('qm_class_members').select('user_id')
     .eq('class_id', baris.class_id).eq('user_id', participantId).maybeSingle());
@@ -39,10 +39,9 @@ export async function sediaTranskripEmel(
   return {
     teks: emelTranskrip(r.lang, {
       program: r.data.courseName, pdfUrl, publicUrl: r.public_revoked_at ? null : urlSah(r.public_token),
-      manageUrl: urlUrus(r.manage_token),
+      manageUrl: urlUrus(r.manage_token), certificateUrl: hantarPautan ? sijilUrl : undefined,
     }),
     pdf: pdfUrl ? null : { filename: 'transkrip-kemahiran.pdf', content: Buffer.from(bytes), contentType: 'application/pdf' },
     gantiSijil: hantarPautan,
   };
 }
-

@@ -5,5 +5,5 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 
 export function PUT(req: Request, { params }: { params: { id: string } }) {
-  return laluan(() => tagCabaran(req, params.id));
+  return laluan(() => tagCabaran(req, params.id.toLowerCase()));
 }

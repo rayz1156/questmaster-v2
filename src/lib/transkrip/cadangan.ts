@@ -23,4 +23,3 @@ export function cadangkan(kemahiran: Kemahiran[], katalog: Katalog[], frameworkI
   return padanan.sort((a, b) => a.priority - b.priority || a.course.sort_order - b.course.sort_order ||
     a.course.name.localeCompare(b.course.name)).slice(0, 3).map(({ course, reason }) => ({ course, reason }));
 }
-

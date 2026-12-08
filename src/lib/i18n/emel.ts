@@ -293,7 +293,7 @@ export function emelPendidikMenunggu(
 }
 
 export function emelTranskrip(bahasa: Bahasa, nilai: {
-  program: string; pdfUrl: string | null; publicUrl: string | null; manageUrl: string;
+  program: string; pdfUrl: string | null; publicUrl: string | null; manageUrl: string; certificateUrl?: string;
 }): { subject: string; html: string; text: string } {
   const ms = bahasa === 'ms';
   const tajuk = ms ? 'Transkrip Kemahiran AI' : 'AI Skills Transcript';
@@ -302,6 +302,7 @@ export function emelTranskrip(bahasa: Bahasa, nilai: {
   const lampiran = ms ? 'Transkrip anda dilampirkan dalam bentuk PDF.' : 'Your transcript is attached as a PDF.';
   const pautan = [
     [ms ? 'Muat turun PDF (sah 7 hari)' : 'Download the PDF (valid for 7 days)', nilai.pdfUrl],
+    [ms ? 'Muat turun sijil dalam Kuizen' : 'Download the certificate in Kuizen', nilai.certificateUrl],
     [ms ? 'Sahkan transkrip' : 'Verify the transcript', nilai.publicUrl],
     [ms ? 'Urus pautan pengesahan awam' : 'Manage the public verification link', nilai.manageUrl],
   ].filter((p): p is [string, string] => Boolean(p[1]));

@@ -201,4 +201,3 @@ export async function pautanAwam(req: Request, id: string) {
   if (!v) throw new RalatTranskrip('Transcript not found.', 404);
   return json(input.action === 'revoke' ? { revoked: true } : { public_url: urlSah(String(v)) });
 }
-

@@ -40,4 +40,3 @@ export function BorangTarikBalik({ action }: { action: (state: Keadaan, form: Fo
     </div>
   );
 }
-

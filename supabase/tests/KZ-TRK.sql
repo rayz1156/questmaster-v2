@@ -14,6 +14,49 @@ insert into public.qm_classes(id,owner_id,name) values
 insert into public.qm_class_members(class_id,user_id) values
 ('00000000-0000-0000-0000-000000091101','00000000-0000-0000-0000-000000091001'),
 ('00000000-0000-0000-0000-000000091101','00000000-0000-0000-0000-000000091002');
+insert into public.qm_hunts(id,class_id,owner_id,title) values
+('00000000-0000-0000-0000-000000091301','00000000-0000-0000-0000-000000091101','00000000-0000-0000-0000-000000091003','Activity Ujian 1'),
+('00000000-0000-0000-0000-000000091302','00000000-0000-0000-0000-000000091102','00000000-0000-0000-0000-000000091004','Activity Ujian 2');
+insert into public.qm_challenges(id,hunt_id,title) values
+('00000000-0000-0000-0000-000000091401','00000000-0000-0000-0000-000000091301','Challenge Ujian 1'),
+('00000000-0000-0000-0000-000000091402','00000000-0000-0000-0000-000000091302','Challenge Ujian 2');
+
+do $$
+declare v_default uuid;
+begin
+  select id into strict v_default from public.qm_skill_frameworks where is_default;
+  begin
+    insert into public.qm_class_transcript_settings(class_id,framework_id,pre_hunt_id)
+    values('00000000-0000-0000-0000-000000091101',v_default,'00000000-0000-0000-0000-000000091302');
+    raise exception 'Activity silang kelas diterima';
+  exception when check_violation then null;
+  end;
+  insert into public.qm_class_transcript_settings(class_id,framework_id,pre_hunt_id)
+  values('00000000-0000-0000-0000-000000091101',v_default,'00000000-0000-0000-0000-000000091301');
+  perform public.qm_transcript_set_tags('00000000-0000-0000-0000-000000091101',
+    '00000000-0000-0000-0000-000000091003',
+    '[{"challenge_id":"00000000-0000-0000-0000-000000091401","level_nos":[1,2],"skill_label":"Label asal"}]');
+  begin
+    perform public.qm_transcript_set_tags('00000000-0000-0000-0000-000000091101',
+      '00000000-0000-0000-0000-000000091003',
+      '[{"challenge_id":"00000000-0000-0000-0000-000000091401","level_nos":[1],"skill_label":"Ubah"},
+        {"challenge_id":"00000000-0000-0000-0000-000000091402","level_nos":[1],"skill_label":"Silang"}]');
+    raise exception 'Tag silang kelas diterima';
+  exception when check_violation then null;
+  end;
+  if not exists(select 1 from public.qm_challenge_skill_tags
+      where challenge_id='00000000-0000-0000-0000-000000091401' and skill_label='Label asal') then
+    raise exception 'Kelompok tag gagal bergulung balik';
+  end if;
+  begin
+    insert into public.qm_challenge_skill_levels(challenge_id,level_id)
+    select '00000000-0000-0000-0000-000000091401',l.id
+    from public.qm_skill_levels l where l.framework_id<>v_default and l.level_no=1 limit 1;
+    raise exception 'Tahap silang kerangka diterima';
+  exception when check_violation then null;
+  end;
+end $$;
+
 insert into public.qm_transcripts(id,class_id,participant_id,pdf_path,public_token,manage_token,data)
 select ('00000000-0000-0000-0000-00000009120'||n)::uuid,
  '00000000-0000-0000-0000-000000091101',
@@ -58,6 +101,26 @@ select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-00000009
 insert into public.qm_course_catalog(name,framework_id,target_level_no,registration_url)
 select 'Kursus Admin Ujian',id,1,'https://ujian.invalid' from public.qm_skill_frameworks where is_default;
 
+do $$
+declare v uuid;
+begin
+  v := public.qm_transcript_save_framework(
+    '{"code":"trk_fixture","name_ms":"Kerangka Ujian","name_en":"Test Framework",
+      "reference_required":false,"is_default":false,"is_active":true}',
+    '[{"level_no":1,"name_ms":"Tahap Ujian","name_en":"Test Level"}]');
+  if not exists(select 1 from public.qm_skill_levels where framework_id=v and level_no=1) then
+    raise exception 'Simpan kerangka gagal';
+  end if;
+end $$;
+
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000091003"}',true);
+do $$
+begin
+  if not public.qm_transcript_can_tag('00000000-0000-0000-0000-000000091401')
+     or public.qm_transcript_can_tag('00000000-0000-0000-0000-000000091402') then
+    raise exception 'Semakan kelas pendidik gagal';
+  end if;
+end $$;
 set local role anon;
 do $$
 declare v jsonb;
@@ -103,4 +166,3 @@ begin
   end if;
 end $$;
 rollback;
-

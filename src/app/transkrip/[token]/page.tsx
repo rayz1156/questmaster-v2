@@ -84,4 +84,3 @@ export default async function HalamanTranskrip({ params }: { params: { token: st
     </main>
   );
 }
-

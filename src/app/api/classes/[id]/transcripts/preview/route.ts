@@ -5,5 +5,5 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 
 export function POST(req: Request, { params }: { params: { id: string } }) {
-  return laluan(() => pratontonTranskrip(req, params.id));
+  return laluan(() => pratontonTranskrip(req, params.id.toLowerCase()));
 }

@@ -18,6 +18,15 @@ export function kiraMata(cabaran: Cabaran[], lulus: Set<string>): Ukuran {
   }), { earned: 0, total: 0 });
 }
 
+export function ukuranAktiviti(
+  cabaran: Cabaran[], hantaran: Hantaran[], userId: string, pasukan: Set<string>, lulus: Set<string>,
+): Ukuran | null {
+  const ids = new Set(cabaran.map(c => c.id));
+  const sudahDinilai = hantaran.some(h => ids.has(h.challengeId) && ['approved', 'rejected'].includes(h.status) &&
+    (h.teamId ? pasukan.has(h.teamId) : h.userId === userId));
+  return sudahDinilai ? kiraMata(cabaran, lulus) : null;
+}
+
 export function kiraKemahiran(cabaran: Cabaran[], lulus: Set<string>, ambang: number): Kemahiran[] {
   const kumpulan = new Map<string, { kemahiran: Pick<Kemahiran, 'level' | 'levelName' | 'label'>; cabaran: Cabaran[] }>();
   for (const c of cabaran) {
@@ -72,4 +81,3 @@ export function bahagianDipapar(data: DataTranskrip) {
     recommendations: data.recommendations.length > 0,
   };
 }
-

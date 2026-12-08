@@ -176,4 +176,3 @@ export async function padamKatalog(req: Request) {
   if (!rekod) throw new RalatTranskrip('Course not found.', 404);
   return json({ deleted: true, id });
 }
-

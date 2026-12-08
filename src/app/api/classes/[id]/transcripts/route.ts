@@ -5,9 +5,9 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 
 export function GET(req: Request, { params }: { params: { id: string } }) {
-  return laluan(() => senaraiTranskrip(req, params.id));
+  return laluan(() => senaraiTranskrip(req, params.id.toLowerCase()));
 }
 
 export function POST(req: Request, { params }: { params: { id: string } }) {
-  return laluan(() => janaTranskrip(req, params.id));
+  return laluan(() => janaTranskrip(req, params.id.toLowerCase()));
 }

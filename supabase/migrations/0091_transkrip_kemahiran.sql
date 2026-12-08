@@ -332,4 +332,3 @@ grant execute on function public.qm_transcript_save_framework(jsonb,jsonb) to au
 
 
 notify pgrst, 'reload schema';
-

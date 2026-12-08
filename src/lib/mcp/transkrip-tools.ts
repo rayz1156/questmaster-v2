@@ -164,4 +164,3 @@ export const TOOLS_TRANSKRIP: ToolDef[] = [
   alatPautan('revoke'),
   alatPautan('reissue'),
 ];
-

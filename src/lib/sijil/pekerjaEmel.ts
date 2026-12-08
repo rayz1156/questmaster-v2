@@ -342,13 +342,14 @@ async function hantarBaris(
     }
   }
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kuizen.fun').replace(/\/$/, '');
   const trk = b.kind === 'certificate' && b.include_transcript
-    ? await sediaTranskripEmel(svc, b, participantId, lampiran?.content.length ?? 0)
+    ? await sediaTranskripEmel(svc, b, participantId, lampiran?.content.length ?? 0, siteUrl + '/participant/certificates')
       .catch(e => { throw ralatSementara(e instanceof Error ? e.message : 'Transcript unavailable'); })
     : null;
   if (trk?.gantiSijil) lampiran = null;
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kuizen.fun').replace(/\/$/, '');
+
   const sahUrl = sijil ? `${siteUrl}/sijil/${encodeURIComponent(sijil.code)}` : '';
 
   // Templat: override penghantaran, kemudian tetapan lalai pendidik yang

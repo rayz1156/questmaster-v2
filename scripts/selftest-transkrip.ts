@@ -4,7 +4,7 @@ import type { McpSession } from '../src/lib/mcp/session';
 import { emelSijil, emelTranskrip } from '../src/lib/i18n/emel';
 import { bentukEmelSijil } from '../src/lib/transkrip/emel';
 import { cadangkan } from '../src/lib/transkrip/cadangan';
-import { bahagianDipapar, cabaranDiluluskan, kiraBukti, kiraKemahiran, kiraSorotan } from '../src/lib/transkrip/kira';
+import { bahagianDipapar, cabaranDiluluskan, kiraBukti, kiraKemahiran, kiraSorotan, ukuranAktiviti } from '../src/lib/transkrip/kira';
 import { disahkan, jenisBaris, tambahanBarisSijil } from '../src/lib/transkrip/penghantaran';
 import type { Cabaran, DataTranskrip, Katalog } from '../src/lib/transkrip/jenis';
 
@@ -24,6 +24,12 @@ assert.deepEqual(skills.map(k => [k.pct, k.achieved]), [[70, true], [0, false]])
 console.log('PASS mata bertag, pasukan dan ambang');
 
 const pra = { earned: 2, total: 10 };
+const ditolak = [{ challengeId: 'a', userId: 'saya', teamId: null, status: 'rejected' }];
+assert.equal(ukuranAktiviti(cabaran.slice(0, 1), [], 'saya', new Set(), new Set()), null);
+const praSifar = ukuranAktiviti(cabaran.slice(0, 1), ditolak, 'saya', new Set(), new Set());
+assert.deepEqual(praSifar, { earned: 0, total: 70 });
+assert.deepEqual(kiraSorotan([], new Set(), praSifar, { earned: 5, total: 10 }, null, null),
+  [{ kind: 'growth', points: 50 }]);
 const pasca = { earned: 8, total: 10 };
 const sorotan = kiraSorotan(cabaran, lulus, pra, pasca, 8, { rank: 2, total: 8, tiedThrough: 2 });
 assert.deepEqual(sorotan.map(s => s.kind), ['growth', 'challenges', 'hours', 'rank']);
@@ -115,4 +121,3 @@ async function ujiMcp() {
   console.log('6 kumpulan ujian transkrip lulus');
 }
 ujiMcp().catch(e => { console.error(e); process.exitCode = 1; });
-

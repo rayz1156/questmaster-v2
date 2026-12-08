@@ -34,4 +34,3 @@ export default function HalamanUrus({ params }: { params: { token: string } }) {
     </main>
   );
 }
-
