@@ -4,7 +4,7 @@ import { akses, badan, had, idSah, json, pengguna, RalatTranskrip, senaraiId } f
 import { MEDAN_REKOD, logoTranskrip, pdfDaripadaRekod, terbitkan, urlSah } from './keluarkan';
 import { bacaTetapan, hasil, kumpul, pesertaKelas, semua } from './kumpul';
 import { MOD_HANTAR, type Bahasa, type RekodTranskrip } from './jenis';
-import { disahkan, jenisBaris } from './penghantaran';
+import { disahkan, jenisBaris, topengEmel } from './penghantaran';
 import { kadarSesaat, mulaPekerja } from '@/lib/sijil/pekerjaEmel';
 import { pelanEmelKelas } from '@/lib/sijil/kebenaranKelas';
 import { getServiceSupabase } from '@/lib/supabase-route';
@@ -119,13 +119,16 @@ export async function hantarTranskrip(req: Request, classId: string) {
   const { kind, include_transcript } = jenisBaris(mod);
   type Sijil = { id: string; participant_id: string; pdf_path: string };
   type Transkrip = { id: string; participant_id: string };
-  const [sijil, transkrip] = ids.length ? await Promise.all([
+  const [sijil, transkrip, profil] = ids.length ? await Promise.all([
     kind === 'certificate' ? hasil(svc.from('qm_certificates').select('id,participant_id,pdf_path')
       .eq('class_id', classId).is('revoked_at', null).not('pdf_path', 'is', null)
       .in('participant_id', ids).order('issued_at', { ascending: false }).returns<Sijil[]>()) : [],
     mod !== 'certificate_only' ? hasil(svc.from('qm_transcripts').select('id,participant_id').eq('class_id', classId)
       .in('participant_id', ids).returns<Transkrip[]>()) : [],
-  ]) : [[], []];
+    hasil(svc.from('qm_profiles').select('id,display_name').in('id', ids)
+      .returns<{ id: string; display_name: string | null }[]>()),
+  ]) : [[], [], []];
+  const namaPeserta = new Map((profil ?? []).map(p => [p.id, p.display_name]));
 
   const [queuedSijil, queuedTranscript] = await Promise.all([
     sijil?.length ? hasil(svc.from('qm_certificate_email_queue').select('certificate_id').in('certificate_id', sijil.map(s => s.id))
@@ -135,7 +138,7 @@ export async function hantarTranskrip(req: Request, classId: string) {
   ]);
   const certAktif = new Set((queuedSijil ?? []).map(r => r.certificate_id));
   const trkAktif = new Set((queuedTranscript ?? []).map(r => r.transcript_id));
-  const recipients: { participant_id: string; email: string; certificate_id: string | null; transcript_id: string | null }[] = [];
+  const sasaran: { participant_id: string; name: string | null; masked_email: string; certificate_id: string | null; transcript_id: string | null }[] = [];
   for (let i = 0; i < ids.length; i += 5) {
     const hasilKumpulan = await Promise.all(ids.slice(i, i + 5).map(async participant_id => {
       const cert = sijil?.find(s => s.participant_id === participant_id);
@@ -146,25 +149,28 @@ export async function hantarTranskrip(req: Request, classId: string) {
       if ((cert && certAktif.has(cert.id)) || (trk && trkAktif.has(trk.id))) return tolak('Already queued.');
       const { data, error } = await svc.auth.admin.getUserById(participant_id);
       if (error && error.status !== 404) throw new Error(error.message);
-      const email = data?.user?.email;
-      if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return tolak('No valid email address.');
-      return { recipient: { participant_id, email, certificate_id: cert?.id ?? null, transcript_id: trk?.id ?? null } };
+      const masked_email = topengEmel(data?.user?.email ?? '');
+      if (!masked_email) return tolak('No valid email address.');
+      const displayName = namaPeserta.get(participant_id)?.trim();
+      const name = displayName && !displayName.includes('@') ? displayName : null;
+      return { recipient: { participant_id, name, masked_email, certificate_id: cert?.id ?? null, transcript_id: trk?.id ?? null } };
     }));
     for (const r of hasilKumpulan) {
       if ('skip' in r) skipped.push(r.skip);
-      else recipients.push(r.recipient);
+      else sasaran.push(r.recipient);
     }
   }
-  const masa = Math.ceil(recipients.length / kadarSesaat());
+  const recipients = sasaran.map(({ name, masked_email }) => ({ name, masked_email }));
+  const masa = Math.ceil(sasaran.length / kadarSesaat());
   const respons = { dry_run: !sahkan, mode: mod, recipients, skipped, estimated_seconds: masa, remaining_ids: sah.slice(ids.length) };
-  if (!sahkan || !recipients.length) return json({ ...respons, queued: 0 });
+  if (!sahkan || !sasaran.length) return json({ ...respons, queued: 0 });
   if (!(process.env.SMTP_HOST || process.env.BREVO_SMTP_HOST) ||
       !(process.env.SMTP_USER || process.env.BREVO_SMTP_USER)) {
     throw new RalatTranskrip('SMTP not configured', 500);
   }
   const requested = randomUUID();
   let queued = 0;
-  for (const r of recipients) {
+  for (const r of sasaran) {
     const { error } = await svc.from('qm_certificate_email_queue').insert({
       kind, include_transcript, class_id: classId, participant_id: r.participant_id, certificate_id: r.certificate_id,
       transcript_id: r.transcript_id, delivery_mode: mod, requested_by: user.id,

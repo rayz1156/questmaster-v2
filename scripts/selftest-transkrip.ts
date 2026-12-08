@@ -5,7 +5,7 @@ import { emelSijil, emelTranskrip } from '../src/lib/i18n/emel';
 import { bentukEmelSijil } from '../src/lib/transkrip/emel';
 import { cadangkan } from '../src/lib/transkrip/cadangan';
 import { bahagianDipapar, cabaranDiluluskan, kiraBukti, kiraKemahiran, kiraSorotan, ukuranAktiviti } from '../src/lib/transkrip/kira';
-import { disahkan, jenisBaris, tambahanBarisSijil } from '../src/lib/transkrip/penghantaran';
+import { disahkan, jenisBaris, tambahanBarisSijil, topengEmel } from '../src/lib/transkrip/penghantaran';
 import type { Cabaran, DataTranskrip, Katalog } from '../src/lib/transkrip/jenis';
 
 const cabaran: Cabaran[] = [
@@ -65,7 +65,10 @@ assert.deepEqual(jenisBaris('with_certificate'), { kind: 'certificate', include_
 assert.deepEqual(jenisBaris('separate'), { kind: 'transcript', include_transcript: false });
 const sijilAsal = { certificate_id: 's', class_id: 'k', idempotency_key: 'j' };
 assert.deepEqual({ ...sijilAsal, ...tambahanBarisSijil('certificate_only', 't') }, sijilAsal);
-console.log('PASS pengesahan ketat, tiga mod dan baris sijil asal');
+assert.equal(topengEmel('aisyah@gmail.com'), 'a***@g***.com');
+assert.equal(topengEmel('nama+kelas@sub.kelas.edu.my'), 'n***@s***.my');
+for (const alamat of ['', 'peserta', 'p@localhost', 'p@.com', 'p@u.com b@c.com']) assert.equal(topengEmel(alamat), null);
+console.log('PASS pengesahan ketat, tiga mod, alamat bertopeng dan baris sijil asal');
 for (const adaLampiran of [true, false]) {
   const asal = emelSijil('ms', {
     adaLampiran, program: 'Kursus Contoh', kod: 'ABC', senaraiUrl: 'https://contoh.invalid/sijil',
