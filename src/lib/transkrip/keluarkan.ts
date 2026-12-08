@@ -7,7 +7,7 @@ import { janaPdf } from './janaPdf';
 import { hasil } from './kumpul';
 
 export const MEDAN_REKOD = 'id,class_id,participant_id,certificate_id,data,lang,pdf_path,public_token,public_revoked_at,manage_token,generated_at';
-const ASAS = (process.env.MCP_PUBLIC_URL ?? 'https://kuizen.fun').replace(/\/$/, '');
+const ASAS = (process.env.NEXT_PUBLIC_SITE_URL || process.env.MCP_PUBLIC_URL || 'https://kuizen.fun').replace(/\/$/, '');
 
 export function urlSah(token: string) {
   return ASAS + '/transkrip/' + token;

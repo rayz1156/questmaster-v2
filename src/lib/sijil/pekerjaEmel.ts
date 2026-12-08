@@ -347,7 +347,13 @@ async function hantarBaris(
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kuizen.fun').replace(/\/$/, '');
   const trk = b.kind === 'certificate' && b.include_transcript
     ? await sediaTranskripEmel(svc, b, participantId, saizSijil, siteUrl + '/participant/certificates')
-      .catch(e => { throw ralatSementara(e instanceof Error ? e.message : 'Transcript unavailable'); })
+      .catch(e => {
+        if (b.attempts < MAX_CUBAAN) {
+          throw ralatSementara(e instanceof Error ? e.message : 'Transcript unavailable');
+        }
+        console.warn('[emel-sijil] Hantar sijil tanpa transkrip selepas cubaan terakhir.', b.certificate_id);
+        return null;
+      })
     : null;
   if (trk?.gantiSijil) lampiran = null;
 
