@@ -291,3 +291,30 @@ export function emelPendidikMenunggu(
       </div>`,
   };
 }
+
+export function emelTranskrip(bahasa: Bahasa, nilai: {
+  program: string; pdfUrl: string | null; publicUrl: string | null; manageUrl: string;
+}): { subject: string; html: string; text: string } {
+  const ms = bahasa === 'ms';
+  const tajuk = ms ? 'Transkrip Kemahiran AI' : 'AI Skills Transcript';
+  const ayat = ms ? 'Transkrip kemahiran anda untuk program ini sudah sedia.'
+    : 'Your skills transcript for this course is ready.';
+  const lampiran = ms ? 'Transkrip anda dilampirkan dalam bentuk PDF.' : 'Your transcript is attached as a PDF.';
+  const pautan = [
+    [ms ? 'Muat turun PDF (sah 7 hari)' : 'Download the PDF (valid for 7 days)', nilai.pdfUrl],
+    [ms ? 'Sahkan transkrip' : 'Verify the transcript', nilai.publicUrl],
+    [ms ? 'Urus pautan pengesahan awam' : 'Manage the public verification link', nilai.manageUrl],
+  ].filter((p): p is [string, string] => Boolean(p[1]));
+  const teks = [ayat, nilai.program, ...(!nilai.pdfUrl ? [lampiran] : []), ...pautan.map(([label, url]) => label + ': ' + url)];
+  return {
+    subject: (tajuk + ': ' + nilai.program).replace(/[\r\n]+/g, ' ').slice(0, 200),
+    text: teks.join('\n\n'),
+    html: '<div><h2>' + tajuk + '</h2><p>' + ayat + '</p><p>' + escapeHtml(nilai.program) + '</p>' +
+      (!nilai.pdfUrl ? '<p>' + lampiran + '</p>' : '') +
+      pautan.map(([label, url]) => '<p><a href="' + escapeHtml(url) + '">' + escapeHtml(label) + '</a></p>').join('') + '</div>',
+  };
+}
+
+export function tambahEmelTranskrip(sijil: ReturnType<typeof emelSijil>, trk: ReturnType<typeof emelTranskrip>) {
+  return { ...sijil, text: sijil.text + '\n\n' + trk.text, html: sijil.html + trk.html };
+}

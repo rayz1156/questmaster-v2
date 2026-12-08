@@ -29,6 +29,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { getServiceSupabase } from '@/lib/supabase-route';
 import { MAKS_LAMPIRAN, pathSelamat } from '@/lib/sijil/emelSijil';
 import { emelSijil } from '@/lib/i18n/emel';
+import { bentukEmelSijil, sediaTranskripEmel } from '@/lib/transkrip/emel';
 import { formatTarikhBm } from '@/lib/sijil/janaPdf';
 import { janaToken, urlKemaskiniNama } from '@/lib/sijil/namaPenuh';
 import { hantarSusulanKajian, type SebabBatal } from '@/lib/kajian-solo-emel';
@@ -168,7 +169,9 @@ type BarisGilir = {
   class_id: string;
   participant_id: string | null;
   template_id: string | null;
-  kind: 'certificate' | 'name_updated' | 'name_request' | 'research_followup';
+  kind: 'certificate' | 'name_updated' | 'name_request' | 'research_followup' | 'transcript';
+  transcript_id: string | null;
+  include_transcript: boolean;
   /** KZ-UTT Fasa 4: baris susulan kajian bagi kind research_followup. */
   followup_id: string | null;
   name_link_purpose: 'after_issue' | 'before_issue' | null;
@@ -311,6 +314,18 @@ async function hantarBaris(
     throw e;
   }
 
+  if (b.kind === 'transcript') {
+    const trk = await sediaTranskripEmel(svc, b, participantId, 0)
+      .catch(e => { throw ralatSementara(e instanceof Error ? e.message : 'Transcript unavailable'); });
+    if (!trk) return { hasil: 'cancelled', lampiran: false };
+    await smtp.t.sendMail({
+      from: smtp.dari, to: emel, ...trk.teks,
+      messageId: '<' + b.idempotency_key.replace(/[^A-Za-z0-9.:-]/g, '') + '@kuizen.fun>',
+      attachments: trk.pdf ? [trk.pdf] : undefined,
+    });
+    return { hasil: 'sent', lampiran: Boolean(trk.pdf) };
+  }
+
   // Lampiran PDF (pathSelamat: folder kelas, nama selamat, .pdf).
   let lampiran: { filename: string; content: Buffer; contentType: string } | null = null;
   if (sijil && pathSelamat(sijil.pdf_path, b.class_id)) {
@@ -326,6 +341,12 @@ async function hantarBaris(
       lampiran = null;
     }
   }
+
+  const trk = b.kind === 'certificate' && b.include_transcript
+    ? await sediaTranskripEmel(svc, b, participantId, lampiran?.content.length ?? 0)
+      .catch(e => { throw ralatSementara(e instanceof Error ? e.message : 'Transcript unavailable'); })
+    : null;
+  if (trk?.gantiSijil) lampiran = null;
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kuizen.fun').replace(/\/$/, '');
   const sahUrl = sijil ? `${siteUrl}/sijil/${encodeURIComponent(sijil.code)}` : '';
@@ -424,11 +445,8 @@ async function hantarBaris(
     from: dari,
     to: emel,
     ...(balasKe ? { replyTo: balasKe } : {}),
-    subject: kandungan.subject,
-    text: kandungan.text,
-    html: kandungan.html,
+    ...bentukEmelSijil(kandungan, lampiran, trk ?? undefined),
     messageId: `<${b.idempotency_key.replace(/[^A-Za-z0-9.:-]/g, '')}@kuizen.fun>`,
-    attachments: lampiran ? [lampiran] : undefined,
   });
 
   return { hasil: 'sent', lampiran: !!lampiran };
@@ -581,7 +599,7 @@ async function gelung(k: KeadaanPekerja): Promise<void> {
               .from('qm_certificate_email_queue')
               .update({
                 status: 'cancelled',
-                last_error: 'Certificate revoked or not found.',
+                last_error: b.kind === 'transcript' ? 'Transcript or class membership not found.' : 'Certificate revoked or not found.',
                 locked_at: null,
                 updated_at: new Date().toISOString(),
               })

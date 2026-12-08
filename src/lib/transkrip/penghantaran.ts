@@ -10,8 +10,8 @@ export function disahkan(nilai: unknown): boolean {
 }
 
 export function tambahanBarisSijil(mod: ModHantar, transcriptId: string | undefined) {
-  return mod === 'with_certificate' && transcriptId
-    ? { transcript_id: transcriptId, include_transcript: true, delivery_mode: mod }
+  return mod === 'with_certificate'
+    ? { transcript_id: transcriptId ?? null, include_transcript: true, delivery_mode: mod }
     : {};
 }
 

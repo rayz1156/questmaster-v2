@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { emelSijil, emelTranskrip } from '../src/lib/i18n/emel';
+import { bentukEmelSijil } from '../src/lib/transkrip/emel';
 import { cadangkan } from '../src/lib/transkrip/cadangan';
 import { bahagianDipapar, cabaranDiluluskan, kiraBukti, kiraKemahiran, kiraSorotan } from '../src/lib/transkrip/kira';
 import { disahkan, jenisBaris, tambahanBarisSijil } from '../src/lib/transkrip/penghantaran';
@@ -56,5 +58,24 @@ assert.deepEqual(jenisBaris('separate'), { kind: 'transcript', include_transcrip
 const sijilAsal = { certificate_id: 's', class_id: 'k', idempotency_key: 'j' };
 assert.deepEqual({ ...sijilAsal, ...tambahanBarisSijil('certificate_only', 't') }, sijilAsal);
 console.log('PASS pengesahan ketat, tiga mod dan baris sijil asal');
-console.log('4 kumpulan ujian transkrip lulus');
+for (const adaLampiran of [true, false]) {
+  const asal = emelSijil('ms', {
+    adaLampiran, program: 'Kursus Contoh', kod: 'ABC', senaraiUrl: 'https://contoh.invalid/sijil',
+    sahUrl: 'https://contoh.invalid/sijil/ABC',
+  });
+  const cert = { filename: 'Sijil.pdf', content: Buffer.from('sijil'), contentType: 'application/pdf' };
+  assert.deepEqual(bentukEmelSijil(asal, adaLampiran ? cert : null), {
+    ...asal, attachments: adaLampiran ? [cert] : undefined,
+  });
+  const teks = emelTranskrip('ms', {
+    program: '<Kursus>', pdfUrl: 'https://contoh.invalid/pdf', publicUrl: null,
+    manageUrl: 'https://contoh.invalid/urus',
+  });
+  const gabung = bentukEmelSijil(asal, cert, { teks, pdf: null, gantiSijil: true });
+  assert.equal(gabung.attachments, undefined);
+  assert.match(gabung.text, /https:\/\/contoh\.invalid\/urus/);
+  assert.match(gabung.html, /&lt;Kursus&gt;/);
+}
+console.log('PASS kandungan dan lampiran sijil asal, pautan gantian dan escaping');
+console.log('5 kumpulan ujian transkrip lulus');
 

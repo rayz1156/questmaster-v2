@@ -30,6 +30,7 @@ import { dalamHad } from '@/lib/hadKadar';
 import { tapiskanIdSijil } from '@/lib/sijil/keluarkan';
 import { kadarSesaat, mulaPekerja, tungguSelesai } from '@/lib/sijil/pekerjaEmel';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { tambahanBarisSijil } from '@/lib/transkrip/penghantaran';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -107,6 +108,25 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const baris = (sasaran ?? []) as { certificate_id: string; email: string | null }[];
 
   const svc = getServiceSupabase();
+  const { data: tetapan } = await svc.from('qm_class_transcript_settings')
+    .select('delivery_mode').eq('class_id', classId).maybeSingle();
+  const gabung = tetapan?.delivery_mode === 'with_certificate';
+  const transkripSijil = new Map<string, string>();
+  if (gabung && baris.length) {
+    const { data: certs, error: errSijil } = await svc.from('qm_certificates').select('id,participant_id')
+      .eq('class_id', classId).in('id', baris.map(b => b.certificate_id));
+    if (errSijil) return ralatJson('Could not look up transcripts.', 500);
+    if (certs?.length) {
+      const { data: trks, error: errTrk } = await svc.from('qm_transcripts').select('id,participant_id')
+        .eq('class_id', classId).in('participant_id', certs.map(c => c.participant_id));
+      if (errTrk) return ralatJson('Could not look up transcripts.', 500);
+      const ikutPeserta = new Map((trks ?? []).map(t => [t.participant_id, t.id]));
+      for (const c of certs) {
+        const id = ikutPeserta.get(c.participant_id);
+        if (id) transkripSijil.set(c.id, id);
+      }
+    }
+  }
   // Sijil yang diminta tetapi sudah diemel (tanpa resend) dilaporkan already_sent.
   let alreadySent = 0;
   if (certificateIds.length > 0 && !resend) {
@@ -138,6 +158,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         idempotency_key: `${b.certificate_id}:${resend ? 'resend' : 'send'}:${kumpulan}`,
         subject_override: subjek,
         body_override: isi,
+        ...(gabung ? tambahanBarisSijil('with_certificate', transkripSijil.get(b.certificate_id)) : {}),
       })
       .select('id, certificate_id')
       .single();
