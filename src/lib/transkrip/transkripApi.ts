@@ -182,7 +182,8 @@ export async function hantarTranskrip(req: Request, classId: string) {
 
 export async function muatTurun(req: Request, id: string) {
   const { supa } = await pengguna(req);
-  const r = await hasil(supa.from('qm_transcripts').select(MEDAN_REKOD).eq('id', idSah(id)).maybeSingle<RekodTranskrip>());
+  const r = await hasil(supa.from('qm_transcripts').select('data,class_id,public_token').eq('id', idSah(id))
+    .maybeSingle<Pick<RekodTranskrip, 'data' | 'class_id' | 'public_token'>>());
   if (!r) throw new RalatTranskrip('Transcript not found.', 404);
   const bytes = await pdfDaripadaRekod(getServiceSupabase(), r);
   return new NextResponse(Buffer.from(bytes), { headers: {

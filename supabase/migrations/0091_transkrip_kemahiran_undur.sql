@@ -20,6 +20,7 @@ drop function if exists public.qm_verify_transcript(text);
 drop function if exists public.qm_transcript_revoke_by_manage_token(text);
 drop function if exists public.qm_transcript_revoke_link(uuid);
 drop function if exists public.qm_transcript_reissue_link(uuid);
+-- DROP TABLE turut membuang geran SELECT per lajur pada qm_transcripts.
 drop table if exists public.qm_transcripts;
 drop table if exists public.qm_challenge_skill_levels;
 drop table if exists public.qm_challenge_skill_tags;

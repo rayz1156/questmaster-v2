@@ -73,6 +73,11 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000091001"}',true);
 do $$
 begin
+  begin
+    perform t.manage_token from public.qm_transcripts t where t.participant_id=auth.uid();
+    raise exception 'Peserta boleh membaca token urus';
+  exception when insufficient_privilege then null;
+  end;
   if (select count(*) from public.qm_transcripts where class_id='00000000-0000-0000-0000-000000091101') <> 1
      or exists(select 1 from public.qm_transcripts where id='00000000-0000-0000-0000-000000091202') then
     raise exception 'RLS peserta gagal';
@@ -121,6 +126,14 @@ begin
     raise exception 'Semakan kelas pendidik gagal';
   end if;
 end $$;
+set local role service_role;
+do $$
+begin
+  if not exists(select 1 from public.qm_transcripts where manage_token=lpad('3',32,'0')) then
+    raise exception 'Service role tidak boleh membaca token urus';
+  end if;
+end $$;
+
 set local role anon;
 do $$
 declare v jsonb;

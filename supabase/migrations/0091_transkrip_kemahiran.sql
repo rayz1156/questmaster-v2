@@ -144,10 +144,9 @@ begin
     'qm_challenge_skill_tags','qm_challenge_skill_levels','qm_transcripts','qm_course_catalog'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
-    execute format('grant select on public.%I to authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to service_role', t);
     if t <> 'qm_transcripts' then
-      execute format('grant insert, update, delete on public.%I to authenticated', t);
+      execute format('grant select, insert, update, delete on public.%I to authenticated', t);
     end if;
   end loop;
   foreach t in array array['qm_skill_frameworks','qm_skill_levels','qm_course_catalog'] loop
@@ -167,6 +166,11 @@ drop policy if exists transcript_educator on public.qm_class_transcript_settings
 create policy transcript_educator on public.qm_class_transcript_settings for all to authenticated
 using (public.qm_certificate_is_educator(class_id) or public.qm_admin_aktif())
 with check (public.qm_certificate_is_educator(class_id) or public.qm_admin_aktif());
+-- Token urus peribadi hanya dibaca oleh pelayan untuk penghantaran e-mel.
+revoke select (manage_token) on public.qm_transcripts from public, anon, authenticated;
+grant select (id, class_id, participant_id, certificate_id, data, lang, pdf_path, public_token,
+  public_revoked_at, generated_at, generated_by, updated_at) on public.qm_transcripts to authenticated;
+
 drop policy if exists transcript_read on public.qm_transcripts;
 create policy transcript_read on public.qm_transcripts for select to authenticated
 using (participant_id=auth.uid() or public.qm_certificate_is_educator(class_id) or public.qm_admin_aktif());

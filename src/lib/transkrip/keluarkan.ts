@@ -53,7 +53,9 @@ export async function terbitkan(
   return rekod;
 }
 
-export async function pdfDaripadaRekod(svc: SupabaseClient, rekod: RekodTranskrip) {
+export async function pdfDaripadaRekod(
+  svc: SupabaseClient, rekod: Pick<RekodTranskrip, 'data' | 'class_id' | 'public_token'>,
+) {
   const templat = await hasil(svc.from('qm_certificate_templates').select('logo_path').eq('class_id', rekod.class_id)
     .eq('is_active', true).maybeSingle<{ logo_path: string | null }>());
   const logo = await logoTranskrip(svc, templat?.logo_path ?? null);
