@@ -127,17 +127,17 @@ create trigger qm_transcript_check_level before insert or update on public.qm_ch
 for each row execute function public.qm_transcript_check_level();
 
 create or replace function public.qm_transcript_can_tag(p_challenge uuid)
-returns boolean language sql stable security definer set search_path = public, pg_temp as $
+returns boolean language sql stable security definer set search_path = public, pg_temp as $$
   select auth.uid() is not null and exists (
     select 1 from public.qm_challenges c join public.qm_hunts h on h.id=c.hunt_id
     where c.id=p_challenge and h.class_id is not null
       and (public.qm_certificate_is_educator(h.class_id) or public.qm_admin_aktif())
   )
-$;
+$$;
 revoke all on function public.qm_transcript_can_tag(uuid) from public, anon, authenticated;
 grant execute on function public.qm_transcript_can_tag(uuid) to authenticated;
 
-do $
+do $$
 declare t text;
 begin
   foreach t in array array['qm_skill_frameworks','qm_skill_levels','qm_class_transcript_settings',
