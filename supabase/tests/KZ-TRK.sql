@@ -162,6 +162,36 @@ begin
 end $$;
 reset role;
 
+-- Token Bearer yang belum luput tidak memberi akses kepada akaun digantung.
+update public.qm_profiles set suspended=true where id in (
+  '00000000-0000-0000-0000-000000091001', '00000000-0000-0000-0000-000000091003'
+);
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000091001"}',true);
+do $$
+begin
+  if public.qm_transcript_pengguna_aktif() or exists(select 1 from public.qm_transcripts) then
+    raise exception 'Peserta digantung masih boleh membaca transkrip';
+  end if;
+  if public.qm_transcript_revoke_link('00000000-0000-0000-0000-000000091201') then
+    raise exception 'Peserta digantung masih boleh menarik balik pautan';
+  end if;
+  if public.qm_transcript_reissue_link('00000000-0000-0000-0000-000000091201') is not null then
+    raise exception 'Peserta digantung masih boleh mengeluarkan pautan';
+  end if;
+end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000091003"}',true);
+do $$
+begin
+  if public.qm_transcript_can_tag('00000000-0000-0000-0000-000000091401')
+     or exists(select 1 from public.qm_class_transcript_settings)
+     or exists(select 1 from public.qm_challenge_skill_tags)
+     or exists(select 1 from public.qm_transcripts) then
+    raise exception 'Pendidik digantung masih mempunyai akses transkrip';
+  end if;
+end $$;
+reset role;
+
 -- Uji keadaan CHECK bagi baris lama tanpa bergantung pada fixture sijil/kajian.
 create temp table trk_queue_check (like public.qm_certificate_email_queue including constraints including defaults);
 insert into trk_queue_check(kind,class_id,idempotency_key,certificate_id,participant_id,followup_id,transcript_id)

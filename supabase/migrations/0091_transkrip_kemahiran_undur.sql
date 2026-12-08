@@ -29,6 +29,7 @@ drop table if exists public.qm_course_catalog;
 drop table if exists public.qm_skill_levels;
 drop table if exists public.qm_skill_frameworks;
 drop function if exists public.qm_transcript_can_tag(uuid);
+drop function if exists public.qm_transcript_pengguna_aktif();
 drop function if exists public.qm_transcript_check_sources();
 drop function if exists public.qm_transcript_check_level();
 drop function if exists public.qm_transcript_clear_queue();

@@ -126,9 +126,16 @@ drop trigger if exists qm_transcript_check_level on public.qm_challenge_skill_le
 create trigger qm_transcript_check_level before insert or update on public.qm_challenge_skill_levels
 for each row execute function public.qm_transcript_check_level();
 
+create or replace function public.qm_transcript_pengguna_aktif()
+returns boolean language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (select 1 from public.qm_profiles p where p.id=auth.uid() and not p.suspended)
+$$;
+revoke all on function public.qm_transcript_pengguna_aktif() from public, anon, authenticated;
+grant execute on function public.qm_transcript_pengguna_aktif() to authenticated;
+
 create or replace function public.qm_transcript_can_tag(p_challenge uuid)
 returns boolean language sql stable security definer set search_path = public, pg_temp as $$
-  select auth.uid() is not null and exists (
+  select public.qm_transcript_pengguna_aktif() and exists (
     select 1 from public.qm_challenges c join public.qm_hunts h on h.id=c.hunt_id
     where c.id=p_challenge and h.class_id is not null
       and (public.qm_certificate_is_educator(h.class_id) or public.qm_admin_aktif())
@@ -151,7 +158,7 @@ begin
   end loop;
   foreach t in array array['qm_skill_frameworks','qm_skill_levels','qm_course_catalog'] loop
     execute format('drop policy if exists transcript_read on public.%I', t);
-    execute format('create policy transcript_read on public.%I for select to authenticated using (%s)', t,
+    execute format('create policy transcript_read on public.%I for select to authenticated using (public.qm_transcript_pengguna_aktif() and %s)', t,
       case when t='qm_course_catalog' then 'is_active' else 'true' end);
     execute format('drop policy if exists transcript_admin on public.%I', t);
     execute format('create policy transcript_admin on public.%I for all to authenticated using (public.qm_admin_aktif()) with check (public.qm_admin_aktif())', t);
@@ -164,8 +171,8 @@ end $$;
 
 drop policy if exists transcript_educator on public.qm_class_transcript_settings;
 create policy transcript_educator on public.qm_class_transcript_settings for all to authenticated
-using (public.qm_certificate_is_educator(class_id) or public.qm_admin_aktif())
-with check (public.qm_certificate_is_educator(class_id) or public.qm_admin_aktif());
+using (public.qm_transcript_pengguna_aktif() and (public.qm_certificate_is_educator(class_id) or public.qm_admin_aktif()))
+with check (public.qm_transcript_pengguna_aktif() and (public.qm_certificate_is_educator(class_id) or public.qm_admin_aktif()));
 -- Token urus peribadi hanya dibaca oleh pelayan untuk penghantaran e-mel.
 revoke select (manage_token) on public.qm_transcripts from public, anon, authenticated;
 grant select (id, class_id, participant_id, certificate_id, data, lang, pdf_path, public_token,
@@ -173,7 +180,8 @@ grant select (id, class_id, participant_id, certificate_id, data, lang, pdf_path
 
 drop policy if exists transcript_read on public.qm_transcripts;
 create policy transcript_read on public.qm_transcripts for select to authenticated
-using (participant_id=auth.uid() or public.qm_certificate_is_educator(class_id) or public.qm_admin_aktif());
+using (public.qm_transcript_pengguna_aktif()
+  and (participant_id=auth.uid() or public.qm_certificate_is_educator(class_id) or public.qm_admin_aktif()));
 
 alter table public.qm_certificate_email_queue
   add column if not exists transcript_id uuid references public.qm_transcripts(id) on delete set null,
@@ -238,7 +246,7 @@ create or replace function public.qm_transcript_revoke_link(p_id uuid)
 returns boolean language sql security definer set search_path = public, pg_temp as $$
   with changed as (
     update public.qm_transcripts t set public_revoked_at=coalesce(t.public_revoked_at,now()), updated_at=now()
-    where t.id=p_id and auth.uid() is not null
+    where t.id=p_id and public.qm_transcript_pengguna_aktif()
       and (t.participant_id=auth.uid() or public.qm_certificate_is_educator(t.class_id) or public.qm_admin_aktif())
     returning 1
   ) select exists (select 1 from changed)
@@ -248,7 +256,7 @@ create or replace function public.qm_transcript_reissue_link(p_id uuid)
 returns text language sql security definer set search_path = public, pg_temp as $$
   update public.qm_transcripts t set public_revoked_at=null,
     public_token=replace(gen_random_uuid()::text,'-',''), updated_at=now()
-  where t.id=p_id and auth.uid() is not null
+  where t.id=p_id and public.qm_transcript_pengguna_aktif()
     and (t.participant_id=auth.uid() or public.qm_certificate_is_educator(t.class_id) or public.qm_admin_aktif())
   returning t.public_token
 $$;
