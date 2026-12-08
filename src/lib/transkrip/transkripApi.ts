@@ -107,8 +107,8 @@ export async function hantarTranskrip(req: Request, classId: string) {
   const { tetapan } = await bacaTetapan(svc, classId);
   const mod = input.mode === undefined ? tetapan.delivery_mode : MOD_HANTAR.find(v => v === input.mode);
   if (!mod) throw new RalatTranskrip('Invalid delivery mode.');
-  if (mod !== 'separate' && !(await pelanEmelKelas(supa, classId))) {
-    throw new RalatTranskrip('Bulk certificate email is available on Pro and Institution plans.', 403);
+  if (sahkan && !(await pelanEmelKelas(supa, classId))) {
+    throw new RalatTranskrip('Sending transcript or certificate emails requires a Pro or Institution plan. Preview is still available.', 403);
   }
   const ahli = await pesertaKelas(svc, classId);
   const ada = new Set(ahli);
@@ -158,6 +158,10 @@ export async function hantarTranskrip(req: Request, classId: string) {
   const masa = Math.ceil(recipients.length / kadarSesaat());
   const respons = { dry_run: !sahkan, mode: mod, recipients, skipped, estimated_seconds: masa, remaining_ids: sah.slice(ids.length) };
   if (!sahkan || !recipients.length) return json({ ...respons, queued: 0 });
+  if (!(process.env.SMTP_HOST || process.env.BREVO_SMTP_HOST) ||
+      !(process.env.SMTP_USER || process.env.BREVO_SMTP_USER)) {
+    throw new RalatTranskrip('SMTP not configured', 500);
+  }
   const requested = randomUUID();
   let queued = 0;
   for (const r of recipients) {
