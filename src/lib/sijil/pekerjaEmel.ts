@@ -328,11 +328,13 @@ async function hantarBaris(
 
   // Lampiran PDF (pathSelamat: folder kelas, nama selamat, .pdf).
   let lampiran: { filename: string; content: Buffer; contentType: string } | null = null;
+  let saizSijil = 0;
   if (sijil && pathSelamat(sijil.pdf_path, b.class_id)) {
     try {
       const { data: pdf } = await svc.storage.from('certificates').download(String(sijil.pdf_path));
       if (pdf) {
         const bait = Buffer.from(await pdf.arrayBuffer());
+        saizSijil = bait.length;
         if (bait.length <= MAKS_LAMPIRAN) {
           lampiran = { filename: `Certificate-${sijil.code}.pdf`, content: bait, contentType: 'application/pdf' };
         }
@@ -344,7 +346,7 @@ async function hantarBaris(
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kuizen.fun').replace(/\/$/, '');
   const trk = b.kind === 'certificate' && b.include_transcript
-    ? await sediaTranskripEmel(svc, b, participantId, lampiran?.content.length ?? 0, siteUrl + '/participant/certificates')
+    ? await sediaTranskripEmel(svc, b, participantId, saizSijil, siteUrl + '/participant/certificates')
       .catch(e => { throw ralatSementara(e instanceof Error ? e.message : 'Transcript unavailable'); })
     : null;
   if (trk?.gantiSijil) lampiran = null;

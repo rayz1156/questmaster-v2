@@ -149,10 +149,10 @@ export async function janaPdf(
     }
   }
   ruang(125);
-  const qrPng = await QRCode.toBuffer(urlSah, { type: 'png', margin: 2, width: 256 });
+  const qrPng = await QRCode.toBuffer(urlSah, { type: 'png', margin: 4, scale: 8 });
   const qr = await pdf.embedPng(qrPng);
   page.drawRectangle({ x: M, y: y - 105, width: L, height: 105, color: BIRU });
-  page.drawImage(qr, { x: M + 9, y: y - 96, width: 87, height: 87 });
+  page.drawImage(qr, { x: M + 5, y: y - 100, width: 95, height: 95 });
   for (const [i, s] of Array.from(bungkus(t('transkrip.scan'), tebal, 13, L - 130).entries())) {
     tulis(s, M + 111, y - 18 - 17 * i, 13, tebal, PUTIH);
   }
