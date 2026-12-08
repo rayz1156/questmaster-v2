@@ -396,3 +396,16 @@ rujukan `days_from_ref` untuk T1.
 Eksport (`/research/export`) tanpa nama: kod peserta ialah hash, bukan
 user_id. Yang menolak atau tarik diri dikecualikan. Jangan tambah `score`.
 Alat MCP dalam `src/lib/mcp/kajian-tools.ts` memanggil laluan yang sama.
+
+## Transkrip Kemahiran AI (KZ-TRK)
+
+Tetapan dan tindakan transkrip melalui MCP. Dua halaman awam berada di bawah
+`/transkrip/` dan dilayan oleh RPC anon. Pautan urus mengandungi token peribadi.
+`qm_verify_transcript` hanya mengembalikan nama, kursus, tarikh, status dan
+label kemahiran dicapai. Muat turun PDF memerlukan Bearer dan semakan RLS.
+
+`src/lib/transkrip/kira.ts` mengira kandungan daripada data selamat dan
+`janaPdf.ts` menerima snapshot serta aset pilihan. Gunakan
+`npx tsx scripts/selftest-transkrip.ts` untuk menguji peraturan pengiraan
+dan pengesahan MCP. `supabase/tests/KZ-TRK.sql` menguji skema dalam transaksi
+yang digulung balik selepas semua semakan.
