@@ -7,7 +7,7 @@ import { track } from '@/lib/analytics';
 export default function AnalyticsTracker() {
   const pathname = usePathname();
   useEffect(() => {
-    if (!pathname) return;
+    if (!pathname || pathname.startsWith('/transkrip/')) return;
     track('page_view', { path: pathname });
   }, [pathname]);
   return null;

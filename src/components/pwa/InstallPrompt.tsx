@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -36,12 +37,13 @@ function recentlyDismissed() {
 }
 
 export default function InstallPrompt() {
+  const transkrip = usePathname()?.startsWith("/transkrip/");
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [show, setShow] = useState(false);
   const [showIOSHint, setShowIOSHint] = useState(false);
 
   useEffect(() => {
-    if (!isMobile() || isStandalone() || recentlyDismissed()) return;
+    if (transkrip || !isMobile() || isStandalone() || recentlyDismissed()) return;
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
@@ -69,7 +71,7 @@ export default function InstallPrompt() {
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
       window.removeEventListener("appinstalled", onInstalled);
     };
-  }, []);
+  }, [transkrip]);
 
   const dismiss = () => {
     try {
@@ -94,7 +96,7 @@ export default function InstallPrompt() {
     }
   };
 
-  if (!show && !showIOSHint) return null;
+  if (transkrip || (!show && !showIOSHint)) return null;
 
   return (
     <div

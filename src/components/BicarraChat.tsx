@@ -33,6 +33,8 @@ export default function BicarraChat() {
     document.documentElement.classList.toggle("kz-hide-bicarra", hidden);
   }, [hidden]);
 
+  if (pathname.startsWith('/transkrip/')) return null;
+
   return (
     <Script
       id="bicarra-kuizen"

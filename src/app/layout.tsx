@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
 import { DM_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
@@ -74,41 +73,40 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // Bahasa awal dibaca di pelayan supaya HTML pertama (termasuk lang) sudah
   // betul tanpa kelipan English selepas hidrat (KZ-040).
   const bahasa = bahasaPelayan();
-  const transkripPeribadi = headers().get("x-kuizen-private-transcript") === "1";
   return (
     <html lang={bahasa} className={playfair.variable}>
-      {!transkripPeribadi && <head>
-        {/* VisitorTracking. Skrip vendor memanggil init_tracer selepas ia
-            dimuatkan, jadi definisi mesti wujud sebelum itu. Skrip luar
-            ditanda defer, jadi ia berjalan selepas HTML selesai dihurai dan
-            fungsi di bawah sudah tersedia. */}
-        <script async defer src="https://app.visitortracking.com/assets/js/tracer.js" />
+      <head>
+        {/* Muatkan penjejak hanya pada laluan yang tidak membawa token transkrip. */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
   function init_tracer() {
+   if (location.pathname.startsWith('/transkrip/')) return;
    var tracer = new Tracer({
     websiteId : '13c3aba1-8336-4406-8d41-789e67544b5a',
     async : true,
     debug : false
    });
 }
+  (() => {
+   if (location.pathname.startsWith('/transkrip/')) return;
+   var script = document.createElement('script');
+   script.async = true;
+   script.src = 'https://app.visitortracking.com/assets/js/tracer.js';
+   document.head.appendChild(script);
+  })();
 `,
           }}
         />
-      </head>}
+      </head>
       <body className={dmSans.className}>
         <BahasaProvider bahasaAwal={bahasa}>
           <ConfirmProvider>{children}</ConfirmProvider>
         </BahasaProvider>
-        {!transkripPeribadi && (
-          <>
-            <InstallPrompt />
-            <AnalyticsTracker />
-            <BicarraChat />
-            <RegisterSW />
-          </>
-        )}
+        <InstallPrompt />
+        <AnalyticsTracker />
+        <BicarraChat />
+        <RegisterSW />
       </body>
     </html>
   );

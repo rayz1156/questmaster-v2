@@ -1,10 +1,7 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
-export function middleware(req: NextRequest) {
-  // Laluan pada halaman transkrip membawa token pengesahan atau pengurusan.
-  const request = new Headers(req.headers);
-  request.set('x-kuizen-private-transcript', '1');
-  const response = NextResponse.next({ request: { headers: request } });
+export function middleware() {
+  const response = NextResponse.next();
   response.headers.set('Referrer-Policy', 'no-referrer');
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
