@@ -32,6 +32,7 @@ export async function track(
 ) {
   try {
     if (typeof window === 'undefined') return;
+    if (window.location.pathname.startsWith('/transkrip/') || payload?.path?.startsWith('/transkrip/')) return;
     const { data: { session } } = await supabase.auth.getSession();
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (session?.access_token) {

@@ -5,7 +5,7 @@ import { BorangTarikBalik, type Keadaan } from './borang';
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 export const metadata = {
-  title: 'Urus pautan transkrip | Kuizen',
+  title: 'Urus pautan transkrip',
   robots: { index: false, follow: false },
   referrer: 'no-referrer',
 };

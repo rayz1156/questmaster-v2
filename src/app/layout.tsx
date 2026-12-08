@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { DM_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
@@ -73,9 +74,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // Bahasa awal dibaca di pelayan supaya HTML pertama (termasuk lang) sudah
   // betul tanpa kelipan English selepas hidrat (KZ-040).
   const bahasa = bahasaPelayan();
+  const transkripPeribadi = headers().get("x-kuizen-private-transcript") === "1";
   return (
     <html lang={bahasa} className={playfair.variable}>
-      <head>
+      {!transkripPeribadi && <head>
         {/* VisitorTracking. Skrip vendor memanggil init_tracer selepas ia
             dimuatkan, jadi definisi mesti wujud sebelum itu. Skrip luar
             ditanda defer, jadi ia berjalan selepas HTML selesai dihurai dan
@@ -94,15 +96,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 `,
           }}
         />
-      </head>
+      </head>}
       <body className={dmSans.className}>
         <BahasaProvider bahasaAwal={bahasa}>
           <ConfirmProvider>{children}</ConfirmProvider>
         </BahasaProvider>
-        <InstallPrompt />
-        <AnalyticsTracker />
-        <BicarraChat />
-        <RegisterSW />
+        {!transkripPeribadi && (
+          <>
+            <InstallPrompt />
+            <AnalyticsTracker />
+            <BicarraChat />
+            <RegisterSW />
+          </>
+        )}
       </body>
     </html>
   );

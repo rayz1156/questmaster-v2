@@ -15,6 +15,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, skipped: true });
     }
     const path = body.path ? String(body.path).slice(0, 300) : null;
+    if (path?.startsWith('/transkrip/')) return NextResponse.json({ ok: true, skipped: true });
     const class_id = body.class_id ? String(body.class_id) : null;
     const activity_id = body.activity_id ? String(body.activity_id) : null;
     const session_id = body.session_id ? String(body.session_id).slice(0, 64) : null;

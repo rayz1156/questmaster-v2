@@ -4,7 +4,7 @@ import { terjemah, type KunciKamus } from '@/lib/i18n';
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 export const metadata = {
-  title: 'Transkrip Kemahiran AI | Kuizen',
+  title: 'Transkrip Kemahiran AI',
   robots: { index: false, follow: false },
   referrer: 'no-referrer',
 };
