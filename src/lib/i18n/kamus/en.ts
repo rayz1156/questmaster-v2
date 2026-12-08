@@ -19,9 +19,10 @@
 export const en = {
   transkrip: {
     title: 'AI Skills Transcript', organizer: 'Organiser: {name}', instructors: 'Instructors: {name}',
-    highlights: 'Highlights', growth: '+{n} percentage points from pre to post',
-    challenges: '{n} of {total} Challenges completed', hours: '{n} course hours',
-    rank: 'Rank {n} of {total} participants', scan: 'Scan to verify this transcript',
+    highlights: 'Achievement Summary', growth: 'percentage points, pre to post',
+    challenges: 'Challenges completed', hours: 'course hours',
+    rank: 'of {total} participants', scan: 'Scan to verify this transcript',
+    achievedCount: '{n} skills achieved', achievedCountOne: '{n} skill achieved', verifiedBy: 'Verified by Kuizen',
     skills: 'Skills achieved', level: 'Level {n}: {name}', evidence: 'Work evidence', next: 'Next steps',
     hrdc: 'HRD Corp claimable', valid: 'Verified', missing: 'Transcript not found',
     course: 'Course', date: 'Date', manage: 'Manage transcript link', revoke: 'Revoke public link',

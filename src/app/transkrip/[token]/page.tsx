@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import { terjemah, type KunciKamus } from '@/lib/i18n';
+import { terjemah } from '@/lib/i18n';
+import { BingkaiTranskrip, TandaSemak } from '../rupa';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -14,14 +15,6 @@ type Awam = {
   achieved_skills: { label: string; level: string }[]; status: string;
 };
 
-function Label({ k }: { k: KunciKamus }) {
-  return (
-    <span className="text-ink-faint">
-      {terjemah('ms', k)} <span lang="en" className="ml-1 text-xs">/ {terjemah('en', k)}</span>
-    </span>
-  );
-}
-
 export default async function HalamanTranskrip({ params }: { params: { token: string } }) {
   let rekod: Awam | undefined;
   if (/^[0-9a-f]{32}$/.test(params.token)) {
@@ -32,55 +25,46 @@ export default async function HalamanTranskrip({ params }: { params: { token: st
     rekod = data?.[0] as Awam | undefined;
   }
   if (!rekod || rekod.status !== 'valid') {
-    return (
-      <main lang="ms" className="flex min-h-screen items-center justify-center bg-canvas p-4">
-        <article className="w-full max-w-md rounded-[14px] border border-kz-line bg-white p-6 text-center shadow-sm">
-          <h1 className="text-xl font-semibold text-ink-strong">{terjemah('ms', 'transkrip.missing')}</h1>
-          <p lang="en" className="mt-2 text-sm text-ink-faint">{terjemah('en', 'transkrip.missing')}</p>
-        </article>
-      </main>
-    );
+    return <BingkaiTranskrip kepala={(
+      <>
+        <h1 className="mb-1 mt-2 text-[25px] font-bold leading-tight">{terjemah('ms', 'transkrip.missing')}</h1>
+        <p lang="en" className="text-sm text-slate-300">{terjemah('en', 'transkrip.missing')}</p>
+      </>
+    )} />;
   }
   const masa = new Date(rekod.course_date);
   const tarikh = Number.isFinite(masa.valueOf())
     ? masa.toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
     : rekod.course_date;
   return (
-    <main lang="ms" className="flex min-h-screen items-center justify-center bg-canvas p-4 sm:p-6">
-      <article className="w-full max-w-md overflow-hidden rounded-[14px] border border-kz-line bg-white shadow-sm">
-        <div className="border-t-4 border-emerald-700 p-5 sm:p-7">
-          <p className="text-sm font-medium text-ink-faint">{terjemah('ms', 'transkrip.title')}</p>
-          <p className="mt-3 inline-flex rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-            {terjemah('ms', 'transkrip.valid')} <span lang="en" className="ml-1">/ {terjemah('en', 'transkrip.valid')}</span>
-          </p>
-          <h1 className="mt-4 break-words text-2xl font-semibold text-ink-strong">{rekod.participant_name}</h1>
-          <dl className="mt-5 space-y-4 border-t border-kz-line pt-4 text-sm">
-            <div>
-              <dt><Label k="transkrip.course" /></dt>
-              <dd className="mt-0.5 break-words font-medium text-ink-strong">{rekod.course_name}</dd>
-            </div>
-            {tarikh && (
-              <div>
-                <dt><Label k="transkrip.date" /></dt>
-                <dd className="mt-0.5 text-ink-strong">{tarikh}</dd>
-              </div>
-            )}
-          </dl>
-          {rekod.achieved_skills.length > 0 && (
-            <section className="mt-5 border-t border-kz-line pt-4">
-              <h2 className="text-sm font-semibold"><Label k="transkrip.skills" /></h2>
-              <ul className="mt-3 space-y-2 text-sm">
-                {rekod.achieved_skills.map((s, i) => (
-                  <li key={i} className="break-words rounded-lg bg-emerald-50 px-3 py-2 text-emerald-950">
-                    <span className="font-medium">{s.label}</span>
-                    <span className="mt-0.5 block text-xs text-emerald-800">{s.level}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-      </article>
-    </main>
+    <BingkaiTranskrip sah kepala={(
+      <>
+        <h1 className="mt-[6px] break-words text-[32px] font-bold leading-[1.15]">{rekod.participant_name}</h1>
+        <p className="mt-[5px] break-words text-[15px] leading-[22px] text-slate-200">{rekod.course_name}</p>
+        {tarikh && <p className="mt-1 text-[13px] leading-5 text-[#AAB6C8]">{tarikh}</p>}
+      </>
+    )}>
+      {rekod.achieved_skills.length > 0 && (
+        <section aria-labelledby="kemahiran-transkrip">
+          <h2 id="kemahiran-transkrip" className="text-[19px] font-bold leading-6">{terjemah('ms', 'transkrip.skills')}</h2>
+          <div aria-hidden="true" className="relative mb-[19px] mt-[9px] h-px bg-[#0A1628]">
+            <span className="absolute left-0 top-[-1px] h-[3px] w-[50px] bg-[#D4AF37]" />
+          </div>
+          <ul className="space-y-3">
+            {rekod.achieved_skills.map((s, i) => (
+              <li key={i} className="flex min-h-[122px] items-center gap-[14px] border-l-4 border-[#047857] bg-[#F2F6F4] px-[14px] py-4">
+                <TandaSemak />
+                <div className="min-w-0 break-words">
+                  <p className="text-lg font-bold leading-[1.22]">{s.label}</p>
+                  <span className="mt-[9px] inline-block border border-[#047857] bg-white px-2.5 py-0.5 text-[13px] font-bold text-[#047857]">
+                    {s.level}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </BingkaiTranskrip>
   );
 }

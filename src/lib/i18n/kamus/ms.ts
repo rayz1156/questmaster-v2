@@ -17,9 +17,10 @@ type Kamus = typeof en;
 export const ms: Kamus = {
   transkrip: {
     title: 'Transkrip Kemahiran AI', organizer: 'Penganjur: {name}', instructors: 'Pengajar: {name}',
-    highlights: 'Sorotan', growth: '+{n} mata peratusan daripada pra ke pasca',
-    challenges: '{n} daripada {total} Challenge selesai', hours: '{n} Jam kursus',
-    rank: 'Kedudukan {n} daripada {total} peserta', scan: 'Imbas untuk mengesahkan transkrip ini',
+    highlights: 'Ringkasan Pencapaian', growth: 'mata peratusan, pra ke pasca',
+    challenges: 'Challenge disiapkan', hours: 'jam kursus',
+    rank: 'daripada {total} peserta', scan: 'Imbas untuk mengesahkan transkrip ini',
+    achievedCount: '{n} kemahiran dicapai', achievedCountOne: '{n} kemahiran dicapai', verifiedBy: 'Disahkan oleh Kuizen',
     skills: 'Kemahiran dicapai', level: 'Tahap {n}: {name}', evidence: 'Bukti kerja', next: 'Langkah seterusnya',
     hrdc: 'Boleh dituntut melalui HRD Corp', valid: 'Sah', missing: 'Transkrip tidak ditemui',
     course: 'Kursus', date: 'Tarikh', manage: 'Urus pautan transkrip', revoke: 'Tarik balik pautan awam',

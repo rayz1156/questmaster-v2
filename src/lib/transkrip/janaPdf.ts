@@ -1,18 +1,20 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage } from 'pdf-lib';
 import QRCode from 'qrcode';
 import { terjemah, type KunciKamus } from '@/lib/i18n';
 import { bahagianDipapar } from './kira';
-import type { DataTranskrip, Sorotan } from './jenis';
+import type { Bahasa, DataTranskrip, Kemahiran, Sorotan } from './jenis';
 
 const W = 595.28;
 const H = 841.89;
-const M = 44;
+const M = 46;
 const L = W - 2 * M;
 const ZAMRUD = rgb(4 / 255, 120 / 255, 87 / 255);
 const BIRU = rgb(10 / 255, 22 / 255, 40 / 255);
 const EMAS = rgb(212 / 255, 175 / 255, 55 / 255);
-const CERAH = rgb(0.94, 0.98, 0.96);
-const KELABU = rgb(0.32, 0.38, 0.43);
+const CERAH = rgb(242 / 255, 246 / 255, 244 / 255);
+const SEGMENT = rgb(210 / 255, 228 / 255, 219 / 255);
+const SEMPADAN = rgb(226 / 255, 232 / 255, 240 / 255);
+const KELABU = rgb(82 / 255, 96 / 255, 113 / 255);
 const PUTIH = rgb(1, 1, 1);
 
 function teksHelvetica(s: string, font: PDFFont) {
@@ -44,12 +46,23 @@ function bungkus(s: string, font: PDFFont, saiz: number, lebar: number) {
   return hasil;
 }
 
-function kad(s: Sorotan): [KunciKamus, Record<string, number>] {
+function barisMuat(teks: string, font: PDFFont, saiz: number, lebar: number, maks: number) {
+  const baris = bungkus(teks, font, saiz, lebar);
+  if (baris.length <= maks) return baris;
+  const pendek = baris.slice(0, maks);
+  let akhir = pendek[maks - 1];
+  while (font.widthOfTextAtSize(akhir + '...', saiz) > lebar && akhir.length) akhir = akhir.slice(0, -1);
+  pendek[maks - 1] = akhir.trimEnd() + '...';
+  return pendek;
+}
+
+function kad(s: Sorotan, lang: Bahasa): [string, KunciKamus, Record<string, number>] {
+  const nombor = (n: number) => new Intl.NumberFormat(lang === 'ms' ? 'ms-MY' : 'en-GB').format(n);
   switch (s.kind) {
-    case 'growth': return ['transkrip.growth', { n: s.points }];
-    case 'challenges': return ['transkrip.challenges', { n: s.completed, total: s.total }];
-    case 'hours': return ['transkrip.hours', { n: s.hours }];
-    case 'rank': return ['transkrip.rank', { n: s.rank, total: s.total }];
+    case 'growth': return ['+' + nombor(s.points), 'transkrip.growth', {}];
+    case 'challenges': return [nombor(s.completed) + '/' + nombor(s.total), 'transkrip.challenges', {}];
+    case 'hours': return [nombor(s.hours), 'transkrip.hours', {}];
+    case 'rank': return [lang === 'ms' ? 'Ke-' + nombor(s.rank) : '#' + nombor(s.rank), 'transkrip.rank', { total: s.total }];
   }
 }
 
@@ -70,133 +83,259 @@ export async function janaPdf(
   const tebal = await pdf.embedFont(StandardFonts.HelveticaBold);
   const t = (k: KunciKamus, v?: Record<string, string | number>) => terjemah(data.lang, k, v);
   const papar = bahagianDipapar(data);
+  const dicapai = data.skills.filter(s => s.achieved);
+  const bertahap = new Map<number, Kemahiran[]>();
+  for (const s of dicapai) {
+    const kumpulan = bertahap.get(s.level) ?? [];
+    kumpulan.push(s);
+    bertahap.set(s.level, kumpulan);
+  }
+  const tahap = Array.from(bertahap.values()).sort((a, b) => a[0].level - b[0].level);
+
   pdf.setTitle(t('transkrip.title'));
   pdf.setCreator('Kuizen');
   let page = pdf.addPage([W, H]);
-  let y = H - 78;
+  let y = 0;
 
+  const kotak = (x: number, top: number, width: number, height: number, color?: typeof BIRU,
+    borderColor?: typeof BIRU, borderWidth = 0.8) => {
+    page.drawRectangle({ x, y: H - top - height, width, height, color, borderColor,
+      borderWidth: borderColor ? borderWidth : 0 });
+  };
+  const garis = (x: number, top: number, hujung: number, color: typeof BIRU, thickness = 0.8) => {
+    page.drawLine({ start: { x, y: H - top }, end: { x: hujung, y: H - top }, color, thickness });
+  };
   const tulis = (s: string, x: number, top: number, saiz: number, font = biasa, color = BIRU) => {
-    page.drawText(teksHelvetica(s, font), { x, y: top - saiz, size: saiz, font, color });
+    page.drawText(teksHelvetica(s, font), { x, y: H - top - saiz, size: saiz, font, color });
+  };
+  const tengah = (s: string, x: number, top: number, saiz: number, font = biasa, color = BIRU) => {
+    tulis(s, x - font.widthOfTextAtSize(teksHelvetica(s, font), saiz) / 2, top, saiz, font, color);
+  };
+  const jarakHuruf = (s: string, x: number, top: number, saiz: number, jarak: number, pusat = false) => {
+    const aksara = Array.from(teksHelvetica(s, tebal), huruf => ({
+      huruf, lebar: tebal.widthOfTextAtSize(huruf, saiz),
+    }));
+    const lebar = aksara.reduce((jumlah, a) => jumlah + a.lebar, 0) + jarak * (aksara.length - 1);
+    let mula = pusat ? x - lebar / 2 : x;
+    for (const { huruf, lebar: aksaraLebar } of aksara) {
+      if (huruf !== ' ') tulis(huruf, mula, top, saiz, tebal);
+      mula += aksaraLebar + jarak;
+    }
+  };
+  const semak = (x: number, top: number, saiz: number, color: typeof BIRU) => {
+    const p1 = { x: x - saiz * 0.45, y: H - top };
+    const p2 = { x: x - saiz * 0.14, y: H - top - saiz * 0.27 };
+    const p3 = { x: x + saiz * 0.47, y: H - top + saiz * 0.29 };
+    page.drawLine({ start: p1, end: p2, color, thickness: saiz * 0.16 });
+    page.drawLine({ start: p2, end: p3, color, thickness: saiz * 0.16 });
   };
   const asas = () => {
-    page.drawRectangle({ x: 0, y: H - 7, width: W, height: 7, color: ZAMRUD });
-    page.drawLine({ start: { x: M, y: 51 }, end: { x: W - M, y: 51 }, color: EMAS, thickness: 0.6 });
-    const kaki = data.reference ?? 'Kuizen';
-    for (const [i, baris] of Array.from(bungkus(kaki, biasa, 8, L - 35).slice(0, 2).entries())) {
-      tulis(baris, M, 43 - i * 10, 8, biasa, KELABU);
-    }
-    tulis(String(pdf.getPageCount()), W - M - 12, 43, 8, biasa, KELABU);
+    kotak(0, 0, W, 10.6, BIRU);
+    kotak(0, 10.6, W, 2.4, EMAS);
+    kotak(19.2, 26.4, W - 38.4, H - 52.8, undefined, EMAS, 0.7);
+    garis(M, 786, W - M, EMAS, 0.65);
+    const kaki = barisMuat(data.reference ?? 'Kuizen', biasa, 9, L - 28, 2);
+    kaki.forEach((s, i) => tulis(s, M, 794 + i * 10, 9, biasa, KELABU));
+    const nombor = String(pdf.getPageCount());
+    tulis(nombor, W - M - tebal.widthOfTextAtSize(nombor, 10), 794, 10, tebal);
+  };
+  const tajukBahagian = (s: string, top: number) => {
+    tulis(s, M, top, 15.5, tebal);
+    garis(M, top + 23, W - M, BIRU);
+    garis(M, top + 23, M + 48, EMAS, 2.7);
+    return top + 36;
   };
   const helaian = () => {
     page = pdf.addPage([W, H]);
     asas();
-    tulis(t('transkrip.title'), M, H - 34, 10, tebal, ZAMRUD);
-    y = H - 68;
+    jarakHuruf(t('transkrip.title').toLocaleUpperCase(data.lang), M, 48, 11, 1.2);
+    garis(M, 68, W - M, EMAS);
+    y = 91;
   };
-  const ruang = (h: number) => { if (y - h < 68) helaian(); };
-  const perenggan = (s: string, saiz: number, font = biasa, color = BIRU, lebar = L) => {
-    for (const baris of bungkus(s, font, saiz, lebar)) {
-      ruang(saiz + 4);
-      tulis(baris, M, y, saiz, font, color);
-      y -= saiz + 4;
-    }
-  };
-  const tajuk = (k: KunciKamus) => {
-    ruang(75);
-    perenggan(t(k), 19, tebal, ZAMRUD);
-    y -= 8;
-  };
-  const letakLogo = async (bytes: Uint8Array | undefined, kanan: boolean) => {
+  const ruang = (h: number) => { if (y + h > 760) helaian(); };
+  const aset = async (bytes?: Uint8Array): Promise<PDFImage | undefined> => {
     if (!bytes?.length) return;
-    try {
-      const img = bytes[0] === 0x89 ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
-      const skala = Math.min(110 / img.width, 36 / img.height);
-      page.drawImage(img, { x: kanan ? W - M - img.width * skala : M, y: H - 80,
-        width: img.width * skala, height: img.height * skala });
-    } catch {
-      // Aset pilihan yang rosak tidak menghalang transkrip.
-    }
+    try { return bytes[0] === 0x89 ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes); }
+    catch { return; }
   };
-
-  asas();
-  await letakLogo(logo.veltrix, false);
-  await letakLogo(logo.organizer, true);
-  y = H - 111;
-  perenggan(t('transkrip.title'), 15, tebal, ZAMRUD);
-  y -= 13;
-  perenggan(data.participantName, 32, tebal);
-  y -= 9;
-  perenggan(data.courseName, 20);
-  y -= 10;
-  perenggan(formatTarikhTranskrip(data.courseDate, data.lang), 12, biasa, KELABU);
-  if (data.organizer) perenggan(t('transkrip.organizer', { name: data.organizer }), 11, biasa, KELABU);
-  if (data.instructors.length) perenggan(t('transkrip.instructors', { name: data.instructors.join(', ') }), 11, biasa, KELABU);
-  perenggan(data.frameworkName, 11, tebal, KELABU);
-  y -= 24;
-
-  if (papar.highlights) {
-    tajuk('transkrip.highlights');
-    const lebar = (L - 12) / 2;
-    for (const [i, s] of Array.from(data.highlights.entries())) {
-      if (i % 2 === 0) ruang(70);
-      const x = M + (i % 2) * (lebar + 12);
-      const [k, v] = kad(s);
-      page.drawRectangle({ x, y: y - 58, width: lebar, height: 58, color: CERAH });
-      for (const [j, baris] of Array.from(bungkus(t(k, v), tebal, 12, lebar - 24).entries())) {
-        tulis(baris, x + 12, y - 12 - 15 * j, 12, tebal, ZAMRUD);
-      }
-      if (i % 2 === 1 || i === data.highlights.length - 1) y -= 70;
+  const kotakLogo = (x: number, top: number, img?: PDFImage) => {
+    kotak(x, top, 120, 43, undefined, BIRU);
+    if (!img) {
+      jarakHuruf('VELTRIX', x + 60, top + 13, 16, 1.8, true);
+      return;
     }
+    const skala = Math.min(100 / img.width, 31 / img.height);
+    const width = img.width * skala;
+    const height = img.height * skala;
+    page.drawImage(img, { x: x + (120 - width) / 2, y: H - top - (43 + height) / 2, width, height });
+  };
+  const [veltrix, penganjur] = await Promise.all([aset(logo.veltrix), aset(logo.organizer)]);
+  const minimum = !papar.highlights && !papar.skills;
+  asas();
+  kotakLogo(M, minimum ? 59 : 44, veltrix);
+  if (penganjur) kotakLogo(W - M - 120, minimum ? 59 : 44, penganjur);
+
+  const kepala = minimum ? 141 : 109;
+  jarakHuruf(t('transkrip.title').toLocaleUpperCase(data.lang), W / 2, kepala, 23, 2.3, true);
+  garis(W / 2 - 67, kepala + 39, W / 2 + 67, EMAS, 1.4);
+  const nama = teksHelvetica(data.participantName, tebal);
+  const saizNama = Math.max(21, Math.min(minimum ? 43 : 35, L * 35 / Math.max(L * 0.6, tebal.widthOfTextAtSize(nama, 35))));
+  const barisNama = barisMuat(nama, tebal, saizNama, L, 2);
+  const namaTop = kepala + (minimum ? 68 : 51);
+  barisNama.forEach((s, i) => tengah(s, W / 2, namaTop + i * (saizNama + 3), saizNama, tebal, ZAMRUD));
+  const kursusTop = namaTop + barisNama.length * (saizNama + 3) + (minimum ? 13 : 5);
+  const saizKursus = minimum ? 20 : 16.5;
+  const kursus = barisMuat(data.courseName, biasa, saizKursus, L - 10, 2);
+  kursus.forEach((s, i) => tengah(s, W / 2, kursusTop + i * (saizKursus + 3), saizKursus));
+  y = Math.max(minimum ? 333 : 242, kursusTop + kursus.length * (saizKursus + 3) + (minimum ? 33 : 19));
+
+  const medan = [
+    ...(data.courseDate?.trim() ? [t('transkrip.date') + ': ' + formatTarikhTranskrip(data.courseDate, data.lang)] : []),
+    ...(data.organizer?.trim() ? [t('transkrip.organizer', { name: data.organizer })] : []),
+  ];
+  const pengajar = data.instructors.filter(n => n.trim());
+  const saizMedan = minimum ? 13.5 : 11.5;
+  const duaLajur = medan.length === 2;
+  const barisMedan = medan.map(s => barisMuat(s, biasa, saizMedan, duaLajur ? L / 2 - 32 : L - 34, 2));
+  const barisPengajar = pengajar.length
+    ? barisMuat(t('transkrip.instructors', { name: pengajar.join(', ') }), biasa, saizMedan, L - 34, 2) : [];
+  if (medan.length || pengajar.length) {
+    const rentak = saizMedan + 3;
+    const hMedan = Math.max(0, ...barisMedan.map(b => b.length)) * rentak;
+    const pembahagi = hMedan > 0 && barisPengajar.length > 0;
+    const h = Math.max(minimum ? 71 : 61, 20 + hMedan + (pembahagi ? 8 : 0) + barisPengajar.length * rentak);
+    kotak(M, y, L, h, CERAH);
+    kotak(M, y, 3, h, ZAMRUD);
+    let top = y + (h - hMedan - barisPengajar.length * rentak - (pembahagi ? 8 : 0)) / 2;
+    barisMedan.forEach((b, i) => b.forEach((s, j) => tulis(s, M + 17 + i * L / 2, top + j * rentak, saizMedan)));
+    top += hMedan;
+    if (pembahagi) {
+      garis(M + 17, top + 4, W - M - 17, SEGMENT, 0.5);
+      top += 8;
+    }
+    barisPengajar.forEach((s, i) => tulis(s, M + 17, top + i * rentak, saizMedan));
+    y += h;
   }
-  ruang(125);
-  const qrPng = await QRCode.toBuffer(urlSah, { type: 'png', margin: 4, scale: 8 });
-  const qr = await pdf.embedPng(qrPng);
-  page.drawRectangle({ x: M, y: y - 105, width: L, height: 105, color: BIRU });
-  page.drawImage(qr, { x: M + 5, y: y - 100, width: 95, height: 95 });
-  for (const [i, s] of Array.from(bungkus(t('transkrip.scan'), tebal, 13, L - 130).entries())) {
-    tulis(s, M + 111, y - 18 - 17 * i, 13, tebal, PUTIH);
+
+  const padat = y > 322 || tahap.length > 4;
+  const selaBahagian = padat ? 14 : 24;
+  if (papar.highlights) {
+    y = tajukBahagian(t('transkrip.highlights'), y + selaBahagian);
+    const tinggi = padat ? 82 : 110;
+    const lebar = (L - 8 * (data.highlights.length - 1)) / data.highlights.length;
+    data.highlights.forEach((s, i) => {
+      const x = M + i * (lebar + 8);
+      const [angka, k, v] = kad(s, data.lang);
+      kotak(x, y, lebar, tinggi, PUTIH, SEMPADAN);
+      kotak(x, y, lebar, 3.8, ZAMRUD);
+      const saiz = Math.min(padat ? 28 : 35, 35 * (lebar - 14) / tebal.widthOfTextAtSize(angka, 35));
+      tengah(angka, x + lebar / 2, y + 14, saiz, tebal, ZAMRUD);
+      garis(x + lebar / 2 - 14, y + (padat ? 49 : 62), x + lebar / 2 + 14, EMAS, 1.35);
+      barisMuat(t(k, v), biasa, 10.5, lebar - 18, 2).forEach((b, j) =>
+        tengah(b, x + lebar / 2, y + (padat ? 54 : 71) + 12 * j, 10.5, biasa, KELABU));
+    });
+    y += tinggi;
   }
-  for (const [i, s] of Array.from(bungkus(urlSah, biasa, 8, L - 130).entries())) {
-    tulis(s, M + 111, y - 59 - 11 * i, 8, biasa, PUTIH);
+  if (papar.skills) {
+    const n = dicapai.length;
+    const kunci = n === 1 ? 'transkrip.achievedCountOne' : 'transkrip.achievedCount';
+    y = tajukBahagian(t(kunci, { n }), y + selaBahagian);
+    const lajur = tahap.length > 4 ? 3 : Math.min(2, tahap.length);
+    const baris = Math.ceil(tahap.length / lajur);
+    const h = Math.min(62, Math.max(19, (612 - y - (baris - 1) * 6) / baris));
+    const lebar = (L - 8 * (lajur - 1)) / lajur;
+    tahap.forEach((k, i) => {
+      const x = M + (i % lajur) * (lebar + 8);
+      const atas = y + Math.floor(i / lajur) * (h + 6);
+      const tengahY = atas + h / 2;
+      const radius = h < 30 ? 7 : h < 50 ? 10 : 14;
+      kotak(x, atas, lebar, h, CERAH);
+      page.drawCircle({ x: x + radius + 12, y: H - tengahY, size: radius, color: ZAMRUD });
+      semak(x + radius + 12, tengahY, radius, PUTIH);
+      const mula = x + radius * 2 + 25;
+      const saiz = h < 30 ? 8.5 : lajur === 3 ? 10 : 13;
+      const label = t('transkrip.level', { n: k[0].level, name: k[0].levelName });
+      const lebarDalam = x + lebar - 13 - mula;
+      tulis(barisMuat(label, tebal, saiz, lebarDalam, 1)[0] ?? '', mula, tengahY - saiz - 1, saiz, tebal);
+      const jumlah = Math.max(3, data.skills.filter(s => s.level === k[0].level).length);
+      const slot = Math.min(jumlah, 8);
+      const aktif = Math.ceil(slot * k.length / jumlah);
+      const segmen = (lebarDalam - (slot - 1) * 3) / slot;
+      for (let j = 0; j < slot; j++) kotak(mula + j * (segmen + 3), tengahY + 6, segmen, h < 30 ? 3 : 5, j < aktif ? ZAMRUD : SEGMENT);
+    });
+    y += baris * h + (baris - 1) * 6;
   }
+
+  const qrTop = Math.min(655, Math.max(minimum ? 459 : 563, y + (padat ? 15 : 25)));
+  const qrH = Math.min(minimum ? 153 : 138, 775 - qrTop);
+  const qrSize = Math.min(minimum ? 116 : 107, qrH - 25);
+  const qr = await pdf.embedPng(await QRCode.toBuffer(urlSah, { type: 'png', margin: 4, scale: 8, color: { dark: '#0A1628', light: '#FFFFFF' } }));
+  kotak(M, qrTop, L, qrH, BIRU);
+  kotak(M + 6, qrTop + 6, L - 12, qrH - 12, undefined, EMAS);
+  page.drawImage(qr, { x: M + 19, y: H - qrTop - (qrH + qrSize) / 2, width: qrSize, height: qrSize });
+  const xTeks = M + 148;
+  const teksQR = barisMuat(t('transkrip.scan'), tebal, 16, 231, 3);
+  const tQR = qrTop + qrH / 2 - (teksQR.length * 21 + 13) / 2;
+  teksQR.forEach((s, i) => tulis(s, xTeks, tQR + i * 21, 16, tebal, PUTIH));
+  garis(xTeks, tQR + teksQR.length * 21 + 8, xTeks + 57, EMAS, 1.4);
+  const meteraiX = W - M - 58;
+  const meteraiY = qrTop + qrH / 2;
+  for (const r of [36, 29]) {
+    page.drawCircle({ x: meteraiX, y: H - meteraiY, size: r, borderColor: EMAS, borderWidth: r === 36 ? 1.8 : 0.7 });
+  }
+  semak(meteraiX, meteraiY, 29, EMAS);
+
+  const kadButir = (tajuk: string, baris: { teks: string; warna?: typeof BIRU }[], pct?: number) => {
+    const label = barisMuat(tajuk, tebal, 12, L - 28, 3);
+    const isi = baris.flatMap(b => barisMuat(b.teks, biasa, 10.5, L - 28, 8)
+      .map(s => ({ teks: s, warna: b.warna ?? KELABU })));
+    const h = 21 + label.length * 15 + isi.length * 14 + (pct === undefined ? 0 : 10);
+    ruang(h);
+    kotak(M, y, L, h, CERAH);
+    kotak(M, y, 3, h, ZAMRUD);
+    label.forEach((s, i) => tulis(s, M + 14, y + 10 + i * 15, 12, tebal));
+    isi.forEach((b, i) => tulis(b.teks, M + 14, y + 10 + label.length * 15 + i * 14, 10.5, biasa, b.warna));
+    if (pct !== undefined) {
+      kotak(M + 14, y + h - 12, L - 28, 4, SEGMENT);
+      kotak(M + 14, y + h - 12, (L - 28) * Math.max(0, Math.min(100, pct)) / 100, 4, ZAMRUD);
+    }
+    y += h + 8;
+  };
+  const bahagian = (k: KunciKamus) => {
+    ruang(110);
+    y = tajukBahagian(t(k), y);
+  };
 
   if (papar.skills || papar.evidence || papar.recommendations) helaian();
   if (papar.skills) {
-    tajuk('transkrip.skills');
-    let tahap = 0;
-    for (const k of data.skills.filter(s => s.achieved)) {
-      ruang(75);
-      if (tahap !== k.level) {
-        tahap = k.level;
-        perenggan(t('transkrip.level', { n: k.level, name: k.levelName }), 12, tebal, ZAMRUD);
-      }
-      perenggan(k.label + '  ' + k.pct + '%', 11, tebal);
-      ruang(16);
-      page.drawRectangle({ x: M, y: y - 5, width: L, height: 5, color: CERAH });
-      page.drawRectangle({ x: M, y: y - 5, width: L * k.pct / 100, height: 5, color: ZAMRUD });
-      y -= 18;
+    bahagian('transkrip.skills');
+    for (const kumpulan of tahap) {
+      ruang(84);
+      const { level, levelName } = kumpulan[0];
+      const namaTahap = barisMuat(t('transkrip.level', { n: level, name: levelName }), tebal, 12, L, 2);
+      namaTahap.forEach((s, i) => tulis(s, M, y + i * 15, 12, tebal, ZAMRUD));
+      y += namaTahap.length * 15 + 6;
+      for (const s of kumpulan) kadButir(s.label + '  ' + s.pct + '%', [], s.pct);
+      y += 7;
     }
   }
   if (papar.evidence) {
-    tajuk('transkrip.evidence');
+    bahagian('transkrip.evidence');
     for (const b of data.evidence) {
-      ruang(32);
       const skor = b.score === undefined ? '' : '  (' + b.score + (b.maxScore ? '/' + b.maxScore : '') + ')';
-      perenggan(b.title + skor, 11, tebal);
-      if (b.feedback) perenggan(b.feedback, 10, biasa, KELABU);
-      y -= 8;
+      kadButir(b.title + skor, b.feedback ? [{ teks: b.feedback }] : []);
     }
+    y += 10;
   }
   if (papar.recommendations) {
-    tajuk('transkrip.next');
+    bahagian('transkrip.next');
     for (const c of data.recommendations) {
-      ruang(70);
-      perenggan(c.course.name, 12, tebal);
-      perenggan(c.reason, 11);
-      if (c.course.description) perenggan(c.course.description, 10, biasa, KELABU);
-      if (c.course.hrdc_claimable) perenggan(t('transkrip.hrdc'), 10, tebal, ZAMRUD);
-      perenggan(c.course.registration_url, 9, biasa, ZAMRUD);
-      y -= 10;
+      kadButir(c.course.name, [
+        { teks: c.reason, warna: BIRU },
+        ...(c.course.description ? [{ teks: c.course.description }] : []),
+        ...(c.course.hrdc_claimable ? [{ teks: t('transkrip.hrdc'), warna: ZAMRUD }] : []),
+        { teks: c.course.registration_url, warna: ZAMRUD },
+      ]);
     }
   }
   return pdf.save();

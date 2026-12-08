@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { terjemah } from '@/lib/i18n';
+import { BingkaiTranskrip } from '../../rupa';
 import { BorangTarikBalik, type Keadaan } from './borang';
 
 export const dynamic = 'force-dynamic';
@@ -23,14 +24,15 @@ export default function HalamanUrus({ params }: { params: { token: string } }) {
     return error || data !== true ? 'failed' : 'revoked';
   }
   return (
-    <main lang="ms" className="flex min-h-screen items-center justify-center bg-canvas p-4 sm:p-6">
-      <article className="w-full max-w-md rounded-[14px] border border-kz-line border-t-4 border-t-emerald-700 bg-white p-5 shadow-sm sm:p-7">
-        <h1 className="text-xl font-semibold text-ink-strong">{terjemah('ms', 'transkrip.manage')}</h1>
-        <p lang="en" className="mt-1 text-sm text-ink-faint">{terjemah('en', 'transkrip.manage')}</p>
-        {bentukSah ? <BorangTarikBalik action={tarikBalik} /> : (
-          <p className="mt-5 text-sm text-ink-faint">{terjemah('ms', 'transkrip.missing')}</p>
-        )}
-      </article>
-    </main>
+    <BingkaiTranskrip kepala={(
+      <>
+        <h1 className="mb-1 mt-2 text-[25px] font-bold leading-tight">{terjemah('ms', 'transkrip.manage')}</h1>
+        <p lang="en" className="text-sm text-slate-300">{terjemah('en', 'transkrip.manage')}</p>
+      </>
+    )}>
+      {bentukSah ? <BorangTarikBalik action={tarikBalik} /> : (
+        <p className="text-sm text-[#526071]">{terjemah('ms', 'transkrip.missing')}</p>
+      )}
+    </BingkaiTranskrip>
   );
 }
