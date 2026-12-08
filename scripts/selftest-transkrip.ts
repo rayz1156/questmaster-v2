@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { cadangkan } from '../src/lib/transkrip/cadangan';
+import { bahagianDipapar, cabaranDiluluskan, kiraBukti, kiraKemahiran, kiraSorotan } from '../src/lib/transkrip/kira';
+import { disahkan, jenisBaris, tambahanBarisSijil } from '../src/lib/transkrip/penghantaran';
+import type { Cabaran, DataTranskrip, Katalog } from '../src/lib/transkrip/jenis';
+
+const cabaran: Cabaran[] = [
+  { id: 'a', huntId: 'pra', title: 'A', points: 70, label: 'Semak sumber', levels: [{ no: 1, name: 'Pengguna' }] },
+  { id: 'b', huntId: 'pasca', title: 'B', points: 30, label: 'Semak sumber', levels: [{ no: 1, name: 'Pengguna' }] },
+  { id: 'c', huntId: 'pasca', title: 'C', points: 20, label: 'Bina prototaip', levels: [{ no: 2, name: 'Penyesuai' }] },
+];
+const lulus = cabaranDiluluskan([
+  { challengeId: 'a', teamId: 'own', userId: 'rakan', status: 'approved' },
+  { challengeId: 'b', teamId: 'lain', userId: 'saya', status: 'approved' },
+  { challengeId: 'c', teamId: null, userId: 'saya', status: 'pending' },
+], 'saya', new Set(['own']));
+assert.deepEqual(Array.from(lulus), ['a']);
+const skills = kiraKemahiran(cabaran, lulus, 70);
+assert.deepEqual(skills.map(k => [k.pct, k.achieved]), [[70, true], [0, false]]);
+console.log('PASS mata bertag, pasukan dan ambang');
+
+const pra = { earned: 2, total: 10 };
+const pasca = { earned: 8, total: 10 };
+const sorotan = kiraSorotan(cabaran, lulus, pra, pasca, 8, { rank: 2, total: 8, tiedThrough: 2 });
+assert.deepEqual(sorotan.map(s => s.kind), ['growth', 'challenges', 'hours', 'rank']);
+assert.deepEqual(sorotan[0], { kind: 'growth', points: 60 });
+assert.deepEqual(kiraSorotan([], new Set(), null, pasca, null, { rank: 2, total: 8, tiedThrough: 3 }), []);
+assert.deepEqual(kiraSorotan([], new Set(), pasca, pra, null, { rank: 1, total: 7, tiedThrough: 1 }), []);
+const kosong: DataTranskrip = {
+  skills: [], highlights: [], evidence: [], recommendations: [], participantName: 'Peserta Ujian',
+  courseName: 'Kursus Ujian', courseDate: '2026-12-08', organizer: null, instructors: [],
+  frameworkName: 'Ujian', reference: null, lang: 'ms',
+};
+assert(Object.values(bahagianDipapar(kosong)).every(v => !v));
+const bukti = kiraBukti([{ title: 'Bukti', feedback: 'a'.repeat(170) }], Array(7).fill({ title: 'Individu', feedback: 'Rahsia' }));
+assert.equal(bukti.length, 5);
+assert.equal(bukti[0].feedback?.length, 160);
+assert.deepEqual(bukti[1], { title: 'Individu' });
+console.log('PASS sorotan, data kosong dan had bukti');
+
+const kursus = (id: string, target: number, kata: string[]): Katalog => ({
+  id, name: id, framework_id: 'f', target_level_no: target, skill_keywords: kata, description: null,
+  registration_url: 'https://contoh.invalid', hrdc_claimable: false, is_active: true, sort_order: 0,
+});
+const katalog = [kursus('tahap', 2, []), kursus('kata', 3, ['prototaip']), kursus('lain', 7, [])];
+assert.deepEqual(cadangkan(skills, katalog, 'f', 'ms').map(c => c.course.id), ['kata', 'tahap']);
+assert.deepEqual(cadangkan(skills.map(k => ({ ...k, achieved: true })), katalog, 'f', 'en').map(c => c.course.id), ['kata']);
+assert.deepEqual(cadangkan(skills, [], 'f', 'ms'), []);
+console.log('PASS cadangan semua dicapai, sebahagian dan katalog kosong');
+
+for (const v of [undefined, null, false, 'true', 1]) assert.equal(disahkan(v), false);
+assert.equal(disahkan(true), true);
+assert.deepEqual(jenisBaris('certificate_only'), { kind: 'certificate', include_transcript: false });
+assert.deepEqual(jenisBaris('with_certificate'), { kind: 'certificate', include_transcript: true });
+assert.deepEqual(jenisBaris('separate'), { kind: 'transcript', include_transcript: false });
+const sijilAsal = { certificate_id: 's', class_id: 'k', idempotency_key: 'j' };
+assert.deepEqual({ ...sijilAsal, ...tambahanBarisSijil('certificate_only', 't') }, sijilAsal);
+console.log('PASS pengesahan ketat, tiga mod dan baris sijil asal');
+console.log('4 kumpulan ujian transkrip lulus');
+
