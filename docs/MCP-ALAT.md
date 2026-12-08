@@ -233,3 +233,11 @@ Tidak disokong dengan sengaja: tambah/buang ahli pasukan oleh pendidik
 (aplikasi tiada aliran itu), muat turun PDF sijil (route membalas redirect
 fail, bukan JSON), papan hantaran pasukan dan intro board (aliran muat naik
 video dan fail pelayar), alat admin.
+
+## Transkrip Kemahiran AI (KZ-TRK)
+
+- `get_transcript_settings`, `set_transcript_settings`, `tag_challenge_skills` mengurus tetapan dan tag kelas. Tanpa tetapan tersimpan, kelas menggunakan kerangka lalai, ambang 70% dan mod `certificate_only`. Tukar kerangka memerlukan penandaan semula bagi tahap kerangka baharu.
+- `preview_transcript` mengira kandungan. `generate_transcripts` menyimpan snapshot dan PDF dalam kelompok sehingga 25 peserta. Hantar `remaining_ids` sebagai `participant_ids` untuk menyambung. `get_transcript` membaca snapshot atau menyenaraikan transkrip kelas.
+- `send_transcripts` memaparkan pratonton penerima, sebab dilangkau dan anggaran masa. Hantar hanya selepas `confirm: true`. Pilihan mod ialah `with_certificate`, `separate`, dan `certificate_only`. Guna `get_transcript_delivery_log` untuk menyemak status.
+- `list_skill_frameworks` dan `list_course_catalog` membaca kerangka dan katalog. Pentadbir menggunakan `upsert_skill_framework`, `upsert_course_catalog_item` dan `delete_course_catalog_item`. Pemadaman memerlukan `confirm: true`.
+- `revoke_transcript_link` dan `reissue_transcript_link` memerlukan `confirm: true`. Perubahan terhad kepada peserta pemilik, pendidik kelas atau pentadbir.

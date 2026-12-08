@@ -46,6 +46,7 @@ import {
 import { inviteEducator } from "./invite-tools";
 import { TOOLS_TAMBAHAN } from "./tambahan-tools";
 import { TOOLS_KAJIAN } from "./kajian-tools";
+import { TOOLS_TRANSKRIP } from "./transkrip-tools";
 import { failVideo, MESEJ_SEKAT_VIDEO } from "../sekatVideo";
 import {
   createCertificateTemplate,
@@ -2647,6 +2648,7 @@ export const TOOLS: ToolDef[] = [
   ...TOOLS_TAMBAHAN,
   // KZ-UTT Fasa 4: pelan pengukuran, status susulan, eksport kajian.
   ...TOOLS_KAJIAN,
+  ...TOOLS_TRANSKRIP,
 ];
 
 /** Tools yang kelihatan kepada peranan tertentu, dengan skop diambil kira. */

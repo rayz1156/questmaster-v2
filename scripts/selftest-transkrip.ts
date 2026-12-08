@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { TOOLS_TRANSKRIP } from '../src/lib/mcp/transkrip-tools';
+import type { McpSession } from '../src/lib/mcp/session';
 import { emelSijil, emelTranskrip } from '../src/lib/i18n/emel';
 import { bentukEmelSijil } from '../src/lib/transkrip/emel';
 import { cadangkan } from '../src/lib/transkrip/cadangan';
@@ -77,5 +79,40 @@ for (const adaLampiran of [true, false]) {
   assert.match(gabung.html, /&lt;Kursus&gt;/);
 }
 console.log('PASS kandungan dan lampiran sijil asal, pautan gantian dan escaping');
-console.log('5 kumpulan ujian transkrip lulus');
+async function ujiMcp() {
+  const fetchAsal = globalThis.fetch;
+  const panggilan: { path: string; method?: string; confirm: unknown }[] = [];
+  globalThis.fetch = async (url, init) => {
+    const path = new URL(String(url)).pathname;
+    const { confirm } = JSON.parse(String(init?.body));
+    panggilan.push({ path, method: init?.method, confirm });
+    return new Response(JSON.stringify({ dry_run: confirm !== true, queued: confirm === true ? 1 : 0 }));
+  };
+  try {
+    const sesi = { accessToken: 'ujian-sahaja' } as McpSession;
+    const alat = (name: string) => TOOLS_TRANSKRIP.find(t => t.name === name)!.handler;
+    const arg = { class_id: 'kelas-ujian', participant_ids: 'all' };
+    assert.deepEqual(await alat('send_transcripts')(arg, sesi), { dry_run: true, queued: 0 });
+    assert.deepEqual(await alat('send_transcripts')({ ...arg, confirm: 'true' }, sesi), { dry_run: true, queued: 0 });
+    assert.equal((await alat('delete_course_catalog_item')({ id: 'item-ujian' }, sesi)).dry_run, true);
+    assert.equal((await alat('revoke_transcript_link')({ transcript_id: 'transkrip-ujian' }, sesi)).dry_run, true);
+    assert.equal((await alat('reissue_transcript_link')({ transcript_id: 'transkrip-ujian' }, sesi)).dry_run, true);
+    assert.deepEqual(panggilan, Array(2).fill({
+      path: '/api/classes/kelas-ujian/transcripts/send', method: 'POST', confirm: false,
+    }));
+    assert.equal((await alat('send_transcripts')({ ...arg, confirm: true }, sesi)).queued, 1);
+    await alat('delete_course_catalog_item')({ id: 'item-ujian', confirm: true }, sesi);
+    await alat('revoke_transcript_link')({ transcript_id: 'transkrip-ujian', confirm: true }, sesi);
+    assert.deepEqual(panggilan.slice(2), [
+      { path: '/api/classes/kelas-ujian/transcripts/send', method: 'POST', confirm: true },
+      { path: '/api/admin/course-catalog', method: 'DELETE', confirm: true },
+      { path: '/api/transcripts/transkrip-ujian/public-link', method: 'POST', confirm: true },
+    ]);
+  } finally {
+    globalThis.fetch = fetchAsal;
+  }
+  console.log('PASS alat MCP send, delete, revoke dan reissue tanpa pengesahan');
+  console.log('6 kumpulan ujian transkrip lulus');
+}
+ujiMcp().catch(e => { console.error(e); process.exitCode = 1; });
 
