@@ -129,9 +129,11 @@ begin
   if v is distinct from '{"participant_name":"Peserta Ujian","course_name":"Kursus Ujian","course_date":"2026-12-08","achieved_skills":[{"label":"Sah","level":"Pengguna"}],"status":"valid"}'::jsonb then
     raise exception 'Medan awam tidak sepadan: %',v;
   end if;
-  if not public.qm_transcript_revoke_by_manage_token(lpad('3',32,'0'))
-    or exists(select 1 from public.qm_verify_transcript(lpad('1',32,'0'))) then
+  if not public.qm_transcript_revoke_by_manage_token(lpad('3',32,'0')) then
     raise exception 'Pautan awam gagal ditarik balik';
+  end if;
+  if exists(select 1 from public.qm_verify_transcript(lpad('1',32,'0'))) then
+    raise exception 'Pautan awam masih ditemui selepas ditarik balik';
   end if;
 end $$;
 
