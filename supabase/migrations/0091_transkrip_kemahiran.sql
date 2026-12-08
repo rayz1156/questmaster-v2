@@ -45,7 +45,7 @@ create table if not exists public.qm_class_transcript_settings (
   default_lang text not null default 'ms' check (default_lang in ('ms','en')),
   updated_by uuid references public.qm_profiles(id) on delete set null,
   updated_at timestamptz not null default now(),
-  check (pre_hunt_id <> post_hunt_id), check (pre_quiz_id <> post_quiz_id),
+  check (pre_hunt_id <> post_hunt_id),
   check (num_nonnulls(pre_hunt_id, pre_quiz_id) <= 1),
   check (num_nonnulls(post_hunt_id, post_quiz_id) <= 1)
 );
@@ -97,7 +97,7 @@ begin
              where v.id is not null and not exists (select 1 from public.qm_hunts h where h.id=v.id and h.class_id=new.class_id))
      or exists (select 1 from unnest(array[new.pre_quiz_id,new.post_quiz_id]) v(id)
              where v.id is not null and not exists (select 1 from public.qm_live_quizzes q
-                where q.id=v.id and q.class_id=new.class_id and q.solo_measure_point in ('T1','T2'))) then
+                where q.id=v.id and q.class_id=new.class_id and q.solo_test_mode)) then
     raise exception 'Invalid measurement source for class' using errcode = '23514';
   end if;
   return new;
@@ -253,6 +253,83 @@ revoke all on function public.qm_verify_transcript(text), public.qm_transcript_r
 grant execute on function public.qm_verify_transcript(text) to anon, authenticated;
 grant execute on function public.qm_transcript_revoke_by_manage_token(text) to anon, authenticated;
 grant execute on function public.qm_transcript_revoke_link(uuid), public.qm_transcript_reissue_link(uuid) to authenticated;
+
+create or replace function public.qm_transcript_set_tags(p_class uuid, p_actor uuid, p_tags jsonb)
+returns void language plpgsql set search_path = public, pg_temp as $$
+declare
+  v_framework uuid;
+  v_tag record;
+begin
+  -- Kunci kelas menyeragamkan dua penulisan tag dalam kelas yang sama.
+  perform 1 from public.qm_classes c where c.id=p_class for update;
+  select coalesce(s.framework_id, f.id) into v_framework
+    from public.qm_skill_frameworks f
+    left join public.qm_class_transcript_settings s on s.class_id=p_class
+    where f.is_default;
+  if v_framework is null or jsonb_array_length(p_tags) not between 1 and 100 then
+    raise exception 'Invalid skill tag batch' using errcode='23514';
+  end if;
+  for v_tag in select * from jsonb_to_recordset(p_tags) as r(challenge_id uuid, level_nos smallint[], skill_label text)
+  loop
+    if not exists (select 1 from public.qm_challenges c join public.qm_hunts h on h.id=c.hunt_id
+                   where c.id=v_tag.challenge_id and h.class_id=p_class)
+       or coalesce(cardinality(v_tag.level_nos),0)=0
+       or exists (select 1 from unnest(v_tag.level_nos) n(level_no)
+                   where not exists (select 1 from public.qm_skill_levels l where l.framework_id=v_framework and l.level_no=n.level_no)) then
+      raise exception 'Invalid challenge or level' using errcode='23514';
+    end if;
+    insert into public.qm_challenge_skill_tags(challenge_id,skill_label,updated_by,updated_at)
+      values(v_tag.challenge_id,v_tag.skill_label,p_actor,now())
+      on conflict(challenge_id) do update
+      set skill_label=excluded.skill_label,updated_by=excluded.updated_by,updated_at=excluded.updated_at;
+    delete from public.qm_challenge_skill_levels l where l.challenge_id=v_tag.challenge_id;
+    insert into public.qm_challenge_skill_levels(challenge_id,level_id)
+      select v_tag.challenge_id,l.id from public.qm_skill_levels l
+      where l.framework_id=v_framework and l.level_no=any(v_tag.level_nos);
+  end loop;
+end $$;
+revoke all on function public.qm_transcript_set_tags(uuid,uuid,jsonb) from public, anon, authenticated;
+grant execute on function public.qm_transcript_set_tags(uuid,uuid,jsonb) to service_role;
+
+create or replace function public.qm_transcript_save_framework(p_framework jsonb,p_levels jsonb)
+returns uuid language plpgsql set search_path = public, pg_temp as $$
+declare
+  v_id uuid;
+  v_framework public.qm_skill_frameworks;
+begin
+  if not public.qm_admin_aktif() then
+    raise exception 'Forbidden' using errcode='42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('kuizen.qm_skill_frameworks.default'));
+  v_framework := jsonb_populate_record(null::public.qm_skill_frameworks,p_framework);
+  if v_framework.is_default and not v_framework.is_active then
+    raise exception 'The default framework must be active' using errcode='23514';
+  end if;
+  if v_framework.is_default then
+    update public.qm_skill_frameworks f set is_default=false,updated_at=now()
+    where f.is_default and f.code<>v_framework.code;
+  elsif exists(select 1 from public.qm_skill_frameworks f where f.is_default and f.code=v_framework.code) then
+    raise exception 'Choose a different default framework first' using errcode='23514';
+  end if;
+  insert into public.qm_skill_frameworks(code,name_ms,name_en,reference_text,reference_required,is_default,is_active,created_by)
+  values(v_framework.code,v_framework.name_ms,v_framework.name_en,v_framework.reference_text,v_framework.reference_required,
+         v_framework.is_default,v_framework.is_active,auth.uid())
+  on conflict(code) do update set name_ms=excluded.name_ms,name_en=excluded.name_en,reference_text=excluded.reference_text,
+      reference_required=excluded.reference_required,is_default=excluded.is_default,is_active=excluded.is_active,updated_at=now()
+  returning id into v_id;
+  insert into public.qm_skill_levels(framework_id,level_no,name_ms,name_en,description_ms,description_en)
+  select v_id,l.level_no,l.name_ms,l.name_en,l.description_ms,l.description_en
+  from jsonb_to_recordset(p_levels) l(level_no smallint,name_ms text,name_en text,description_ms text,description_en text)
+  on conflict(framework_id,level_no) do update set name_ms=excluded.name_ms,name_en=excluded.name_en,
+    description_ms=excluded.description_ms,description_en=excluded.description_en;
+  if not exists(select 1 from public.qm_skill_levels l where l.framework_id=v_id) then
+    raise exception 'Provide at least one level' using errcode='23514';
+  end if;
+  return v_id;
+end $$;
+revoke all on function public.qm_transcript_save_framework(jsonb,jsonb) from public, anon, authenticated;
+grant execute on function public.qm_transcript_save_framework(jsonb,jsonb) to authenticated;
+
 
 notify pgrst, 'reload schema';
 

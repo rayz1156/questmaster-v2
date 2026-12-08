@@ -15,6 +15,19 @@ import type { en } from './en';
 type Kamus = typeof en;
 
 export const ms: Kamus = {
+  transkrip: {
+    title: 'Transkrip Kemahiran AI', organizer: 'Penganjur: {name}', instructors: 'Pengajar: {name}',
+    highlights: 'Sorotan', growth: '+{n} mata peratusan daripada pra ke pasca',
+    challenges: '{n} daripada {total} Challenge selesai', hours: '{n} Jam kursus',
+    rank: 'Kedudukan {n} daripada {total} peserta', scan: 'Imbas untuk mengesahkan transkrip ini',
+    skills: 'Kemahiran dicapai', level: 'Tahap {n}: {name}', evidence: 'Bukti kerja', next: 'Langkah seterusnya',
+    hrdc: 'Boleh dituntut melalui HRD Corp', valid: 'Sah', missing: 'Transkrip tidak ditemui',
+    course: 'Kursus', date: 'Tarikh', manage: 'Urus pautan transkrip', revoke: 'Tarik balik pautan awam',
+    revokeConfirm: 'Tarik balik pautan pengesahan awam ini?', revoked: 'Pautan awam ditarik balik',
+    revokeFailed: 'Pautan gagal ditarik balik. Sila cuba lagi.', cancel: 'Batal',
+    nextLevel: 'Anda mencapai {n} kemahiran bertag dan boleh meneruskan ke tahap {level}.',
+    practice: 'Bina kemahiran {name} pada tahap {level} dengan latihan seterusnya.',
+  },
   common: {
     unknownError: 'Ralat tidak diketahui',
     loading: 'Memuat…',

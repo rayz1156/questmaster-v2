@@ -17,6 +17,19 @@
  */
 
 export const en = {
+  transkrip: {
+    title: 'AI Skills Transcript', organizer: 'Organiser: {name}', instructors: 'Instructors: {name}',
+    highlights: 'Highlights', growth: '+{n} percentage points from pre to post',
+    challenges: '{n} of {total} Challenges completed', hours: '{n} course hours',
+    rank: 'Rank {n} of {total} participants', scan: 'Scan to verify this transcript',
+    skills: 'Skills achieved', level: 'Level {n}: {name}', evidence: 'Work evidence', next: 'Next steps',
+    hrdc: 'HRD Corp claimable', valid: 'Verified', missing: 'Transcript not found',
+    course: 'Course', date: 'Date', manage: 'Manage transcript link', revoke: 'Revoke public link',
+    revokeConfirm: 'Revoke this public verification link?', revoked: 'Public link revoked',
+    revokeFailed: 'The link could not be revoked. Please try again.', cancel: 'Cancel',
+    nextLevel: 'You achieved {n} tagged skills and can move to level {level}.',
+    practice: 'Build your level {level} skill in {name} with further practice.',
+  },
   common: {
     unknownError: 'Unknown error',
     loading: 'Loading…',

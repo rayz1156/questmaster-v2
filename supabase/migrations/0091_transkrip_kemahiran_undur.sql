@@ -1,3 +1,5 @@
+drop function if exists public.qm_transcript_set_tags(uuid,uuid,jsonb);
+drop function if exists public.qm_transcript_save_framework(jsonb,jsonb);
 drop view if exists public.qm_transcript_delivery_log;
 drop index if exists public.qm_cert_email_queue_transcript_active;
 alter table public.qm_certificate_email_queue drop constraint if exists qm_cert_email_queue_kind_chk;
