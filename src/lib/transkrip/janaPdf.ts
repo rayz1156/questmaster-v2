@@ -158,22 +158,24 @@ export async function janaPdf(
     try { return bytes[0] === 0x89 ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes); }
     catch { return; }
   };
-  const kotakLogo = (x: number, top: number, img?: PDFImage) => {
-    kotak(x, top, 120, 43, undefined, BIRU);
+  const kotakLogo = (x: number, top: number, img?: PDFImage, kanan = false) => {
     if (!img) {
+      kotak(x, top, 120, 43, undefined, BIRU);
       jarakHuruf('VELTRIX', x + 60, top + 13, 16, 1.8, true);
       return;
     }
-    const skala = Math.min(100 / img.width, 31 / img.height);
+    // Logo sebenar: tanpa bingkai, tinggi maksimum 36 pt, lebar maksimum 150 pt.
+    const skala = Math.min(150 / img.width, 36 / img.height);
     const width = img.width * skala;
     const height = img.height * skala;
-    page.drawImage(img, { x: x + (120 - width) / 2, y: H - top - (43 + height) / 2, width, height });
+    const kiri = kanan ? x + 120 - width : x;
+    page.drawImage(img, { x: kiri, y: H - top - (43 + height) / 2, width, height });
   };
   const [veltrix, penganjur] = await Promise.all([aset(logo.veltrix), aset(logo.organizer)]);
   const minimum = !papar.highlights && !papar.skills;
   asas();
   kotakLogo(M, minimum ? 59 : 44, veltrix);
-  if (penganjur) kotakLogo(W - M - 120, minimum ? 59 : 44, penganjur);
+  if (penganjur) kotakLogo(W - M - 120, minimum ? 59 : 44, penganjur, true);
 
   const kepala = minimum ? 141 : 109;
   jarakHuruf(t('transkrip.title').toLocaleUpperCase(data.lang), W / 2, kepala, 23, 2.3, true);

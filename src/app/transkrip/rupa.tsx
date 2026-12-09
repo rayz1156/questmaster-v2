@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import Image from 'next/image';
 import { terjemah } from '@/lib/i18n';
 
-const LOGO = '/brand/veltrix-logo.png';
+const LOGO = '/brand/veltrix-logo-putih.png';
 const PINTAR = 'PINTAR-AI Pedagogy (MyIPO Copyright LY2026W00108)';
 
 const ruang = 'mx-auto w-full max-w-2xl px-6';
@@ -22,11 +22,15 @@ export function BingkaiTranskrip({ sah = false, kepala, children }: {
     <main lang="ms" className="flex min-h-[100svh] flex-col border-b-[6px] border-[#047857] bg-white text-[#0A1628]">
       <header className="border-b-4 border-[#D4AF37] bg-[#0A1628] text-center text-white">
         <div className={ruang + ' pb-[10px] pt-[27px]'}>
-          <div className="mx-auto grid h-[39px] w-[111px] place-items-center border border-white">
-            {existsSync(join(process.cwd(), 'public', LOGO.slice(1))) ? (
-              <Image unoptimized priority src={LOGO} alt="Veltrix" width={101} height={33} className="h-[31px] w-[101px] object-contain" />
-            ) : <span className="pl-[0.17em] text-base font-bold tracking-[0.17em]">VELTRIX</span>}
-          </div>
+          {existsSync(join(process.cwd(), 'public', LOGO.slice(1))) ? (
+            <div className="mx-auto grid h-[42px] w-[164px] place-items-center">
+              <Image unoptimized priority src={LOGO} alt="Veltrix Technology Center" width={160} height={42} className="h-[42px] w-[160px] object-contain" />
+            </div>
+          ) : (
+            <div className="mx-auto grid h-[39px] w-[111px] place-items-center border border-white">
+              <span className="pl-[0.17em] text-base font-bold tracking-[0.17em]">VELTRIX</span>
+            </div>
+          )}
           {sah && (
             <div className="mt-[18px] inline-flex h-[38px] min-w-[170px] items-center gap-4 rounded-full bg-[#047857] px-3 py-2 text-base font-bold">
               <TandaSemak lencana />
