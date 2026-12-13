@@ -470,9 +470,12 @@ export async function deleteStudentScoreAdjustment(id: string): Promise<void> {
 // === QUEST MANAGEMENT (v2 simplified) ===
 export type QuestCompletion = { id: string; hunt_id: string; team_id: string; awarded_points: number; adjustment_id: string|null; marked_by: string|null; created_at: string };
 
-export async function updateQuestDetails(huntId: string, patch: { title?: string; description?: string|null; instructions?: string|null; link1?: string|null; link2?: string|null; submission_link?: string|null; submission_link_label?: string|null; submission_link_embed?: boolean; points?: number; status?: 'draft'|'active'|'archived' }): Promise<void> {
-  const { error } = await supabase.from('qm_hunts').update(patch).eq('id', huntId);
-  if (error) throw error;
+export async function updateQuestDetails(
+  huntId: string,
+  patch: Partial<Pick<Hunt, 'title' | 'description' | 'topic_code' | 'instructions' | 'link1' | 'link2'
+    | 'submission_link' | 'submission_link_label' | 'submission_link_embed' | 'points' | 'status'>>,
+): Promise<void> {
+  return updateHunt(huntId, patch);
 }
 
 export async function listQuestCompletions(huntId: string): Promise<QuestCompletion[]> {

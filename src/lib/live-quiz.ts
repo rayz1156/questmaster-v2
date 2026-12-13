@@ -26,6 +26,7 @@ export interface LiveQuizRow {
   id: string; class_id: string | null; owner_id: string;
   title: string; description: string | null; created_at: string;
   streak_bonus?: boolean;
+  topic_code?: string | null;
 }
 export interface LiveQuestionRow {
   id: string; quiz_id: string; order_idx: number; prompt: string;
@@ -380,7 +381,7 @@ export async function requireQuizHost(
 
   const { data: quiz } = (await auth.supa
     .from('qm_live_quizzes')
-    .select('id, class_id, owner_id, title, description, created_at, streak_bonus')
+    .select('id, class_id, owner_id, title, description, created_at, streak_bonus, topic_code')
     .eq('id', quizId)
     .maybeSingle()) as { data: LiveQuizRow | null };
   if (!quiz) {

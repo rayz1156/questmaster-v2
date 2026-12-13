@@ -16,6 +16,8 @@
  */
 
 export const RALAT_MS: Record<string, string> = {
+  'Use a topic code such as TEST-T01.': 'Gunakan kod topik seperti TEST-T01.',
+  'This class already uses that topic code for a quiz.': 'Kod topik itu sudah digunakan oleh kuiz dalam kelas ini.',
   /* ===== Ralat am ===== */
   'Forbidden': 'Akses ditolak.',
   'Unauthorized': 'Tidak dibenarkan.',

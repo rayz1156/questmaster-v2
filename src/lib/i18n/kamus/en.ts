@@ -17,6 +17,14 @@
  */
 
 export const en = {
+  kodTopik: {
+    label: 'Topic code (optional)',
+    invalid: 'Use a topic code such as TEST-T01.',
+    activityDuplicate: 'This class already uses that topic code for an activity.',
+    save: 'Save topic code',
+    saved: 'Topic code saved.',
+    saveFailed: 'Could not save the topic code.',
+  },
   common: {
     unknownError: 'Unknown error',
     loading: 'Loading…',
