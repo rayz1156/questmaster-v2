@@ -1,3 +1,57 @@
+create or replace function public.qm_tuntut_jemputan_pendaftaran(p_user uuid)
+returns integer
+language plpgsql
+set search_path = ''
+as $fn$
+DECLARE
+  v_email text;
+  v_inv   record;
+  v_count integer := 0;
+BEGIN
+  IF p_user IS NULL THEN RETURN 0; END IF;
+  SELECT lower(btrim(u.email)) INTO v_email FROM auth.users u WHERE u.id = p_user
+    AND u.raw_user_meta_data->>'lti_cipta' IS DISTINCT FROM 'true'
+    AND u.raw_app_meta_data->'lti_asal' IS NULL;
+  IF v_email IS NULL THEN RETURN 0; END IF;
+
+  FOR v_inv IN
+    SELECT i.* FROM public.qm_team_invites i
+     WHERE i.claimed_at IS NULL
+       AND lower(btrim(i.email)) = v_email
+  LOOP
+    INSERT INTO public.qm_class_members (class_id, user_id)
+    VALUES (v_inv.class_id, p_user)
+    ON CONFLICT DO NOTHING;
+
+    INSERT INTO public.qm_team_members (team_id, user_id, role)
+    VALUES (v_inv.team_id, p_user, v_inv.role)
+    ON CONFLICT (team_id, user_id) DO NOTHING;
+
+    UPDATE public.qm_team_invites
+       SET claimed_at = now(), claimed_by = p_user
+     WHERE id = v_inv.id;
+    v_count := v_count + 1;
+  END LOOP;
+
+  RETURN v_count;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.qm_tuntut_jemputan_pendaftaran(uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.qm_tuntut_jemputan_pendaftaran(uuid) TO postgres, supabase_admin;
+
+CREATE OR REPLACE FUNCTION public.qm_claim_team_invites(p_user uuid)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF current_setting('role', true) IS DISTINCT FROM 'service_role'
+    AND (auth.uid() IS NULL OR p_user IS DISTINCT FROM auth.uid()) THEN
+    RAISE insufficient_privilege;
+  END IF;
+  RETURN public.qm_tuntut_jemputan_pendaftaran(p_user);
+END $$;
+REVOKE ALL ON FUNCTION public.qm_claim_team_invites(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.qm_claim_team_invites(uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.qm_handle_new_user()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -35,9 +89,9 @@ BEGIN
     RETURN NEW;
   END IF;
   BEGIN
-    PERFORM public.qm_claim_team_invites(NEW.id);
+    PERFORM public.qm_tuntut_jemputan_pendaftaran(NEW.id);
   EXCEPTION WHEN OTHERS THEN
-    RAISE WARNING 'qm_claim_team_invites failed for %: %', NEW.id, SQLERRM;
+    RAISE WARNING 'Team invite claim failed for %: %', NEW.id, SQLERRM;
   END;
 
   RETURN NEW;
@@ -57,12 +111,24 @@ CREATE TABLE public.lti_user_links (
 );
 CREATE INDEX lti_user_links_user_id_idx ON public.lti_user_links (user_id);
 
+-- Rekod hanya ahli yang dimasukkan oleh pautan, supaya penolakan tepat pada baris asal.
+CREATE TABLE public.lti_asal_ahli_kelas (
+  class_id uuid NOT NULL,
+  user_id uuid NOT NULL,
+  pautan_id uuid NOT NULL REFERENCES public.lti_user_links ON DELETE CASCADE,
+  PRIMARY KEY (class_id, user_id),
+  FOREIGN KEY (class_id, user_id) REFERENCES public.qm_class_members ON DELETE CASCADE
+);
+CREATE INDEX lti_asal_ahli_kelas_pautan_idx ON public.lti_asal_ahli_kelas (pautan_id);
+ALTER TABLE public.lti_asal_ahli_kelas ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.lti_asal_ahli_kelas FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE TABLE public.lti_contexts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   platform_id uuid NOT NULL REFERENCES public.lti_platforms ON DELETE CASCADE,
   deployment_id text NOT NULL, context_id text NOT NULL, tajuk text, label text,
   class_id uuid REFERENCES public.qm_classes ON DELETE SET NULL, nrps_url text,
-  dicipta_pada timestamptz NOT NULL DEFAULT now(), UNIQUE (platform_id, deployment_id, context_id)
+  dicipta_pada timestamptz NOT NULL DEFAULT now(), UNIQUE (platform_id, context_id)
 );
 CREATE TABLE public.lti_resource_links (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -76,6 +142,22 @@ CREATE TABLE public.lti_launch_users (
   lineitem_url text, lti_sub text NOT NULL, launch_terakhir timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, resource_link_id)
 );
+CREATE FUNCTION public.lti_sahkan_pautan_launch()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  -- Kunci pautan sehingga rekod pelancaran disimpan atau penolakan selesai.
+  PERFORM 1 FROM public.lti_user_links p
+    JOIN public.lti_contexts k ON k.platform_id = p.platform_id
+    JOIN public.lti_resource_links s ON s.context_id = k.id
+    WHERE s.id = NEW.resource_link_id AND p.lti_sub = NEW.lti_sub AND p.user_id = NEW.user_id
+    FOR KEY SHARE OF p;
+  IF NOT FOUND THEN RAISE foreign_key_violation USING MESSAGE = 'LTI identity link is unavailable'; END IF;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.lti_sahkan_pautan_launch() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER lti_sahkan_pautan_launch BEFORE INSERT OR UPDATE OF user_id, resource_link_id, lti_sub
+  ON public.lti_launch_users FOR EACH ROW EXECUTE FUNCTION public.lti_sahkan_pautan_launch();
+
 CREATE TABLE public.lti_padanan_menunggu (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   platform_id uuid NOT NULL REFERENCES public.lti_platforms ON DELETE CASCADE,
@@ -113,13 +195,16 @@ GRANT SELECT, DELETE ON public.lti_penolakan_ahli_kelas TO service_role;
 CREATE FUNCTION public.lti_rekod_ahli_dibuang()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
-  -- Pemadaman oleh pemilik atau pendidik direkod walaupun kelas belum dipautkan.
-  IF auth.uid() IS NOT NULL AND auth.uid() <> OLD.user_id AND EXISTS (
-    SELECT 1 FROM public.qm_classes WHERE id = OLD.class_id AND owner_id = auth.uid()
-    UNION ALL
-    SELECT 1 FROM public.qm_class_educators
-      WHERE class_id = OLD.class_id AND educator_id = auth.uid() AND accepted_at IS NOT NULL
-  ) AND EXISTS (SELECT 1 FROM public.qm_profiles WHERE id = OLD.user_id) THEN
+  -- Rekod penyingkiran oleh pengurus kelas atau pentadbir, termasuk laluan perkhidmatan.
+  IF auth.uid() IS DISTINCT FROM OLD.user_id AND (
+    current_setting('role', true) = 'service_role' OR public.is_admin() OR EXISTS (
+      SELECT 1 FROM public.qm_classes WHERE id = OLD.class_id AND owner_id = auth.uid()
+      UNION ALL
+      SELECT 1 FROM public.qm_class_educators
+        WHERE class_id = OLD.class_id AND educator_id = auth.uid() AND accepted_at IS NOT NULL
+    )
+  ) AND EXISTS (SELECT 1 FROM public.qm_classes WHERE id = OLD.class_id)
+    AND EXISTS (SELECT 1 FROM public.qm_profiles WHERE id = OLD.user_id) THEN
     INSERT INTO public.lti_penolakan_ahli_kelas (class_id, user_id)
       VALUES (OLD.class_id, OLD.user_id)
       ON CONFLICT (class_id, user_id) DO UPDATE SET dibuang_pada = excluded.dibuang_pada;
@@ -141,36 +226,47 @@ $$;
 REVOKE ALL ON FUNCTION public.lti_semak_akaun(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.lti_semak_akaun(uuid) TO service_role;
 
-CREATE FUNCTION public.lti_daftar_ahli_kelas(p_class uuid, p_user uuid)
+CREATE FUNCTION public.lti_daftar_ahli_kelas(p_class uuid, p_user uuid, p_platform uuid, p_sub text)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   kelas public.qm_classes%ROWTYPE;
+  pautan uuid;
 BEGIN
   IF current_setting('role', true) IS DISTINCT FROM 'service_role' THEN RAISE insufficient_privilege; END IF;
+  SELECT id INTO pautan FROM public.lti_user_links
+    WHERE platform_id = p_platform AND lti_sub = p_sub AND user_id = p_user FOR KEY SHARE;
+  IF NOT FOUND THEN RETURN 'akaun_disekat'; END IF;
   SELECT * INTO kelas FROM public.qm_classes WHERE id = p_class FOR SHARE;
   IF NOT FOUND THEN RETURN 'kelas_tiada'; END IF;
   IF kelas.is_archived THEN RETURN 'kelas_diarkib'; END IF;
   IF kelas.ended_at IS NOT NULL THEN RETURN 'kelas_tamat'; END IF;
   IF NOT public.lti_semak_akaun(p_user) THEN RETURN 'akaun_disekat'; END IF;
 
-  -- Jika pemadaman sedang berjalan, tunggu sebelum membaca rekod penyingkiran.
-  PERFORM 1 FROM public.qm_class_members WHERE class_id = p_class AND user_id = p_user FOR KEY SHARE;
+  LOOP
+    -- Baris yang ditambah semula mengatasi rekod penyingkiran lama.
+    PERFORM 1 FROM public.qm_class_members WHERE class_id = p_class AND user_id = p_user FOR KEY SHARE;
+    IF FOUND THEN
+      DELETE FROM public.lti_penolakan_ahli_kelas WHERE class_id = p_class AND user_id = p_user;
+      RETURN 'daftar';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.lti_penolakan_ahli_kelas WHERE class_id = p_class AND user_id = p_user) THEN
+      RETURN 'peserta_dibuang';
+    END IF;
+    INSERT INTO public.qm_class_members (class_id, user_id)
+      VALUES (p_class, p_user) ON CONFLICT (class_id, user_id) DO NOTHING;
+    EXIT WHEN FOUND;
+  END LOOP;
+
+  -- Jika INSERT menunggu pemadaman ahli, hormati penyingkiran yang sudah direkod.
   IF EXISTS (SELECT 1 FROM public.lti_penolakan_ahli_kelas WHERE class_id = p_class AND user_id = p_user) THEN
-    RETURN 'peserta_dibuang';
-  END IF;
-  INSERT INTO public.qm_class_members (class_id, user_id)
-    VALUES (p_class, p_user) ON CONFLICT (class_id, user_id) DO NOTHING;
-  -- Semak semula jika INSERT menunggu pemadaman ahli yang baru diwujudkan.
-  IF FOUND AND EXISTS (
-    SELECT 1 FROM public.lti_penolakan_ahli_kelas WHERE class_id = p_class AND user_id = p_user
-  ) THEN
     DELETE FROM public.qm_class_members WHERE class_id = p_class AND user_id = p_user;
     RETURN 'peserta_dibuang';
   END IF;
+  INSERT INTO public.lti_asal_ahli_kelas (class_id, user_id, pautan_id) VALUES (p_class, p_user, pautan);
   RETURN 'daftar';
 END $$;
-REVOKE ALL ON FUNCTION public.lti_daftar_ahli_kelas(uuid,uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.lti_daftar_ahli_kelas(uuid,uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.lti_daftar_ahli_kelas(uuid,uuid,uuid,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.lti_daftar_ahli_kelas(uuid,uuid,uuid,text) TO service_role;
 
 CREATE FUNCTION public.lti_padan_pengguna(p_platform uuid, p_sub text, p_emel text, p_nama text,
   p_peranan text[], p_konteks uuid)
@@ -302,12 +398,33 @@ CREATE CONSTRAINT TRIGGER lti_paut_akaun_baharu AFTER INSERT ON auth.users DEFER
   EXECUTE FUNCTION public.lti_paut_akaun_baharu();
 
 CREATE FUNCTION public.lti_buang_pautan_ditolak()
-RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  pautan uuid;
+  kelas_dibuang uuid[];
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended(jsonb_build_array(NEW.platform_id, NEW.lti_sub)::text, 0));
-  DELETE FROM public.lti_user_links WHERE platform_id = NEW.platform_id
+  SELECT id INTO pautan FROM public.lti_user_links WHERE platform_id = NEW.platform_id
     AND lti_sub = NEW.lti_sub AND user_id = OLD.calon_user_id
-    AND cara_padan IN ('emel', 'lulus_manual');
+    AND cara_padan IN ('emel', 'lulus_manual') FOR UPDATE;
+
+  DELETE FROM public.lti_launch_users l
+    USING public.lti_resource_links s, public.lti_contexts k
+    WHERE l.resource_link_id = s.id AND s.context_id = k.id
+      AND k.platform_id = NEW.platform_id AND l.lti_sub = NEW.lti_sub AND l.user_id = OLD.calon_user_id;
+
+  IF pautan IS NOT NULL THEN
+    WITH dibuang AS (
+      DELETE FROM public.qm_class_members a USING public.lti_asal_ahli_kelas asal
+        WHERE a.class_id = asal.class_id AND a.user_id = asal.user_id AND asal.pautan_id = pautan
+        RETURNING a.class_id
+    )
+    SELECT array_agg(class_id) INTO kelas_dibuang FROM dibuang;
+    -- Penolakan padanan membatalkan pendaftaran LTI individu, bukan keahlian kelas secara umum.
+    DELETE FROM public.lti_penolakan_ahli_kelas
+      WHERE class_id = ANY(kelas_dibuang) AND user_id = OLD.calon_user_id;
+    DELETE FROM public.lti_user_links WHERE id = pautan;
+  END IF;
   RETURN NEW;
 END $$;
 REVOKE ALL ON FUNCTION public.lti_buang_pautan_ditolak() FROM PUBLIC, anon, authenticated;

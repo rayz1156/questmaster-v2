@@ -16,9 +16,9 @@ export async function simpanKonteks(db: DB, platform: string, deployment: string
     platform_id: platform, deployment_id: deployment, context_id,
     tajuk: teks(tuntutan.context?.title), label: teks(tuntutan.context?.label),
     nrps_url: teks(tuntutan.namesroleservice?.context_memberships_url),
-  }, { onConflict: 'platform_id,deployment_id,context_id' }).select('id,class_id').single<Konteks>();
+  }, { onConflict: 'platform_id,context_id' }).select('id,class_id').single<Konteks>();
   if (error) throw error;
-  return { ...data, resourceId };
+  return { ...data, resourceId, platform };
 }
 
 export function storKonteks(db: DB) {
@@ -34,8 +34,8 @@ export function storKonteks(db: DB) {
       const { error } = await db.from('lti_launch_users').upsert(rekod, { onConflict: 'user_id,resource_link_id' });
       if (error) throw error;
     },
-    async daftar(classId: string, userId: string): Promise<KeputusanDaftar> {
-      const { data, error } = await db.rpc('lti_daftar_ahli_kelas', { p_class: classId, p_user: userId });
+    async daftar(classId: string, userId: string, platform: string, sub: string): Promise<KeputusanDaftar> {
+      const { data, error } = await db.rpc('lti_daftar_ahli_kelas', { p_class: classId, p_user: userId, p_platform: platform, p_sub: sub });
       if (error) throw error;
       return data;
     },
@@ -51,10 +51,10 @@ export function storKonteks(db: DB) {
   };
 }
 
-export async function uruskanKonteks(konteks: Konteks & { resourceId: string }, tuntutan: TuntutanLti,
+export async function uruskanKonteks(konteks: Konteks & { resourceId: string; platform: string }, tuntutan: TuntutanLti,
   userId: string, peranan: PerananLti, stor: ReturnType<typeof storKonteks>) {
   if (konteks.class_id && peranan === 'pelajar') {
-    const keputusan = await stor.daftar(konteks.class_id, userId);
+    const keputusan = await stor.daftar(konteks.class_id, userId, konteks.platform, tuntutan.sub);
     if (keputusan !== 'daftar') return { keputusan };
   }
   const lineitem = teks(tuntutan.endpoint?.lineitem);

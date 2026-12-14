@@ -70,11 +70,16 @@ async function utama() {
       return id;
     },
     async simpanLaunch(r) { launch.set(r.resource_link_id + '/' + r.user_id, r.lineitem_url); },
-    async daftar(id, user) { ahli.add(id + '/' + user); return 'daftar'; },
+    async daftar(id, user, platformId, sub) {
+      assert.equal(platformId, platform);
+      assert.equal(sub, tuntutan.sub);
+      ahli.add(id + '/' + user);
+      return 'daftar';
+    },
     async pendidik(_id, user) { return user === 'pemilik' || user === 'diterima'; },
   };
   const t = { ...tuntutan, custom: { topic_code: ' topik-1 ' }, endpoint: { lineitem: 'https://example.test/item' } };
-  const kursus = { id: 'kursus1', class_id: 'kelas1', resourceId: 'sumber' };
+  const kursus = { id: 'kursus1', class_id: 'kelas1', resourceId: 'sumber', platform };
   for (let i = 0; i < 2; i++) await uruskanKonteks(kursus, t, 'peserta', 'pelajar', storKelas);
   assert.deepEqual(Array.from(ahli), ['kelas1/peserta']);
   assert.deepEqual(await uruskanKonteks({ ...kursus, id: 'kursus2', class_id: null }, t, 'peserta', 'pelajar', storKelas),
