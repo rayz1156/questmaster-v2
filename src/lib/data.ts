@@ -1,3 +1,4 @@
+import { mohonEmelAkaun } from '@/lib/emelAkaunKlien';
 import { supabase } from './supabase';
 import { kiraKemasKiniNamaIntro } from './namaProfil';
 import type { Hunt, Challenge, Team, Submission, Profile, Membership } from './types';
@@ -606,7 +607,8 @@ export async function updateMyUsername(username: string): Promise<void> {
   if (error) throw error;
 }
 export async function updateMyEmail(email: string): Promise<void> {
-  const { error } = await supabase.auth.updateUser({ email });
+  const { data: { session } } = await supabase.auth.getSession();
+  const { error } = await mohonEmelAkaun('change', email, session?.access_token);
   if (error) throw error;
 }
 export async function updateMyPassword(password: string): Promise<void> {

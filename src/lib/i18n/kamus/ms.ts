@@ -109,6 +109,7 @@ export const ms: Kamus = {
     loginSubtitle: 'Kelas hebat anda seterusnya bermula di sini.',
     email: 'Emel',
     emailPlaceholder: 'anda@contoh.com',
+    reservedEmail: 'Domain e-mel ini dikhaskan untuk akaun LTI.',
     password: 'Kata laluan',
     passwordPlaceholder: 'Masukkan kata laluan anda',
     showPassword: 'Tunjukkan kata laluan',

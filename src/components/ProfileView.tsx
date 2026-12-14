@@ -195,7 +195,7 @@ export default function ProfileView({ role }: { role: "educator" | "participant"
       await updateMyEmail(email);
       flash("ok", t('ui.profil.emailRequested'));
     } catch (e: any) {
-      flash("err", e?.message || t('ui.profil.emailFailed'));
+      flash("err", e?.message === 'reserved_email' ? t('auth.reservedEmail') : e?.message || t('ui.profil.emailFailed'));
     } finally { setEmailSaving(false); }
   }
 

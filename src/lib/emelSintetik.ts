@@ -1,15 +1,12 @@
 import { createHash } from 'node:crypto';
 import addressparser from 'nodemailer/lib/addressparser';
+import { adalahEmelSintetik, DOMAIN_EMEL_SINTETIK } from './domainEmelLti';
 
-export const DOMAIN_EMEL_SINTETIK = 'lti.kuizen.invalid';
+export { adalahEmelSintetik, DOMAIN_EMEL_SINTETIK } from './domainEmelLti';
 
 export function binaEmelSintetik(platformId: string, sub: string): string {
   const hash = createHash('sha256').update(JSON.stringify([platformId, sub])).digest('hex').slice(0, 32);
   return `lti-${hash}@${DOMAIN_EMEL_SINTETIK}`;
-}
-
-export function adalahEmelSintetik(emel: unknown): boolean {
-  return typeof emel === 'string' && emel.trim().toLowerCase().endsWith(`@${DOMAIN_EMEL_SINTETIK}`);
 }
 
 export function adaEmelBolehHantar(emel: string | null | undefined): emel is string {

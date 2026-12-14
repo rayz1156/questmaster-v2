@@ -12,6 +12,10 @@ assert.equal(adalahEmelSintetik(sintetik), true);
 assert.equal(adalahEmelSintetik(biasa), false);
 assert.equal(adalahEmelSintetik(domainLain), false);
 assert.equal(adalahEmelSintetik('lti.kuizen.invalid'), false);
+assert.equal(adalahEmelSintetik('Nama <x@lti.kuizen.invalid>'), true);
+assert.equal(adalahEmelSintetik('"Nama @example.test" <x@SUB.LTI.Kuizen.Invalid>'), true);
+assert.equal(adalahEmelSintetik('Nama <x@lti.kuizen.invalid.example>'), false);
+assert.equal(adalahEmelSintetik('x@lti.kuizen.invalid.'), true);
 
 const emel = binaEmelSintetik('platform-1', 'peserta');
 assert.match(emel, /^lti-[0-9a-f]{32}@lti\.kuizen\.invalid$/);
@@ -29,7 +33,7 @@ assert.deepEqual(
   [{ name: 'Ali', address: biasa }],
 );
 
-console.log('LULUS: 13 semakan e-mel sintetik, penapis kenalan dan penerima SMTP.');
+console.log('LULUS: 17 semakan e-mel sintetik, penapis kenalan dan penerima SMTP.');
 
 async function ujiBarisGilir() {
   const id = 'c01e1d0e-6c68-49e3-9aed-d29425a680e6';

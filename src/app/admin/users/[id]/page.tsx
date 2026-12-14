@@ -17,6 +17,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { adalahEmelSintetik } from "@/lib/domainEmelLti";
 import Link from "next/link";
 import {
   KeyRound,
@@ -360,20 +361,31 @@ export default function Page({ params }: { params: { id: string } }) {
     }
   };
 
+  const hantarEmelAkaun = async (action: "reset" | "resend"): Promise<string> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch("/api/admin/users/account-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` },
+      body: JSON.stringify({ userId: id, action }),
+    });
+    const out = await res.json();
+    if (!res.ok) {
+      throw new Error(out.error === "reserved_email" ? t("admin.userDetail.noEmailOnFile") : out.error);
+    }
+    return out.email;
+  };
+
   const hantarReset = async () => {
-    if (!emel) {
+    if (!emel || adalahEmelSintetik(emel)) {
       setMesej({ baik: false, teks: t("admin.userDetail.noEmailOnFile") });
       return;
     }
     const ok = await confirm({ title: t("admin.userDetail.resetConfirm", { emel }), tone: "default" });
     if (!ok) return;
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(emel, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-      if (error) throw error;
+      const penerima = await hantarEmelAkaun("reset");
       await logAudit("password_reset_sent", "profile", id, {});
-      setMesej({ baik: true, teks: t("admin.userDetail.resetSent", { emel }) });
+      setMesej({ baik: true, teks: t("admin.userDetail.resetSent", { emel: penerima }) });
     } catch (e) {
       setMesej({ baik: false, teks: mesejHad(e, t("admin.userDetail.resetFailed")) });
     }
@@ -398,18 +410,13 @@ export default function Page({ params }: { params: { id: string } }) {
   };
 
   const hantarSemula = async () => {
-    if (!emel) {
+    if (!emel || adalahEmelSintetik(emel)) {
       setMesej({ baik: false, teks: t("admin.userDetail.noEmailOnFile") });
       return;
     }
     try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
-        email: emel,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-      });
-      if (error) throw error;
-      setMesej({ baik: true, teks: t("admin.userDetail.resent", { emel }) });
+      const penerima = await hantarEmelAkaun("resend");
+      setMesej({ baik: true, teks: t("admin.userDetail.resent", { emel: penerima }) });
     } catch (e) {
       setMesej({ baik: false, teks: mesejHad(e, t("admin.userDetail.resendFailed")) });
     }
@@ -743,11 +750,13 @@ export default function Page({ params }: { params: { id: string } }) {
           <Card>
             <CardHead title={t("admin.userDetail.accountActions")} subtitle={emel || t("admin.noEmail")} />
             <div className="mt-4 space-y-2">
-              <ButangTindakan onClick={hantarReset} ikon={<KeyRound className="w-4 h-4" />} label={t("admin.userDetail.sendPasswordReset")} />
+              {emel && !adalahEmelSintetik(emel) ? (
+                <ButangTindakan onClick={hantarReset} ikon={<KeyRound className="w-4 h-4" />} label={t("admin.userDetail.sendPasswordReset")} />
+              ) : <p className="text-sm text-ink-muted">{t("admin.userDetail.noEmailOnFile")}</p>}
               {belumSah && (
                 <ButangTindakan onClick={sahkanEmel} ikon={<MailCheck className="w-4 h-4" />} label={t("admin.userDetail.verifyEmail")} />
               )}
-              {belumSah && (
+              {belumSah && emel && !adalahEmelSintetik(emel) && (
                 <ButangTindakan onClick={hantarSemula} ikon={<Mail className="w-4 h-4" />} label={t("admin.userDetail.resendVerification")} />
               )}
               {menungguLulus && (
