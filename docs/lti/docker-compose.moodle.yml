@@ -1,0 +1,30 @@
+name: kuizen-lti-i1-moodle
+services:
+  db:
+    image: postgres:16.14
+    environment:
+      POSTGRES_DB: moodle
+      POSTGRES_USER: moodle
+      POSTGRES_PASSWORD: Kuizen-DB-Ujian-1
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moodle -d moodle"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  web:
+    image: moodlehq/moodle-php-apache:8.3
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18080:80"
+    volumes:
+      - source:/var/www/html
+      - "./moodle-ujian.php:/opt/kuizen/moodle-ujian.php:ro"
+      - data:/var/www/moodledata
+volumes:
+  source:
+  db:
+  data:
