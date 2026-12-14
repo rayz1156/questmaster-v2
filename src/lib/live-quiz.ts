@@ -424,6 +424,12 @@ export async function requireQuizHost(
   };
 }
 
+/** Semak hak kelas semasa bagi perubahan kod topik, termasuk pengosongan kod. */
+export async function canEditQuizTopic(supa: SupaClient, classId: string): Promise<boolean> {
+  const { data, error } = await supa.rpc('qm_lti_boleh_sunting_kod_topik', { p_kelas: classId });
+  return !error && data === true;
+}
+
 /** Muat soalan dan sahkan pemanggil pendidik kelas kuiz induknya. */
 export async function requireQuestionHost(
   req: NextRequest | Request | null,

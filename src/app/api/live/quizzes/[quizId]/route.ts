@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireQuizHost } from '@/lib/live-quiz';
+import { canEditQuizTopic, requireQuizHost } from '@/lib/live-quiz';
 import { ralatJson } from '@/lib/i18n/ralatApi';
 import { kodTopikPendua, normalisasiKodTopik } from '@/lib/kod-topik';
 
@@ -42,6 +42,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { quizId: st
   if (body.topic_code !== undefined) {
     const kod = normalisasiKodTopik(body.topic_code);
     if (kod === undefined) return ralatJson('Use a topic code such as TEST-T01.', 400);
+    const classId = host.quiz?.class_id;
+    if (!classId) return ralatJson('A topic code requires a class.', 400);
+    if (!(await canEditQuizTopic(host.supa, classId))) return ralatJson('Forbidden', 403);
     patch.topic_code = kod;
   }
   if (body.streak_bonus !== undefined) {
@@ -64,6 +67,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { quizId: st
   if (kodTopikPendua(error)) {
     return ralatJson('This class already uses that topic code for a quiz.', 409);
   }
+  if (error?.code === '42501') return ralatJson('Forbidden', 403);
   if (error || !quiz) {
     return ralatJson(error?.message || 'Update failed.', 500);
   }

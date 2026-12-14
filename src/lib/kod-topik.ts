@@ -1,3 +1,5 @@
+export const PANJANG_MAKSIMUM_KOD_TOPIK = 64;
+
 export function hurufBesarKodTopik(teks: string): string {
   return teks.replace(/[a-z]/g, (huruf) => huruf.toUpperCase());
 }
@@ -8,7 +10,8 @@ export function normalisasiKodTopik(input: unknown): string | null | undefined {
   if (typeof input !== 'string') return undefined;
   const kod = hurufBesarKodTopik(input.trim());
   if (!kod) return null;
-  return /^[A-Z0-9]+(-[A-Z0-9]+)+$/.test(kod) ? kod : undefined;
+  return kod.length <= PANJANG_MAKSIMUM_KOD_TOPIK && /^[A-Z0-9]+(-[A-Z0-9]+)+$/.test(kod)
+    ? kod : undefined;
 }
 
 export function kodTopikPendua(ralat: unknown): boolean {

@@ -28,7 +28,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useBahasa } from '@/lib/i18n/BahasaProvider';
 import { terjemahBilangan } from '@/lib/i18n';
-import { hurufBesarKodTopik, kodTopikPendua, normalisasiKodTopik } from '@/lib/kod-topik';
+import { hurufBesarKodTopik, kodTopikPendua, normalisasiKodTopik, PANJANG_MAKSIMUM_KOD_TOPIK } from '@/lib/kod-topik';
 
 /** Baris kumpulan seperti yang dipulangkan listTeamsByClass (qm_teams). */
 type PasukanKelas = { id: string; name: string | null; score?: number | null };
@@ -232,7 +232,7 @@ function PageInner() {
             <Input id="sunting-aktiviti-huraian" value={description} onChange={e => setDescription(e.target.value)} />
           </Field>
           <Field label={t('kodTopik.label')} htmlFor="aktiviti-kod-topik">
-            <Input id="aktiviti-kod-topik" value={kodTopik} placeholder="TEST-T01" onChange={e => setKodTopik(hurufBesarKodTopik(e.target.value))} />
+            <Input id="aktiviti-kod-topik" value={kodTopik} placeholder="TEST-T01" maxLength={PANJANG_MAKSIMUM_KOD_TOPIK} onChange={e => setKodTopik(hurufBesarKodTopik(e.target.value))} />
           </Field>
           <Field label={t('educator.activityNew.instructionsLabel')} htmlFor="sunting-aktiviti-arah">
             <Textarea id="sunting-aktiviti-arah" rows={5} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder={t('educator.activityNew.instructionsPlaceholder')} />

@@ -6,6 +6,8 @@ const kes: [unknown, string | null | undefined][] = [
   ['a2-b3-c4', 'A2-B3-C4'],
   ['123-456', '123-456'],
   ['TEST-T01', 'TEST-T01'],
+  ['A-' + 'b'.repeat(62), 'A-' + 'B'.repeat(62)],
+  ['A-' + 'b'.repeat(63), undefined],
   ['', null],
   [' \t ', null],
   [null, null],

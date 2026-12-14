@@ -9,7 +9,8 @@ begin
       and conrelid = 'public.qm_live_quizzes'::regclass
   ) then
     alter table public.qm_live_quizzes add constraint qm_live_quizzes_topic_code_check
-      check (topic_code is null or topic_code ~ '^[A-Z0-9]+(-[A-Z0-9]+)+$');
+      check (topic_code is null or (class_id is not null
+        and char_length(topic_code) <= 64 and topic_code ~ '^[A-Z0-9]+(-[A-Z0-9]+)+$'));
   end if;
 
   if not exists (
@@ -18,7 +19,8 @@ begin
       and conrelid = 'public.qm_hunts'::regclass
   ) then
     alter table public.qm_hunts add constraint qm_hunts_topic_code_check
-      check (topic_code is null or topic_code ~ '^[A-Z0-9]+(-[A-Z0-9]+)+$');
+      check (topic_code is null or (class_id is not null
+        and char_length(topic_code) <= 64 and topic_code ~ '^[A-Z0-9]+(-[A-Z0-9]+)+$'));
   end if;
 end;
 $$;
@@ -28,8 +30,73 @@ create unique index if not exists qm_live_quizzes_kelas_topik_uidx
 create unique index if not exists qm_hunts_kelas_topik_uidx
   on public.qm_hunts (class_id, topic_code) where topic_code is not null;
 
+create or replace function public.qm_lti_boleh_sunting_kod_topik(p_kelas uuid)
+returns boolean
+language sql stable security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1
+    from public.qm_profiles p
+    join public.qm_classes c on c.id = p_kelas
+    where p.id = auth.uid() and p.approved and not coalesce(p.suspended, false)
+      and (
+        p.role in ('admin', 'superadmin')
+        or (p.role = 'educator' and (c.owner_id = p.id or exists (
+          select 1 from public.qm_class_educators e
+          where e.class_id = c.id and e.educator_id = p.id and e.accepted_at is not null
+        )))
+      )
+  );
+$$;
+revoke all on function public.qm_lti_boleh_sunting_kod_topik(uuid)
+  from public, anon, authenticated, service_role;
+grant execute on function public.qm_lti_boleh_sunting_kod_topik(uuid) to authenticated;
+
+create or replace function public.qm_lti_pagar_kod_topik()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  if tg_op = 'UPDATE' then
+    if old.topic_code is not distinct from new.topic_code
+      and old.class_id is not distinct from new.class_id
+      and old.owner_id is not distinct from new.owner_id then
+      return new;
+    end if;
+
+    -- Semak kelas asal sebelum mengosongkan kod atau memindahkan aktiviti.
+    if old.topic_code is not null and not public.qm_lti_boleh_sunting_kod_topik(old.class_id) then
+      raise insufficient_privilege using message = 'Forbidden';
+    end if;
+  end if;
+
+  if new.topic_code is not null then
+    if new.class_id is null then
+      raise check_violation using message = 'A topic code requires a class.';
+    end if;
+    if not public.qm_lti_boleh_sunting_kod_topik(new.class_id) then
+      raise insufficient_privilege using message = 'Forbidden';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.qm_lti_pagar_kod_topik() from public, anon, authenticated, service_role;
+
+drop trigger if exists qm_lti_pagar_kod_topik on public.qm_live_quizzes;
+create trigger qm_lti_pagar_kod_topik
+  before insert or update of topic_code, class_id, owner_id on public.qm_live_quizzes
+  for each row execute function public.qm_lti_pagar_kod_topik();
+
+drop trigger if exists qm_lti_pagar_kod_topik on public.qm_hunts;
+create trigger qm_lti_pagar_kod_topik
+  before insert or update of topic_code, class_id, owner_id on public.qm_hunts
+  for each row execute function public.qm_lti_pagar_kod_topik();
+
 create table if not exists public.topic_code_settings (
-  topic_code text primary key,
+  topic_code text primary key check (char_length(topic_code) <= 64 and topic_code ~ '^[A-Z0-9]+(-[A-Z0-9]+)+$'),
   tempoh_sah_hari int check (tempoh_sah_hari > 0),
   dikemas_oleh uuid,
   dikemas_pada timestamptz not null default now()
@@ -37,7 +104,7 @@ create table if not exists public.topic_code_settings (
 
 create table if not exists public.topic_achievements (
   kuizen_user_id uuid not null references auth.users(id) on delete cascade,
-  topic_code text not null,
+  topic_code text not null check (char_length(topic_code) <= 64 and topic_code ~ '^[A-Z0-9]+(-[A-Z0-9]+)+$'),
   markah_terbaik int not null check (markah_terbaik between 0 and 100),
   sumber_kelas_id uuid,
   sumber_aktiviti_id uuid,
@@ -106,7 +173,11 @@ begin
     q.class_id, q.id, 'quiz'
   )
   from public.qm_live_quizzes q
-  where q.id = new.quiz_id and q.topic_code is not null;
+  join public.qm_classes c on c.id = q.class_id
+  join public.qm_profiles p on p.id = c.owner_id
+  where q.id = new.quiz_id and q.topic_code is not null
+    and p.role in ('educator', 'admin', 'superadmin') and p.approved and not coalesce(p.suspended, false)
+    and new.user_id <> c.owner_id and new.user_id <> q.owner_id;
   return new;
 exception when others then
   raise warning 'Pencapaian solo tidak dapat direkodkan (SQLSTATE %)', sqlstate;
@@ -135,8 +206,12 @@ as $$
       coalesce(r.finished_at, r.started_at) as tarikh
     from public.qm_solo_runs r
     join public.qm_live_quizzes q on q.id = r.quiz_id
+    join public.qm_classes c on c.id = q.class_id
+    join public.qm_profiles p on p.id = c.owner_id
     where r.status = 'finished' and r.user_id is not null
       and not coalesce(r.test_mode, false) and q.topic_code is not null
+      and p.role in ('educator', 'admin', 'superadmin') and p.approved and not coalesce(p.suspended, false)
+      and r.user_id <> c.owner_id and r.user_id <> q.owner_id
   )
   insert into public.topic_achievements as sedia (
     kuizen_user_id, topic_code, markah_terbaik, sumber_kelas_id,
