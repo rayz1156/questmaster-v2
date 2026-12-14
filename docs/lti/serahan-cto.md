@@ -7,7 +7,8 @@ Status ujian tempatan (KZ-LTI-I2): 10 kes lulus, 1 gagal. Kes 6 (portfolio dihan
 ## 1. Sebelum deploy (tugas CTO)
 
 - [ ] Rebase tindanan LTI ke `origin/feat/live-quiz` dan nombor semula migrasi (seksyen 6).
-- [ ] Gabungkan pembaikan semakan G2 (G2 masih dalam semakan semasa dokumen ini ditulis).
+- [x] Gabungkan pembaikan semakan G2 pusingan 1 (`2bfc1b4`, gabung `4268ec6`).
+- [ ] Sahkan semakan semula Kzsec untuk G2. DB ujian tempatan masih memuat `0096` lama; muat semula sebelum ujian manual halaman urus.
 - [ ] Sahkan `ENABLE_EMAIL_AUTOCONFIRM` pada Supabase. Jika hidup, `email_confirmed_at` tidak membuktikan pemilikan e-mel, sedangkan padanan akaun LTI bergantung padanya.
 - [ ] Nilai Supabase Send Email Hook untuk menapis penerima `@lti.kuizen.invalid` di GoTrue.
 - [ ] Semak nginx dan port aplikasi (seksyen 7).
