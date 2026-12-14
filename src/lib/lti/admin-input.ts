@@ -69,14 +69,13 @@ export function inputPlatform(nilai: unknown, sedia?: PlatformLti): Omit<Platfor
 
 export function inputTempoh(nilai: unknown) {
   const data = objek(nilai);
+  // Tempoh sah ialah tetapan umum admin; medan skop kelas lama ditolak.
+  if ('class_id' in data || 'ikut_umum' in data) throw new Error('input');
   const topic = teks(data.topic_code, 64).toUpperCase();
   if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)+$/.test(topic)) throw new Error('input');
-  const kelas = data.class_id === undefined ? null : kelasPilihan(data.class_id);
   const hari = data.tempoh_sah_hari;
   if (hari !== null && (typeof hari !== 'number' || !Number.isInteger(hari) || hari < 1 || hari > 2147483647)) {
     throw new Error('input');
   }
-  const ikutUmum = data.ikut_umum === undefined ? false : data.ikut_umum;
-  if (typeof ikutUmum !== 'boolean' || (ikutUmum && (kelas === null || hari !== null))) throw new Error('input');
-  return { p_kelas: kelas, p_topic: topic, p_hari: hari, p_ikut_umum: ikutUmum };
+  return { p_topic: topic, p_hari: hari };
 }

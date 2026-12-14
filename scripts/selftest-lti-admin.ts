@@ -30,17 +30,15 @@ assert.throws(() => inputPlatform({ jwks_url: null }, aktif));
 assert.throws(() => inputPlatform({ status: 'tidak wujud' }, aktif));
 assert.equal(inputPlatform({ status: 'nyahaktif' }, aktif).status, 'nyahaktif');
 
-assert.deepEqual(inputTempoh({ topic_code: ' test-q1 ', tempoh_sah_hari: 30 }), {
-  p_kelas: null, p_topic: 'TEST-Q1', p_hari: 30, p_ikut_umum: false,
-});
-assert.equal(inputTempoh({ topic_code: 'TEST-Q1', tempoh_sah_hari: null, class_id: id }).p_hari, null);
-assert.equal(inputTempoh({ topic_code: 'TEST-Q1', tempoh_sah_hari: null, class_id: id, ikut_umum: true }).p_ikut_umum, true);
+assert.deepEqual(inputTempoh({ topic_code: ' test-q1 ', tempoh_sah_hari: 30 }), { p_topic: 'TEST-Q1', p_hari: 30 });
+assert.equal(inputTempoh({ topic_code: 'TEST-Q1', tempoh_sah_hari: null }).p_hari, null);
 for (const hari of [0, -1, 1.5, '30', undefined, 2147483648]) {
   assert.throws(() => inputTempoh({ topic_code: 'TEST-Q1', tempoh_sah_hari: hari }));
 }
 assert.throws(() => inputTempoh({ topic_code: 'INVALID', tempoh_sah_hari: 90 }));
-assert.throws(() => inputTempoh({ topic_code: 'TEST-Q1', tempoh_sah_hari: null, ikut_umum: true }));
-assert.throws(() => inputTempoh({ topic_code: 'TEST-Q1', tempoh_sah_hari: 30, class_id: id, ikut_umum: true }));
+for (const skop of [{ class_id: id }, { class_id: null }, { ikut_umum: false }]) {
+  assert.throws(() => inputTempoh({ topic_code: 'TEST-Q1', tempoh_sah_hari: 30, ...skop }));
+}
 assert.equal(kelasPilihan(null), null);
 assert.throws(() => kelasPilihan('undefined'));
 

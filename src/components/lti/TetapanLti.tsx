@@ -11,10 +11,10 @@ type Contexts = {
   contexts: { id: string; title: string | null; label: string | null; class_id: string | null; platform: string }[];
   classes: { id: string; name: string }[];
 };
-type Topic = { topic_code: string; tempoh_sah_hari: number | null; ikut_umum: boolean };
+type Topic = { topic_code: string; tempoh_sah_hari: number | null };
 type Moodle = { loginUrl: string; launchUrl: string; deepLinkUrl: string; jwksUrl: string };
 type Platforms = { platforms: PlatformLti[]; moodle: Moodle | null };
-type Data = Contexts & { topics: Topic[] } & Partial<Platforms>;
+type Data = Contexts & { topics?: Topic[] } & Partial<Platforms>;
 type Mutasi = (path: string, method: string, body: unknown) => Promise<void>;
 
 const input = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 focus:border-violet-500 focus:outline-violet-500';
@@ -140,29 +140,23 @@ function KonfigurasiMoodle({ moodle }: { moodle: Moodle | null }) {
   );
 }
 
-function BorangTopik({ topic, classId, busy, mutasi }: { topic?: Topic; classId?: string; busy: boolean; mutasi: Mutasi }) {
+function BorangTopik({ topic, busy, mutasi }: { topic?: Topic; busy: boolean; mutasi: Mutasi }) {
   const { t } = useBahasa();
   return (
     <form className="flex flex-wrap items-end gap-3 rounded-lg bg-white p-3" onSubmit={(event) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
-      const ambilUmum = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === 'umum';
       const hari = data.get('days');
       void mutasi('topic-settings', 'PUT', {
-        class_id: classId ?? null, topic_code: topic?.topic_code ?? data.get('topic'),
-        tempoh_sah_hari: ambilUmum || hari === '' ? null : Number(hari), ikut_umum: ambilUmum,
+        topic_code: topic?.topic_code ?? data.get('topic'),
+        tempoh_sah_hari: hari === '' ? null : Number(hari),
       });
     }}>
-      {topic ? <div className="min-w-32 self-center font-mono text-sm">
-        {topic.topic_code}
-        {topic.ikut_umum && <p className="font-sans text-xs text-slate-600">{t('ltiAdmin.inherited')}</p>}
-      </div> : <Medan label={t('ltiAdmin.topicCode')}><input className={input} name="topic" required maxLength={64} /></Medan>}
+      {topic ? <div className="min-w-32 self-center font-mono text-sm">{topic.topic_code}</div>
+        : <Medan label={t('ltiAdmin.topicCode')}><input className={input} name="topic" required maxLength={64} /></Medan>}
       <Medan label={t('ltiAdmin.days')}><input className={input} name="days" type="number" min={1} max={2147483647} step={1}
         defaultValue={topic?.tempoh_sah_hari ?? ''} placeholder={t('ltiAdmin.unlimited')} /></Medan>
       <button className={utama} disabled={busy}>{t('ltiAdmin.save')}</button>
-      {classId && topic && !topic.ikut_umum && (
-        <button className={sekunder} value="umum" formNoValidate disabled={busy}>{t('ltiAdmin.useGlobal')}</button>
-      )}
     </form>
   );
 }
@@ -178,7 +172,7 @@ export default function TetapanLti({ classId }: { classId?: string }) {
     const query = classId ? '?class_id=' + encodeURIComponent(classId) : '';
     const [courses, validity, platforms] = await Promise.all([
       api<Contexts>('contexts' + query),
-      api<{ topics: Topic[] }>('topic-settings' + query),
+      classId ? Promise.resolve({}) : api<{ topics: Topic[] }>('topic-settings'),
       classId ? Promise.resolve({}) : api<Platforms>('platforms'),
     ]);
     return { ...courses, ...validity, ...platforms };
@@ -263,14 +257,14 @@ export default function TetapanLti({ classId }: { classId?: string }) {
             ))}
           </div>
         </Panel>
-        <Panel title={t('ltiAdmin.validity')}>
-          <p className="mb-3 text-sm">{t(classId ? 'ltiAdmin.scopedHint' : 'ltiAdmin.globalHint')}</p>
-          {!data.topics.length && <p className="mb-3 text-sm">{t('ltiAdmin.noTopics')}</p>}
+        {!classId && <Panel title={t('ltiAdmin.validity')}>
+          <p className="mb-3 text-sm">{t('ltiAdmin.globalHint')}</p>
+          {!data.topics?.length && <p className="mb-3 text-sm">{t('ltiAdmin.noTopics')}</p>}
           <div className="space-y-2">
-            {data.topics.map((topic) => <BorangTopik key={topic.topic_code + ':' + revision} topic={topic} classId={classId} busy={busy} mutasi={mutasi} />)}
-            {!classId && <BorangTopik key={revision} busy={busy} mutasi={mutasi} />}
+            {data.topics?.map((topic) => <BorangTopik key={topic.topic_code + ':' + revision} topic={topic} busy={busy} mutasi={mutasi} />)}
+            <BorangTopik key={revision} busy={busy} mutasi={mutasi} />
           </div>
-        </Panel>
+        </Panel>}
       </>}
     </div>
   );
