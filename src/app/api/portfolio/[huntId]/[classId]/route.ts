@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { portfolioTransition, parsePortfolioSubmission } from '@/lib/portfolio';
 import { portfolioAccess, portfolioDbError, portfolioError } from '@/lib/portfolio-route';
-import { s5FileCode, s5HeadObject } from '@/lib/s5';
+import { s5KeyFromFileCode, s5HeadObject, S5_PORTFOLIO_PREFIX } from '@/lib/s5';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -27,15 +27,16 @@ export async function POST(req: NextRequest, { params }: Context) {
   if (!input) return portfolioError('Provide valid text, an HTTPS link, or an uploaded file', 400);
 
   if (input.fileCode) {
-    const key = Buffer.from(input.fileCode.slice(4), 'base64url').toString('utf8');
-    if (!key.startsWith('qm/') || s5FileCode(key) !== input.fileCode) {
+    const key = s5KeyFromFileCode(input.fileCode);
+    const prefix = [S5_PORTFOLIO_PREFIX.slice(0, -1), scope.p_hunt, scope.p_actor, ''].join('/');
+    if (!key?.startsWith(prefix)) {
       return portfolioError('Invalid file code', 400);
     }
-    const ticket = await db.from('upload_tickets').select('id')
-      .eq('object_key', key).eq('user_id', scope.p_actor).eq('class_id', scope.p_class)
-      .not('consumed_at', 'is', null).maybeSingle();
-    if (ticket.error) return portfolioDbError(ticket.error.code);
-    if (!ticket.data) return portfolioError('File does not belong to this submission', 403);
+    const upload = await db.from('qm_file_usage').select('id')
+      .eq('file_code', input.fileCode).eq('uploaded_by', scope.p_actor).eq('class_id', scope.p_class)
+      .limit(1).maybeSingle();
+    if (upload.error) return portfolioDbError(upload.error.code);
+    if (!upload.data) return portfolioError('File does not belong to this submission', 403);
     try {
       const object = await s5HeadObject(key);
       if (!object.exists || !object.size) return portfolioError('Uploaded file not found', 409);

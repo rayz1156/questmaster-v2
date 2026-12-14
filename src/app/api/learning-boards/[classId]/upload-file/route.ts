@@ -4,7 +4,8 @@ import { assertCapability } from '@/lib/capabilities';
 import { fileluUpload, fileluShareUrl, fileluDelete } from '@/lib/filelu';
 import { fetchRemoteToDisk, checkRateLimit, readTmp, UploadGuardError, imejRasterSebenar } from '@/lib/upload-guard';
 import { normMime } from '@/lib/sajianSelamat';
-import { s5ObjectKey, s5PutStream, s5FileCode } from '@/lib/s5';
+import { s5ObjectKey, s5PutStream, s5PutObject, s5DeleteObject, s5FileCode, S5_PORTFOLIO_PREFIX } from '@/lib/s5';
+import { portfolioAccess } from '@/lib/portfolio-route';
 import { reserveMuatNaik, rekodMuatNaik } from '@/lib/kuotaStoran';
 import { failVideo, MESEJ_SEKAT_VIDEO } from '@/lib/sekatVideo';
 import { ralatJson } from '@/lib/i18n/ralatApi';
@@ -68,6 +69,16 @@ function extOf(name: string): string {
 export async function POST(req: NextRequest, { params }: { params: { classId: string } }) {
   const owner = await requireClassMember(req, params.classId);
   if (owner.response) return owner.response;
+
+  const portfolioHuntId = req.nextUrl.searchParams.get('portfolioHuntId');
+  if (portfolioHuntId !== null) {
+    const access = await portfolioAccess(req, portfolioHuntId, params.classId);
+    if (access.response) return access.response;
+    if (access.role !== 'participant') return ralatJson('Forbidden', 403);
+    if (!(req.headers.get('content-type') || '').includes('multipart/form-data')) {
+      return ralatJson('multipart/form-data expected', 400);
+    }
+  }
 
   // KZ-017: semakan keupayaan DIKETEGAKAN mengikut jenis fail. Imej raster
   // sebenar (dihidu daripada bait, lihat imejRasterSebenar) tidak pernah
@@ -266,6 +277,24 @@ export async function POST(req: NextRequest, { params }: { params: { classId: st
   if (kuota) return NextResponse.json(kuota.body, { status: kuota.status });
 
   const ext = extOf(file.name);
+
+  if (portfolioHuntId !== null) {
+    const key = s5ObjectKey(file.name, S5_PORTFOLIO_PREFIX + portfolioHuntId + '/' + owner.user!.id + '/');
+    const fileCode = s5FileCode(key);
+    try {
+      await s5PutObject({ key, body: bytes, contentType: mime, cacheControl: 'private, no-store' });
+    } catch {
+      return ralatJson('Storage upload failed', 502);
+    }
+    const error = await rekodMuatNaik(owner.supa, params.classId, fileCode, file.size, mime, 'learning_board');
+    if (error) {
+      await s5DeleteObject(key).catch(() => {});
+      return NextResponse.json(error.body, { status: error.status });
+    }
+    return NextResponse.json({
+      fileCode, fileName: file.name, fileMimeType: mime, fileSizeBytes: file.size, fileExtension: ext || null,
+    });
+  }
 
   let uploaded;
   try {

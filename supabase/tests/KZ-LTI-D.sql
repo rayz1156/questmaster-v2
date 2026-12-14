@@ -244,7 +244,7 @@ begin
   values
     (v_pemilik, 'educator', true, 'pro', 1000000, 1000000, 1000000, 1000000),
     (v_ko, 'educator', true, 'pro', 1000000, 1000000, 1000000, 1000000),
-    (v_peserta, 'participant', true, 'free', 1000000, 1000000, 1000000, 1000000),
+    (v_peserta, 'participant', true, 'pro', 1000000, 1000000, 1000000, 1000000),
     (v_belum_lulus, 'educator', false, 'free', 1000000, 1000000, 1000000, 1000000)
   on conflict (id) do update set role = excluded.role, approved = excluded.approved;
   insert into public.qm_classes (id, owner_id, name) values
