@@ -4,9 +4,9 @@ import type { TuntutanLti } from './jenis';
 import type { PerananLti } from './peranan';
 
 type Padanan = { keputusan: 'pautan' | 'emel' | 'cipta' | 'sintetik'; userId: string }
-  | { keputusan: 'menunggu' };
+  | { keputusan: 'menunggu' | 'akaun_disekat' };
 type Calon = { keputusan: 'pautan' | 'emel'; userId: string }
-  | { keputusan: 'menunggu' | 'cipta' | 'sintetik' };
+  | { keputusan: 'menunggu' | 'akaun_disekat' | 'cipta' | 'sintetik' };
 type Butiran = { platform: string; sub: string; emel: string | null; nama: string | null; roles: string[]; konteks: string };
 
 export function storPengguna(db: ReturnType<typeof getServiceSupabase>) {
@@ -43,7 +43,9 @@ export async function padankanPengguna(platform: string, tuntutan: TuntutanLti, 
   if (!emel) console.warn('[LTI] Pelancaran tanpa e-mel yang boleh digunakan', { platform });
 
   const padanan = await stor.padan(butiran);
-  if (padanan.keputusan === 'menunggu') return { keputusan: 'menunggu' };
+  if (padanan.keputusan === 'menunggu' || padanan.keputusan === 'akaun_disekat') {
+    return { keputusan: padanan.keputusan };
+  }
   if ('userId' in padanan) return padanan;
   const sintetik = padanan.keputusan === 'sintetik' || !emel;
   try {
@@ -52,7 +54,9 @@ export async function padankanPengguna(platform: string, tuntutan: TuntutanLti, 
   } catch (ralat) {
     // Selepas perlumbaan atau respons Auth terputus, semak hasil yang sudah dikomit.
     const semula = await stor.padan(butiran);
-    if (semula.keputusan === 'menunggu') return { keputusan: 'menunggu' };
+    if (semula.keputusan === 'menunggu' || semula.keputusan === 'akaun_disekat') {
+      return { keputusan: semula.keputusan };
+    }
     if ('userId' in semula) return semula;
     throw ralat;
   }

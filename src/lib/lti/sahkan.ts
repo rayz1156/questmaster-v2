@@ -139,7 +139,11 @@ export async function terimaLaunch(req: NextRequest, jenis: 'launchUrl' | 'deepL
   }
   try {
     return urus ? await urus(disahkan) : halamanOidc('Launch verified');
-  } catch {
+  } catch (ralat) {
+    const kod = ralat && typeof ralat === 'object' && 'code' in ralat ? ralat.code : null;
+    console.error('[LTI] Gagal memproses pelancaran', {
+      kod: typeof kod === 'string' && /^(?:[A-Z0-9]{5}|PGRST[0-9]{3}|[a-z_]{3,48})$/.test(kod) ? kod : 'tidak_diketahui',
+    });
     return halamanOidc('LTI launch could not be completed.', 500);
   }
 }

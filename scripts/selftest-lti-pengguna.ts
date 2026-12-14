@@ -23,6 +23,7 @@ async function utama() {
       const userId = pautan.get(b.sub);
       if (userId) return { keputusan: 'pautan', userId };
       if (b.emel === 'peserta@example.test') return { keputusan: 'emel', userId: 'peserta' };
+      if (b.sub === 'sekatan') return { keputusan: 'akaun_disekat' };
       if (b.sub === 'ditolak') return hasil('sintetik');
       if (b.emel === 'pentadbir@example.test') return hasil('menunggu');
       return hasil('cipta');
@@ -42,6 +43,7 @@ async function utama() {
   assert.deepEqual(await padan({ sub: 'padan', email: ' PESERTA@Example.test\n' }), { keputusan: 'emel', userId: 'peserta' });
   assert.equal((await padan({ sub: 'semak', email: 'PENTADBIR@Example.test' })).keputusan, 'menunggu');
   assert.equal((await padan({ sub: 'semak', email: 'PENTADBIR@Example.test' })).keputusan, 'menunggu');
+  assert.deepEqual(await padan({ sub: 'sekatan' }), { keputusan: 'akaun_disekat' });
   await padan({ sub: 'kosong', email: '\t\n' });
   await padan({ sub: 'ditolak', email: 'pentadbir@example.test' });
   await padan({ sub: 'pengajar', email: 'pengajar@example.test', name: 'Éli 李', roles: ['Instructor'] });
@@ -68,7 +70,7 @@ async function utama() {
       return id;
     },
     async simpanLaunch(r) { launch.set(r.resource_link_id + '/' + r.user_id, r.lineitem_url); },
-    async daftar(id, user) { ahli.add(id + '/' + user); },
+    async daftar(id, user) { ahli.add(id + '/' + user); return 'daftar'; },
     async pendidik(_id, user) { return user === 'pemilik' || user === 'diterima'; },
   };
   const t = { ...tuntutan, custom: { topic_code: ' topik-1 ' }, endpoint: { lineitem: 'https://example.test/item' } };
@@ -80,6 +82,13 @@ async function utama() {
   for (const user of ['pemilik', 'diterima', 'dijemput', 'baharu']) {
     assert.deepEqual(await uruskanKonteks(kursus, t, user, 'pengajar', storKelas),
       { keputusan: 'kelas_dipautkan', pendidikKelas: ['pemilik', 'diterima'].includes(user) });
+  }
+  for (const keputusan of ['kelas_diarkib', 'kelas_tamat', 'peserta_dibuang', 'akaun_disekat'] as const) {
+    assert.deepEqual(await uruskanKonteks(kursus, t, 'peserta', 'pelajar', {
+      ...storKelas,
+      async daftar() { return keputusan; },
+      async simpanLaunch() { assert.fail('Pelancaran yang disekat direkod'); },
+    }), { keputusan });
   }
   assert.equal(sumber.size, 2);
   assert.equal(launch.get('kursus2/sumber/peserta'), t.endpoint.lineitem);

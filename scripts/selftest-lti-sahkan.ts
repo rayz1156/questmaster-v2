@@ -99,6 +99,17 @@ async function utama() {
     await semak('Tandatangan gagal tidak memanggil callback',
       hantar(await token(tuntutanPeserta, asing.privateKey), state(), 'launchUrl', undefined, urus), 400);
     assert.equal(panggilan, 1);
+    const logRalat = console.error;
+    const logCallback: unknown[][] = [];
+    try {
+      console.error = (...butiran) => { logCallback.push(butiran); };
+      await semak('Ralat callback merekod kod sahaja', hantar(sah, state(), 'launchUrl', undefined, async () => {
+        throw { code: '23505', message: 'ujian@example.test', details: 'Maklumat ujian' };
+      }), 500);
+    } finally {
+      console.error = logRalat;
+    }
+    assert.deepEqual(logCallback, [['[LTI] Gagal memproses pelancaran', { kod: '23505' }]]);
     for (const [nama, jwt, jenis] of [
       ['tandatangan salah', await token({}, asing.privateKey), 'launchUrl'],
       ['token tiada', null, 'launchUrl'],
