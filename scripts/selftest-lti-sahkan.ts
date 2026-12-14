@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
-import { setTimeout as tunggu } from 'node:timers/promises';
 import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose';
 import { NextRequest } from 'next/server';
 import { hashOidc, mulaOidc } from '../src/lib/lti/oidc';
@@ -25,9 +24,11 @@ async function utama() {
   const kunciBaharu = { ...await exportJWK(baharu.publicKey), kid: 'baharu', alg: 'RS256' };
   let keys = [kunciLama];
   let muat = 0;
+  let statusJwks = 200;
+  const masaSebenar = Date.now;
   const server = createServer((_req, res) => {
     muat++;
-    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ keys }));
+    res.writeHead(statusJwks, { 'Content-Type': 'application/json' }).end(JSON.stringify({ keys }));
   });
   await new Promise<void>(resolve => server.listen(0, 'localhost', resolve));
   try {
@@ -39,13 +40,13 @@ async function utama() {
     };
     const stateDb = new Map<string, StateOidc>();
     const stor = {
-      async cari(hash: string) {
-        const state = stateDb.get(hash);
-        return state ? { state, platform } : null;
+      async cariPlatform(id: string) {
+        return id === platform.id ? platform : null;
       },
-      async makan(hash: string, hashNonce: string) {
-        if (stateDb.get(hash)?.nonce_hash !== hashNonce) return false;
-        return stateDb.delete(hash);
+      async makan(hash: string) {
+        const state = stateDb.get(hash);
+        stateDb.delete(hash);
+        return state ?? null;
       },
     };
     const kini = () => Math.floor(Date.now() / 1000);
@@ -66,9 +67,10 @@ async function utama() {
       return nilai;
     };
     let ip = 0;
-    const hantar = (jwt: string, nilai: string, jenis: 'launchUrl' | 'deepLinkUrl' = 'launchUrl', alamatIp = String(++ip)) =>
+    const hantar = (jwt: string | null, nilai: string, jenis: 'launchUrl' | 'deepLinkUrl' = 'launchUrl', alamatIp = String(++ip)) =>
       terimaLaunch(new NextRequest(jenis === 'launchUrl' ? launch : deep, {
-        method: 'POST', headers: { 'x-real-ip': alamatIp }, body: new URLSearchParams({ state: nilai, id_token: jwt }),
+        method: 'POST', headers: { 'x-real-ip': alamatIp },
+        body: new URLSearchParams({ state: nilai, ...(jwt === null ? {} : { id_token: jwt }) }),
       }), jenis, stor);
     const semak = async (nama: string, respons: Promise<Response>, status: number) => {
       assert.equal((await respons).status, status, nama);
@@ -76,9 +78,23 @@ async function utama() {
     };
 
     const sah = await token();
-    await semak('tandatangan salah', hantar(await token({}, asing.privateKey), state()), 400);
-    await tunggu(1_100);
-    await semak('kid tidak wujud', hantar(await token({}, lama.privateKey, 'tiada'), state()), 400);
+    for (let i = 0; i < 2; i++) {
+      const kid = randomBytes(16).toString('hex');
+      assert.equal((await hantar(await token({}, lama.privateKey, kid), state())).status, 400);
+    }
+    assert.equal(muat, 1);
+    console.log('LULUS: dua kid rawak dalam 30 saat, satu ambilan JWKS');
+    for (const [nama, jwt, jenis] of [
+      ['tandatangan salah', await token({}, asing.privateKey), 'launchUrl'],
+      ['token tiada', null, 'launchUrl'],
+      ['laluan salah', sah, 'deepLinkUrl'],
+    ] as const) {
+      const nilai = state();
+      await semak(nama, hantar(jwt, nilai, jenis), 400);
+      assert.equal(stateDb.has(hashOidc(nilai)), false);
+      assert.equal((await hantar(sah, nilai)).status, 400);
+    }
+    assert.equal(muat, 1);
     const hs = await new SignJWT(tuntutanToken()).setProtectedHeader({ alg: 'HS256', kid: 'lama' }).sign(randomBytes(32));
     await semak('alg HS256', hantar(hs, state()), 400);
     const tiadaAlg = Buffer.from(JSON.stringify({ alg: 'none' })).toString('base64url');
@@ -109,16 +125,41 @@ async function utama() {
       [tuntutan + 'message_type']: 'LtiDeepLinkingRequest', [tuntutan + 'target_link_uri']: deep,
     }), state(deep), 'deepLinkUrl'), 200);
     keys = [kunciLama, kunciBaharu];
-    await tunggu(1_100);
+    const permulaan = masaSebenar();
+    Date.now = () => permulaan + 30_001;
     const sebelum = muat;
     await semak('putaran kid baharu', hantar(await token({}, baharu.privateKey, 'baharu'), state()), 200);
     assert.equal(muat - sebelum, 1);
 
+    const platformAsal = platform.id;
+    platform.id = 'platform-jwks-gagal';
+    statusJwks = 500;
+    const sebelumGagal = muat;
+    const stateGagal = state();
+    assert.equal((await hantar(sah, stateGagal)).status, 400);
+    assert.equal(stateDb.has(hashOidc(stateGagal)), false);
+    for (let i = 0; i < 5; i++) assert.equal((await hantar(sah, state())).status, 400);
+    assert.equal(muat - sebelumGagal, 1);
+    console.log('LULUS: JWKS 500 dan lima permintaan susulan, satu ambilan JWKS');
+    statusJwks = 200;
+    platform.id = platformAsal;
+    await semak('platform lain kekal tersedia', hantar(sah, state()), 200);
+    platform.id = 'platform-jwks-gagal';
+    Date.now = () => permulaan + 60_000;
+    assert.equal((await hantar(await token(), state())).status, 400);
+    assert.equal(muat - sebelumGagal, 1);
+    Date.now = () => permulaan + 60_001;
+    await semak('JWKS dicuba semula selepas 30 saat', hantar(await token(), state()), 200);
+    assert.equal(muat - sebelumGagal, 2);
+    Date.now = masaSebenar;
+    platform.id = platformAsal;
+
     const calon = new Set<string>();
+    let panggilanCalon = 0;
     const disimpan: StateOidc[] = [];
     const storLogin = {
       async cari(iss: string, id: string) { return iss === issuer && id === client ? platform : null; },
-      async calon(iss: string, id: string) { calon.add(iss + ' ' + id); return true; },
+      async calon(iss: string, id: string) { panggilanCalon++; calon.add(iss + ' ' + id); return true; },
       async simpan(row: StateOidc) { disimpan.push(row); },
     };
     const login = (extra: Record<string, string> = {}, alamatIp = 'login-' + ++ip, post = false) => {
@@ -154,9 +195,20 @@ async function utama() {
     }
     await semak('issuer asing', login({ iss: 'https://asing.example' }), 403);
     assert.equal(calon.size, 1);
+    delete process.env.LTI_AUTO_PENDING_ISSUERS;
+    await semak('issuer UPSI tanpa senarai automatik', login({ iss: 'https://mooc.upsi.edu.my' }), 403);
+    process.env.LTI_AUTO_PENDING_ISSUERS = '';
+    await semak('issuer UPSI dengan senarai automatik kosong', login({ iss: 'https://mooc.upsi.edu.my' }), 403);
+    assert.equal(panggilanCalon, 2);
     await semak('hos sasaran asing', login({ target_link_uri: 'https://asing.example/lti/launch' }), 400);
-    for (let i = 0; i < 30; i++) {
-      assert.equal((await login({ target_link_uri: 'invalid' }, 'kadar-login')).status, 400);
+    for (let i = 0; i < 20; i++) assert.equal((await login({}, 'kadar-hint', i % 2 === 0)).status, 302);
+    const hadHint = await login({}, 'kadar-hint');
+    assert.equal(hadHint.status, 429);
+    assert(Number(hadHint.headers.get('retry-after')) > 0);
+    assert.equal((await login({ login_hint: 'hint-lain' }, 'kadar-hint')).status, 302);
+    assert.equal((await login({}, 'kadar-hint-ip-lain')).status, 302);
+    for (let i = 0; i < 300; i++) {
+      assert.equal((await login({ login_hint: 'hint-' + i }, 'kadar-login')).status, 302);
       assert.equal((await hantar(sah, 'invalid', 'launchUrl', 'kadar-launch')).status, 400);
     }
     for (const respons of [
@@ -167,6 +219,7 @@ async function utama() {
     }
     console.log('LULUS: login, pelancaran, calon, kadar, dan putaran JWKS palsu');
   } finally {
+    Date.now = masaSebenar;
     server.closeAllConnections();
     await new Promise<void>(resolve => server.close(() => resolve()));
   }

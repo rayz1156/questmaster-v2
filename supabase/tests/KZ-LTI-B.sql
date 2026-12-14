@@ -18,14 +18,14 @@ set local role service_role;
 do $$
 declare n integer;
 begin
-  if exists (select from public.lti_oidc_makan_state(repeat('a', 64), repeat('d', 64), 'sah'))
-    or exists (select from public.lti_oidc_makan_state(repeat('a', 64), repeat('b', 64), 'asing'))
-    or exists (select from public.lti_oidc_makan_state(repeat('c', 64), repeat('d', 64), 'sah')) then
-    raise exception 'State luput, deployment atau nonce salah diterima';
+  if exists (select from public.lti_oidc_makan_state(repeat('c', 64)))
+    or exists (select from public.lti_oidc_makan_state(repeat('e', 64))) then
+    raise exception 'State luput atau tidak wujud diterima';
   end if;
-  select count(*) into n from public.lti_oidc_makan_state(repeat('a', 64), repeat('b', 64), 'sah');
+  select count(*) into n from public.lti_oidc_makan_state(repeat('a', 64))
+    where nonce_hash = repeat('b', 64) and deployment_id = 'sah' and diguna_pada is not null;
   if n <> 1 then raise exception 'State sah gagal dimakan'; end if;
-  if exists (select from public.lti_oidc_makan_state(repeat('a', 64), repeat('b', 64), 'sah')) then
+  if exists (select from public.lti_oidc_makan_state(repeat('a', 64))) then
     raise exception 'State berjaya dimakan kali kedua';
   end if;
 
@@ -55,7 +55,8 @@ do $$
 begin
   if has_table_privilege('anon', 'public.lti_oidc_states', 'SELECT')
     or has_table_privilege('authenticated', 'public.lti_deployment_pending', 'SELECT')
-    or has_function_privilege('anon', 'public.lti_oidc_makan_state(text,text,text)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.lti_oidc_makan_state(text)', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.lti_oidc_makan_state(text)', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.lti_oidc_daftar_calon(text,text,text)', 'EXECUTE') then
     raise exception 'Peranan awam mempunyai akses LTI OIDC';
   end if;

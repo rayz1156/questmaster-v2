@@ -23,18 +23,14 @@ alter table public.lti_deployment_pending enable row level security;
 revoke all on public.lti_oidc_states, public.lti_deployment_pending from public, anon, authenticated;
 grant select, insert, update, delete on public.lti_oidc_states, public.lti_deployment_pending to service_role;
 
-create function public.lti_oidc_makan_state(p_state_hash text, p_nonce_hash text, p_deployment text)
+create function public.lti_oidc_makan_state(p_state_hash text)
 returns setof public.lti_oidc_states
 language sql set search_path = ''
 as $$
   update public.lti_oidc_states s
   set diguna_pada = now()
-  from public.lti_platforms p
-  where s.state_hash = p_state_hash and s.nonce_hash = p_nonce_hash
+  where s.state_hash = p_state_hash
     and s.diguna_pada is null and s.tamat_pada > now()
-    and p.id = s.platform_id and p.status = 'aktif'
-    and p_deployment = any(p.deployment_ids)
-    and (s.deployment_id is null or s.deployment_id = p_deployment)
   returning s.*;
 $$;
 
@@ -87,8 +83,8 @@ begin
 end;
 $$;
 
-revoke all on function public.lti_oidc_makan_state(text, text, text),
+revoke all on function public.lti_oidc_makan_state(text),
   public.lti_oidc_daftar_calon(text, text, text) from public, anon, authenticated;
-grant execute on function public.lti_oidc_makan_state(text, text, text),
+grant execute on function public.lti_oidc_makan_state(text),
   public.lti_oidc_daftar_calon(text, text, text) to service_role;
 notify pgrst, 'reload schema';

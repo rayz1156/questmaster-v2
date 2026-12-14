@@ -6,6 +6,9 @@ import { getServiceSupabase } from '../supabase-route';
 import { muatKonfigLti, sahkanUrlPlatformLti } from './konfig';
 import type { PlatformOidc, StateOidc } from './jenis';
 
+const HAD_OIDC_PER_IP = 300;
+const HAD_LOGIN_PER_IP_DAN_HINT = 20;
+
 export const medanPlatform = 'id,issuer,client_id,deployment_ids,auth_login_url,jwks_url,status';
 export const hashOidc = (nilai: string) => createHash('sha256').update(nilai).digest('hex');
 
@@ -15,12 +18,15 @@ export function halamanOidc(mesej: string, status = 200) {
   });
 }
 
-export function hadOidc(req: NextRequest, jenis: 'login' | 'launch') {
-  const kunci = `lti:${jenis}:${ipPermintaan(req)}`;
-  if (dalamHad(kunci, 30)) return null;
+function semakHadOidc(kunci: string, maks: number) {
+  if (dalamHad(kunci, maks)) return null;
   const respons = halamanOidc('Too many LTI requests.', 429);
   respons.headers.set('Retry-After', String(bakiSaat(kunci)));
   return respons;
+}
+
+export function hadOidc(req: NextRequest, jenis: 'login' | 'launch') {
+  return semakHadOidc(`lti:${jenis}:${ipPermintaan(req)}`, HAD_OIDC_PER_IP);
 }
 
 type StorLogin = {
@@ -79,10 +85,13 @@ export async function mulaOidc(req: NextRequest, stor?: StorLogin) {
       return halamanOidc('Invalid LTI login.', 400);
     }
 
+    const hadHint = semakHadOidc(`lti:login-hint:${hashOidc(login)}:${ipPermintaan(req)}`, HAD_LOGIN_PER_IP_DAN_HINT);
+    if (hadHint) return hadHint;
+
     const db = stor ?? storLogin();
     const platform = await db.cari(issuer, client);
     if (platform?.status !== 'aktif' || (deployment && !platform.deployment_ids.includes(deployment))) {
-      const auto = (process.env.LTI_AUTO_PENDING_ISSUERS?.trim() || 'https://mooc.upsi.edu.my').split(',').map(x => x.trim());
+      const auto = process.env.LTI_AUTO_PENDING_ISSUERS?.split(',').map(x => x.trim()) ?? [];
       return auto.includes(issuer) && await db.calon(issuer, client, deployment)
         ? halamanOidc('This Moodle tool is awaiting approval by a Kuizen administrator.', 403)
         : gagal();
