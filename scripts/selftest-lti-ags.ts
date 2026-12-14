@@ -135,6 +135,7 @@ async function main() {
           userId: 'pelajar', scoreMaximum: 100, activityProgress: 'Completed',
           gradingProgress: kemajuan, timestamp: '2026-12-14T02:00:00.000Z',
           ...(dijangka === undefined ? {} : { scoreGiven: dijangka }),
+          ...(kemajuan === 'PendingManual' ? { comment: 'Menunggu penilaian pendidik' } : {}),
         });
       }
     });
@@ -178,7 +179,7 @@ async function main() {
       assert.equal(tokenDiminta, mula + 1);
       assert.deepEqual(hantaran.at(-2), badan);
       const { scoreGiven, ...tanpaMarkah } = badan;
-      assert.deepEqual(hantaran.at(-1), { ...tanpaMarkah, gradingProgress: 'PendingManual' });
+      assert.deepEqual(hantaran.at(-1), { ...tanpaMarkah, gradingProgress: 'PendingManual', comment: 'Menunggu penilaian pendidik' });
     });
 
     await uji('cache diasingkan mengikut platform dan skop, serta berkongsi permintaan serentak', async () => {

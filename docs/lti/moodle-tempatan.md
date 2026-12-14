@@ -120,6 +120,8 @@ Moodle menghantar borang pelancaran melalui pelayar Windows, jadi URL borang men
 1. Tambah `13000` pada **cURL allowed ports list**.
 2. Pada **cURL blocked hosts list**, julat `192.168.0.0/16` meliputi `host.docker.internal` (pada laptop ujian `192.168.65.254`). Ganti julat itu dengan subjulat yang mengecualikan alamat tersebut. Kekalkan sekatan lain.
 
+Selepas ujian, pulihkan kedua-dua senarai kepada lalai Moodle (port `443` dan `80`; `192.168.0.0/16` sebagai satu julat). Ulang dua langkah di atas sebelum ujian seterusnya.
+
 Simpan alat. Daripada **Tool configuration details**, salin **Platform ID** (`http://localhost:18080`), **Client ID**, **Deployment ID** dan tiga URL platform (`/mod/lti/auth.php`, `/mod/lti/token.php`, `/mod/lti/certs.php`). Di Kuizen, masuk sebagai `admin@kuizen.invalid`, buka `/admin/lti` > **Add platform**, simpan, kemudian **Edit** > **Approve** sehingga **Active**.
 
 Aliran pendidik:

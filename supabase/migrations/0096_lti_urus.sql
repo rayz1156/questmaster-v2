@@ -719,7 +719,6 @@ as $$
 declare
   v_had timestamptz;
   v_log int;
-  v_padanan int;
   v_nyahnama int;
   v_tertunda int;
 begin
@@ -734,13 +733,8 @@ begin
   delete from public.lti_score_log where pada < v_had;
   get diagnostics v_log = row_count;
 
-  -- Baris ditolak masih menghalang padanan semula (S1) selagi sub itu belum ada akaun.
-  delete from public.lti_padanan_menunggu m
-  where m.status = 'ditolak' and coalesce(m.diputus_pada, m.dicipta_pada) < v_had and exists (
-    select 1 from public.lti_user_links l where l.platform_id = m.platform_id and l.lti_sub = m.lti_sub);
-  get diagnostics v_padanan = row_count;
-
-  -- Selebihnya disimpan tanpa nama, e-mel atau rujukan akaun.
+  -- Baris ditolak tidak pernah dipadam: ia menghalang padanan e-mel hidup semula (S1),
+  -- juga selepas sub itu dinyahpaut. Disimpan tanpa nama, e-mel atau rujukan akaun.
   update public.lti_padanan_menunggu m
   set emel_lti = null, nama_lti = null, peranan_lti = '{}', calon_user_id = null,
     context_id = null, diputus_oleh = null
@@ -752,7 +746,7 @@ begin
   delete from public.lti_skor_tertunda where dikemas_pada < v_had;
   get diagnostics v_tertunda = row_count;
 
-  return jsonb_build_object('log', v_log, 'padanan', v_padanan, 'nyahnama', v_nyahnama, 'tertunda', v_tertunda);
+  return jsonb_build_object('log', v_log, 'nyahnama', v_nyahnama, 'tertunda', v_tertunda);
 end;
 $$;
 revoke all on function public.qm_lti_bersih_data(int) from public, anon, authenticated;

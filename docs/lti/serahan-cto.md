@@ -2,7 +2,7 @@
 
 Dokumen ini cukup untuk mendaftar Kuizen dalam Moodle dan menyediakan pelayan tanpa membaca kod. Semua ujian dibuat pada Moodle 4.5.17 tempatan. Tiada apa-apa di bawah telah dijalankan pada kuizen.fun, VPS, pangkalan data produksi atau https://mooc.upsi.edu.my.
 
-Status ujian tempatan (KZ-LTI-I2): 10 kes lulus, 1 gagal. Kes 6 (portfolio dihantar): Kuizen menghantar `PendingManual` dan Moodle membalas 200, tetapi buku gred Moodle 4.5 kekal kosong tanpa label "menunggu penilaian".
+Status ujian tempatan (KZ-LTI-I2): 11 kes lulus selepas pembaikan (kes 1 daripada larian awal, kes 2 hingga 11 diulang). Kes 6: Moodle 4.5 memaparkan "Menunggu penilaian pendidik" pada lajur Feedback laporan pengguna, dengan gred "-".
 
 ## 1. Sebelum deploy (tugas CTO)
 
@@ -26,7 +26,7 @@ Nama sahaja. Nilai rahsia diisi terus pada pelayan dan tidak disimpan dalam repo
 | `LTI_RETIRED_PUBLIC_JWKS` | JSON kunci awam lama (seksyen 8) | Kosong jika belum pernah diputar |
 | `LTI_TOOL_BASE_URL` | `https://kuizen.fun` | Nilai HTTPS lain ditolak |
 | `LTI_AUTO_PENDING_ISSUERS` | `https://mooc.upsi.edu.my` | Platform daripada issuer ini yang belum berdaftar direkod sebagai Pending. Kosongkan untuk mematikan |
-| `LTI_SIMPAN_BULAN` | `12` (1 hingga 120) | Tempoh simpan log skor dan padanan ditolak |
+| `LTI_SIMPAN_BULAN` | `12` (1 hingga 120) | Log skor dipadam selepas tempoh ini; padanan ditolak dinyahnama, tidak dipadam |
 | `LTI_FRAME_ANCESTORS` | `https://mooc.upsi.edu.my` | Disenaraikan dalam pelan dan `.env.example`, tetapi **tidak dibaca oleh kod**. Senarai `frame-ancestors` datang daripada platform berstatus Active |
 | `LTI_ALLOW_LOCAL_HTTP` | **jangan tetapkan** | Untuk ujian tempatan sahaja; diabaikan apabila `NODE_ENV=production` |
 
@@ -81,7 +81,8 @@ Kuiz mesti mempunyai kod topik dan mod Solo dihidupkan supaya peserta boleh menj
 
 - Markah dihantar melalui baris gilir. Pekerja berjalan setiap 30 saat, maksimum 5 cubaan.
 - Kuiz bawah 70 dipaparkan Moodle sebagai "Completed (did not achieve pass grade)" (pangkah merah), bukan "belum lengkap". Percubaan lebih tinggi menaikkan markah.
-- Portfolio yang belum dinilai kelihatan kosong dalam buku gred (kes 6).
+- Portfolio yang belum dinilai dipaparkan tanpa gred, dengan maklum balas "Menunggu penilaian pendidik" (lajur Feedback). Maklum balas itu dikosongkan apabila markah dihantar.
+- Skrip pihak ketiga (Bicarra, visitortracking) tidak dimuat pada `/lti/*` dan pada halaman seterusnya dalam tab yang sama, sehingga tab ditutup.
 - Sesi daripada pelancaran LTI tamat apabila tab ditutup. Jika pelayar sudah log masuk ke akaun Kuizen lain, Kuizen bertanya sebelum menukar akaun.
 - Selepas pencapaian luput, percubaan baharu yang lebih rendah boleh menurunkan markah Moodle (diterima CTO).
 
@@ -109,7 +110,7 @@ Kuiz mesti mempunyai kod topik dan mod Solo dihidupkan supaya peserta boleh menj
 - Jalankan migrasi `feat/live-quiz` dahulu, termasuk `0090_tutup_lubang_akses.sql`. Ia kebergantungan wajib untuk padanan pengguna (C1): tanpanya peserta yang dibuang boleh masuk semula sendiri.
 - `0094_lti_skor` mesti kekal selepas `0091_portfolio_pencapaian_dan_fail` (backfill).
 - Selepas migrasi terakhir: `notify pgrst, 'reload schema';`.
-- Senarai ujian ada dalam `supabase/tests/KZ-LTI-*.sql`. Jalankan pada salinan ujian sahaja, bukan produksi. `KZ-LTI-G2.sql` menganggap `lti_score_log` kosong.
+- Senarai ujian ada dalam `supabase/tests/KZ-LTI-*.sql`. Jalankan pada salinan ujian sahaja, bukan produksi. Semua ujian berjalan dalam transaksi yang digulung semula; `KZ-LTI-G2.sql` tidak memerlukan log skor dikosongkan.
 - Gabungan migrasi `live-quiz` dan LTI **belum dijalankan**. Carian ringkas tidak menemui nama fungsi, polisi atau pencetus yang dikongsi.
 - Migrasi yang sudah ada pada produksi tidak diketahui. Semak dahulu sebelum menjalankan apa-apa.
 
@@ -150,10 +151,10 @@ Jika kunci persendirian bocor, jangan masukkan kunci awamnya ke dalam senarai la
 
 - Ujian dengan MOOC UPSI sebenar; versi Moodle mereka tidak diketahui.
 - Pelancaran aktiviti dalam iframe atau Embed. Hanya New window diuji (pemilih **Select content** berjalan dalam tetingkap modal Moodle dan diuji).
-- Label "menunggu penilaian" di Moodle untuk portfolio (kes 6). Cadangan susulan: hantar `comment` bersama `PendingManual` (belum diuji).
+- Paparan maklum balas "Menunggu penilaian pendidik" dalam laporan gred pendidik (grader report) dan pada MOOC UPSI. Hanya laporan pengguna Moodle 4.5.17 tempatan diperiksa.
+- Sekatan skrip pihak ketiga diuji pada pelayan dev tempatan, belum pada build produksi.
 - Luput kod serahan selepas 60 saat tidak ditunggu dalam ujian tempatan; guna semula kod ditolak.
 - Panggilan NRPS.
 - `npm run lint` gagal pada kod sedia ada di luar LTI.
-- Widget pihak ketiga Bicarra dimuat pada semua halaman, termasuk `/lti/*`. Cadangan: kecualikan `/lti/*`.
 - Pelancaran ditolak 30 saat selepas pengambilan JWKS platform gagal walaupun kunci dalam cache masih sah (tunda, rendah).
 - Tab lain boleh menukar akaun tab LTI; pelayar tanpa sesi tidak diminta pengesahan (tunda, rendah).

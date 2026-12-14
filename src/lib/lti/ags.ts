@@ -3,6 +3,8 @@ import { buangTokenLti, dapatkanTokenLti, RalatTokenLti, type PlatformTokenLti }
 
 type KemajuanMarkah = 'FullyGraded' | 'PendingManual';
 const MARKAH_MAKSIMUM = 100;
+// Moodle menyimpan comment sebagai maklum balas gred; ia tidak membaca gradingProgress untuk paparan.
+export const KOMEN_MENUNGGU = 'Menunggu penilaian pendidik';
 
 class RalatBadanSkor extends Error {}
 
@@ -13,6 +15,7 @@ export type BadanSkor = {
   activityProgress: 'Completed';
   gradingProgress: KemajuanMarkah;
   timestamp: string;
+  comment?: typeof KOMEN_MENUNGGU;
 };
 
 export type HasilSkor = {
@@ -51,6 +54,7 @@ export function binaBadanSkor({ sub, scoreGiven, gradingProgress, masa }: {
   if (gradingProgress === 'FullyGraded' && scoreGiven != null) {
     badan.scoreGiven = scoreGiven;
   }
+  if (gradingProgress === 'PendingManual') badan.comment = KOMEN_MENUNGGU;
   return badan;
 }
 

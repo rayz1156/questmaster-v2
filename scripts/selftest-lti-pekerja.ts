@@ -85,6 +85,8 @@ async function main() {
     assert.equal(dihantar[0].scoreGiven, 41);
     assert.ok(!('scoreGiven' in dihantar[1]));
     assert.equal(dihantar[1].gradingProgress, 'PendingManual');
+    assert.equal(dihantar[1].comment, 'Menunggu penilaian pendidik');
+    assert.ok(!('comment' in dihantar[0]));
     assert.equal(dihantar[0].timestamp, masa.toISOString());
     assert.equal(log[1].versi, 3);
     assert.deepEqual(log[0].keputusan.badan, dihantar[0]);

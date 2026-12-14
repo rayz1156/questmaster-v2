@@ -5,6 +5,7 @@ import InstallPrompt from "@/components/pwa/InstallPrompt";
 import RegisterSW from "@/components/pwa/RegisterSW";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
 import BicarraChat from "@/components/BicarraChat";
+import { SKRIP_TANDA_LTI } from '@/lib/lti/skripPihakKetiga';
 import { ConfirmProvider } from '@/components/ui/ConfirmProvider';
 import { bahasaPelayan } from '@/lib/i18n/pelayan';
 import { terjemah } from '@/lib/i18n';
@@ -78,9 +79,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* VisitorTracking. Skrip vendor memanggil init_tracer selepas ia
             dimuatkan, jadi definisi mesti wujud sebelum itu. Skrip luar
-            ditanda defer, jadi ia berjalan selepas HTML selesai dihurai dan
-            fungsi di bawah sudah tersedia. */}
-        <script async defer src="https://app.visitortracking.com/assets/js/tracer.js" />
+            disuntik oleh SKRIP_TANDA_LTI di bawah, dan hanya di luar aliran
+            LTI. */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -94,6 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 `,
           }}
         />
+        <script dangerouslySetInnerHTML={{ __html: SKRIP_TANDA_LTI }} />
       </head>
       <body className={dmSans.className}>
         <BahasaProvider bahasaAwal={bahasa}>

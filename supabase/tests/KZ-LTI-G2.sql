@@ -28,7 +28,12 @@ DECLARE
   tertunda public.lti_skor_tertunda;
   d jsonb;
   i int;
+  kerja_peserta uuid[];
 BEGIN
+  -- Asingkan data sedia ada daripada pekerja dalam transaksi ini (dibatalkan oleh ROLLBACK).
+  UPDATE public.lti_score_jobs SET cuba_selepas = now() + interval '1 day' WHERE status = 'menunggu';
+  UPDATE public.lti_skor_tertunda SET cuba_selepas = now() + interval '1 day';
+
   INSERT INTO auth.users (id, email, email_confirmed_at)
   SELECT u, 'g2-' || u || '@example.test', now() FROM unnest(ARRAY[pentadbir, pemilik, lain, peserta, calon]) AS x(u);
   INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data)
@@ -223,13 +228,15 @@ BEGIN
   ASSERT NOT (d ->> 'akaun_kosong')::boolean, 'e-mel sebenar bukan akaun kosong';
   RESET ROLE;
   ASSERT EXISTS (SELECT FROM public.lti_user_links WHERE id = pautan), 'semakan memadam';
+  kerja_peserta := ARRAY(SELECT id FROM public.lti_score_jobs WHERE user_id = peserta);
+  ASSERT EXISTS (SELECT FROM public.lti_score_log WHERE job_id = ANY (kerja_peserta)), 'tiada log untuk diuji';
   SET LOCAL ROLE service_role;
   PERFORM public.qm_lti_urus_padam_data(pentadbir, pautan, true);
   RESET ROLE;
   ASSERT NOT EXISTS (SELECT FROM public.lti_user_links WHERE user_id = peserta);
   ASSERT NOT EXISTS (SELECT FROM public.lti_launch_users WHERE user_id = peserta);
   ASSERT NOT EXISTS (SELECT FROM public.lti_score_jobs WHERE user_id = peserta);
-  ASSERT NOT EXISTS (SELECT FROM public.lti_score_log);
+  ASSERT NOT EXISTS (SELECT FROM public.lti_score_log WHERE job_id = ANY (kerja_peserta));
   ASSERT NOT EXISTS (SELECT FROM public.lti_skor_tertunda WHERE user_id = peserta);
   ASSERT NOT EXISTS (SELECT FROM public.lti_padanan_menunggu WHERE lti_sub = 'sub-peserta');
   ASSERT EXISTS (SELECT FROM public.topic_achievements WHERE kuizen_user_id = peserta AND topic_code = 'G2-KOD');
@@ -260,13 +267,26 @@ BEGIN
     (platform, 'sub-lama', 'b@example.test', 'B', ARRAY['Learner'], calon, 'ditolak', now() - interval '13 months');
   SET LOCAL ROLE service_role;
   d := public.qm_lti_bersih_data(12);
-  ASSERT (d ->> 'log')::int = 1 AND (d ->> 'padanan')::int = 1 AND (d ->> 'nyahnama')::int = 1, 'bersih: ' || d::text;
+  -- Kiraan boleh merangkumi data lain; baris ujian sendiri disemak di bawah.
+  ASSERT (d ->> 'log')::int >= 1 AND (d ->> 'nyahnama')::int >= 2 AND NOT d ? 'padanan', 'bersih: ' || d::text;
   ASSERT (public.qm_lti_bersih_data() ->> 'nyahnama')::int = 0, 'bersih berulang';
   d := public.lti_padan_pengguna(platform, 'sub-lama', 'b@example.test', 'B', ARRAY['Learner'], konteks_a);
   ASSERT d ->> 'keputusan' = 'sintetik', 'S1 selepas pembersihan';
   RESET ROLE;
-  ASSERT (SELECT emel_lti IS NULL AND nama_lti IS NULL AND calon_user_id IS NULL
-    FROM public.lti_padanan_menunggu WHERE lti_sub = 'sub-lama');
+  ASSERT (SELECT count(*) = 1 FROM public.lti_score_log WHERE job_id = kerja.id), 'log 11 bulan sahaja kekal';
+  ASSERT (SELECT count(*) = 2 AND bool_and(status = 'ditolak' AND emel_lti IS NULL AND nama_lti IS NULL
+      AND calon_user_id IS NULL AND peranan_lti = '{}')
+    FROM public.lti_padanan_menunggu WHERE platform_id = platform AND lti_sub IN ('sub-lama', 'sub-lama-berakaun')),
+    'baris ditolak mesti kekal dan dinyahnama';
+  -- Sub yang pernah berakaun, kemudian dinyahpaut: padanan e-mel automatik tidak hidup semula.
+  DELETE FROM public.lti_user_links WHERE platform_id = platform AND lti_sub = 'sub-lama-berakaun';
+  SET LOCAL ROLE service_role;
+  d := public.lti_padan_pengguna(platform, 'sub-lama-berakaun', 'g2-' || calon || '@example.test', 'A',
+    ARRAY['Learner'], konteks_a);
+  RESET ROLE;
+  ASSERT d ->> 'keputusan' = 'sintetik', 'hidup semula: ' || d::text;
+  ASSERT NOT EXISTS (SELECT FROM public.lti_user_links
+    WHERE platform_id = platform AND lti_sub = 'sub-lama-berakaun' AND user_id = calon);
   ASSERT EXISTS (SELECT FROM public.lti_padanan_menunggu WHERE lti_sub = 'sub-calon'), 'baris baharu dipadam';
 
   -- Semua tindakan direkod dalam audit.
