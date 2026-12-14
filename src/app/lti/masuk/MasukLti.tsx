@@ -12,7 +12,9 @@ type Pengesahan = { serahan: Serahan; semasa: { id: string; akaun: string } };
 async function tebusSerahan(): Promise<Serahan> {
   const { hash, pathname, search } = window.location;
   if (hash) window.history.replaceState(window.history.state, '', pathname + search);
-  const kod = new URLSearchParams(hash.slice(1)).get('kod');
+  const parameter = new URLSearchParams(hash.slice(1));
+  const kod = parameter.get('kod');
+  const lulus = parameter.get('lulus');
   if (!kod) throw new Error();
 
   const respons = await fetch('/api/lti/serahan', {
@@ -23,7 +25,10 @@ async function tebusSerahan(): Promise<Serahan> {
   const { hashedToken, destinasi, userId, emel, nama } = await respons.json();
   if (typeof hashedToken !== 'string' || !hashedToken || !laluanSerahanSah(destinasi) ||
     typeof userId !== 'string' || !userId || typeof emel !== 'string' || !emel) throw new Error();
-  return { hashedToken, destinasi, userId, emel, nama: typeof nama === 'string' ? nama : null };
+  // Sudah lulus: tunjuk markah dahulu, kemudian peserta teruskan ke aktiviti.
+  const ke = lulus && /^(100|[1-9]?\d)$/.test(lulus)
+    ? `/lti/sudah-lulus?${new URLSearchParams({ skor: lulus, ke: destinasi })}` : destinasi;
+  return { hashedToken, destinasi: ke, userId, emel, nama: typeof nama === 'string' ? nama : null };
 }
 
 export default function MasukLti() {

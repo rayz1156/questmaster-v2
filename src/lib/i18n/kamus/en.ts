@@ -168,6 +168,8 @@ export const en = {
     ltiSwitchAccount: 'Continue with Moodle account',
     ltiSwitchCancelled: 'Account switch cancelled. You are still signed in. Launch again from Moodle to try again.',
     ltiCourseUnlinked: 'This Moodle course is not linked to a Kuizen class yet.',
+    ltiAlreadyPassed: 'Already passed',
+    ltiContinueKuizen: 'Continue to Kuizen',
     password: 'Password',
     passwordPlaceholder: 'Enter your password',
     showPassword: 'Show password',

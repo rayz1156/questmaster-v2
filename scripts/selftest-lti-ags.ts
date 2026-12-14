@@ -155,6 +155,8 @@ async function main() {
         [{ scoreGiven: Infinity }, /scoreGiven mesti antara 0 hingga scoreMaximum/],
         [{ userId: '' }, /userId LTI tidak boleh kosong/],
         [{ userId: '  ' }, /userId LTI tidak boleh kosong/],
+        [{ gradingProgress: 'Failed' as 'FullyGraded' }, /gradingProgress LTI tidak sah/],
+        [{ gradingProgress: 'Pending' as 'PendingManual' }, /gradingProgress LTI tidak sah/],
       ] as const) {
         const tidakSah = { ...badan, ...ubah };
         assert.throws(() => binaBadanSkor({

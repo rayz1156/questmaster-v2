@@ -31,6 +31,10 @@ export function binaBadanSkor({ sub, scoreGiven, gradingProgress, masa }: {
   if (typeof sub !== 'string' || !sub.trim()) {
     throw new RalatBadanSkor('userId LTI tidak boleh kosong.');
   }
+  // Jenis TypeScript tidak disemak semasa larian; nilai dari DB atau pemanggil lain ditolak di sini.
+  if (gradingProgress !== 'FullyGraded' && gradingProgress !== 'PendingManual') {
+    throw new RalatBadanSkor('gradingProgress LTI tidak sah.');
+  }
   if (gradingProgress === 'FullyGraded' && scoreGiven == null) {
     throw new RalatBadanSkor('scoreGiven diperlukan apabila gradingProgress ialah FullyGraded.');
   }

@@ -14,6 +14,9 @@ export const fetchCache = 'force-no-store';
 
 type DB = ReturnType<typeof getServiceSupabase>;
 
+// Ambang paparan Sudah lulus sahaja. Lulus atau gagal aktiviti ditentukan Moodle.
+const MARKAH_LULUS = 70;
+
 async function cariTopik(db: DB, kelas: string, kod: string) {
   const [kuiz, aktiviti] = await Promise.all([
     db.from('qm_live_quizzes').select('id,solo_code,solo_enabled').eq('class_id', kelas).eq('topic_code', kod).maybeSingle(),
@@ -39,6 +42,24 @@ async function adaAksesKelas(db: DB, pengguna: string) {
   if (milik.error) throw milik.error;
   if (jemputan.error) throw jemputan.error;
   return !!(milik.data.length || jemputan.data.length);
+}
+
+// KZ-LTI-E2: pencapaian sah yang sudah lulus dihantar terus. Kegagalan di sini tidak menghalang pelancaran.
+async function beraturSudahLulus(db: DB, userId: string, kodTopik: string) {
+  try {
+    const sah = await db.rpc('qm_lti_pencapaian_sah', { p_user: userId, p_topic: kodTopik });
+    if (sah.error) throw sah.error;
+    const markah: unknown = sah.data?.[0]?.markah;
+    if (typeof markah !== 'number' || markah < MARKAH_LULUS) return null;
+    const { error } = await db.rpc('qm_lti_beratur_skor', {
+      p_user: userId, p_topic: kodTopik, p_score: markah, p_progress: 'FullyGraded', p_sumber: 'lama',
+    });
+    if (error) throw error;
+    return markah;
+  } catch {
+    console.error('[lti-skor] pencapaian lama tidak dapat dimasukkan ke baris gilir');
+    return null;
+  }
 }
 
 const mesejTunggu = 'Your account needs approval by your instructor or a Kuizen administrator.';
@@ -84,6 +105,9 @@ export const POST = (req: NextRequest) => terimaLaunch(req, 'launchUrl', undefin
   if (destinasi.keputusan === 'tiada_topik') return halamanOidc('This Moodle link has no matching Kuizen activity.');
   if (destinasi.keputusan !== 'sesi') return halamanOidc(gagal, 403);
 
+  const lulus = peranan === 'pelajar' && konteks.class_id && kodTopik
+    ? await beraturSudahLulus(db, userId, kodTopik) : null;
+
   // Buang rekod lama sebelum jam kod baharu bermula.
   await db.from('lti_handoffs').delete().lt('tamat_pada', new Date(Date.now() - 86_400_000).toISOString());
   const kod = randomBytes(32).toString('base64url');
@@ -93,6 +117,6 @@ export const POST = (req: NextRequest) => terimaLaunch(req, 'launchUrl', undefin
   });
   if (error) throw error;
   return new Response(null, {
-    status: 303, headers: { Location: `/lti/masuk#kod=${kod}`, 'Cache-Control': 'no-store' },
+    status: 303, headers: { Location: `/lti/masuk#kod=${kod}${lulus === null ? '' : `&lulus=${lulus}`}`, 'Cache-Control': 'no-store' },
   });
 });

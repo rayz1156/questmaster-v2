@@ -161,6 +161,8 @@ export const ms: Kamus = {
     ltiSwitchAccount: 'Teruskan dengan akaun Moodle',
     ltiSwitchCancelled: 'Pertukaran dibatalkan. Sesi anda masih aktif. Lancarkan semula dari Moodle untuk mencuba lagi.',
     ltiCourseUnlinked: 'Kursus Moodle ini belum dipautkan ke kelas Kuizen.',
+    ltiAlreadyPassed: 'Sudah lulus',
+    ltiContinueKuizen: 'Teruskan ke Kuizen',
     password: 'Kata laluan',
     passwordPlaceholder: 'Masukkan kata laluan anda',
     showPassword: 'Tunjukkan kata laluan',
