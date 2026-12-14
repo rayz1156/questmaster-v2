@@ -31,6 +31,7 @@ import InviteParticipantsModal from "@/components/InviteParticipantsModal";
 import { useBahasa } from "@/lib/i18n/BahasaProvider";
 import { LOKAL, terjemah, type Bahasa } from "@/lib/i18n";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
+import PanelMoodleKelas from '@/components/lti/PanelMoodleKelas';
 import {
   Alert,
   Avatar,
@@ -224,6 +225,7 @@ export default function ClassDetail() {
       <ClassShell classId={klass.id} current="overview" klass={klass}>
       <Link className="mb-4 inline-block rounded-lg border border-violet-200 px-3 py-2 text-sm font-semibold text-violet-800"
         href={"/educator/classes/" + klass.id + "/lti"}>{t("ltiAdmin.title")}</Link>
+      <PanelMoodleKelas classId={klass.id} />
 
       {/* KZ-V4-3: blok ringkasan kelas v4 (statistik, aktiviti akan datang,
           pasukan teratas). Kad purata markah dan pengumuman tidak dibina. */}

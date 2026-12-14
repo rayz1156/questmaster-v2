@@ -52,15 +52,24 @@ async function beraturSudahLulus(db: DB, userId: string, kodTopik: string) {
     const sah = await db.rpc('qm_lti_pencapaian_sah', { p_user: userId, p_topic: kodTopik });
     if (sah.error) throw sah.error;
     const markah: unknown = sah.data?.[0]?.markah;
-    if (typeof markah !== 'number' || markah < MARKAH_LULUS) return null;
+    if (typeof markah !== 'number' || markah < MARKAH_LULUS) return false;
     const { error } = await db.rpc('qm_lti_beratur_skor', {
       p_user: userId, p_topic: kodTopik, p_score: markah, p_progress: 'FullyGraded', p_sumber: 'lama',
     });
     if (error) throw error;
-    return markah;
+    return true;
   } catch {
     console.error('[lti-skor] pencapaian lama tidak dapat dimasukkan ke baris gilir');
-    return null;
+    // E2 R1: rekod supaya pekerja mencuba semula dan halaman skor gagal memaparkannya.
+    try {
+      const { error } = await db.rpc('qm_lti_tunda_skor', {
+        p_user: userId, p_topic: kodTopik, p_progress: 'FullyGraded', p_sumber: 'lama', p_ralat: 'pelancaran',
+      });
+      if (error) throw error;
+    } catch {
+      console.error('[lti-skor] skor tertunda tidak dapat direkod');
+    }
+    return false;
   }
 }
 
@@ -107,8 +116,9 @@ export const POST = (req: NextRequest) => terimaLaunch(req, 'launchUrl', undefin
   if (destinasi.keputusan === 'tiada_topik') return halamanOidc('This Moodle link has no matching Kuizen activity.');
   if (destinasi.keputusan !== 'sesi') return halamanOidc(gagal, 403);
 
+  // Fragmen hanya membawa kod topik; markah dibaca semula di pelayan (E2 R4).
   const lulus = peranan === 'pelajar' && konteks.class_id && kodTopik
-    ? await beraturSudahLulus(db, userId, kodTopik) : null;
+    && await beraturSudahLulus(db, userId, kodTopik) ? kodTopik : null;
 
   // Buang rekod lama sebelum jam kod baharu bermula.
   await db.from('lti_handoffs').delete().lt('tamat_pada', new Date(Date.now() - 86_400_000).toISOString());
@@ -119,6 +129,6 @@ export const POST = (req: NextRequest) => terimaLaunch(req, 'launchUrl', undefin
   });
   if (error) throw error;
   return new Response(null, {
-    status: 303, headers: { Location: `/lti/masuk#kod=${kod}${lulus === null ? '' : `&lulus=${lulus}`}`, 'Cache-Control': 'no-store' },
+    status: 303, headers: { Location: `/lti/masuk#kod=${kod}${lulus ? `&lulus=${lulus}` : ''}`, 'Cache-Control': 'no-store' },
   });
 });

@@ -26,8 +26,8 @@ async function tebusSerahan(): Promise<Serahan> {
   const { hashedToken, destinasi, akaunSama, nama } = await respons.json();
   if (typeof hashedToken !== 'string' || !hashedToken || !laluanSerahanSah(destinasi)) throw new Error();
   // Sudah lulus: tunjuk markah dahulu, kemudian peserta teruskan ke aktiviti.
-  const ke = lulus && /^(100|[1-9]?\d)$/.test(lulus)
-    ? `/lti/sudah-lulus?${new URLSearchParams({ skor: lulus, ke: destinasi })}` : destinasi;
+  const ke = lulus
+    ? `/lti/sudah-lulus?${new URLSearchParams({ topik: lulus, ke: destinasi })}` : destinasi;
   return {
     hashedToken, destinasi: ke, idSama: akaunSama === true && semasa ? semasa : null,
     nama: typeof nama === 'string' ? nama : null,

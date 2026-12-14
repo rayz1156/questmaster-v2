@@ -59,6 +59,27 @@ async function utama() {
     ...stor, async cipta(...args) { await stor.cipta(...args); throw new Error('Respons terputus'); },
   })).keputusan, 'pautan');
 
+  // KZ-LTI-G2: selepas nyahpaut, alamat sintetik lama masih dipegang akaun itu.
+  const dipegang = new Set([binaEmelSintetik(platform, 'nyahpaut')]);
+  const dicuba: string[] = [];
+  const storDipegang: Stor = {
+    ...stor,
+    async cipta(b, emel) {
+      dicuba.push(emel);
+      if (dipegang.has(emel)) throw Object.assign(new Error('email_exists'), { code: 'email_exists' });
+      return 'akaun-baharu';
+    },
+  };
+  assert.deepEqual(await padan({ sub: 'nyahpaut', email: '' }, storDipegang), { keputusan: 'sintetik', userId: 'akaun-baharu' });
+  assert.deepEqual(dicuba, [binaEmelSintetik(platform, 'nyahpaut'), binaEmelSintetik(platform, 'nyahpaut', 1)]);
+  assert.match(dicuba[1], /^lti-[0-9a-f]{32}@lti\.kuizen\.invalid$/);
+  dicuba.length = 0;
+  // Ralat lain tidak diulang, dan e-mel sebenar tidak diberi generasi.
+  await assert.rejects(padan({ sub: 'rosak', email: '' }, {
+    ...stor, async cipta(_b, emel) { dicuba.push(emel); throw new Error('Auth rosak'); },
+  }), /Auth rosak/);
+  assert.equal(dicuba.length, 1);
+
   const ahli = new Set<string>();
   const sumber = new Set<string>();
   const launch = new Map<string, string | null>();

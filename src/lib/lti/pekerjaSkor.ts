@@ -125,19 +125,59 @@ export function storSkor(db: ReturnType<typeof getServiceSupabase> = getServiceS
   };
 }
 
-type KeadaanPekerja = { pemasa: ReturnType<typeof setInterval> | null; berjalan: boolean };
+export const SELANG_BERSIH_MS = 24 * 60 * 60_000;
+export const BULAN_SIMPAN_LALAI = 12;
+export type KeadaanSelenggara = { bersihPada: number };
+type Rpc = (nama: string, argumen: Record<string, unknown>) => PromiseLike<{ error: { message: string } | null }>;
+
+export function bulanSimpan(nilai: string | undefined): number {
+  const n = Number(nilai);
+  return Number.isInteger(n) && n >= 1 && n <= 120 ? n : BULAN_SIMPAN_LALAI;
+}
+
+/** KZ-LTI-G2: cuba semula skor tertunda setiap pusingan; bersihkan data lama sekali sehari. */
+export async function selenggaraSkor(
+  rpc: Rpc,
+  keadaan: KeadaanSelenggara,
+  jam: () => Date = () => new Date(),
+  bulan: number = bulanSimpan(process.env.LTI_SIMPAN_BULAN),
+): Promise<void> {
+  async function panggil(nama: string, argumen: Record<string, unknown>) {
+    try {
+      const { error } = await rpc(nama, argumen);
+      if (error) throw new Error(error.message);
+      return true;
+    } catch (e) {
+      // Kegagalan selenggara tidak menghalang penghantaran skor.
+      console.error(`[lti-skor] ${nama} gagal:`, e instanceof Error ? e.message : e);
+      return false;
+    }
+  }
+  await panggil('qm_lti_cuba_tertunda', { p_had: HAD_KERJA_SKOR });
+  const kini = jam().getTime();
+  if (kini - keadaan.bersihPada >= SELANG_BERSIH_MS
+    && await panggil('qm_lti_bersih_data', { p_bulan: bulan })) {
+    keadaan.bersihPada = kini;
+  }
+}
+
+type KeadaanPekerja = { pemasa: ReturnType<typeof setInterval> | null; berjalan: boolean } & KeadaanSelenggara;
 const g = globalThis as unknown as { __kzPekerjaSkor?: KeadaanPekerja };
 
 /** Mulakan satu gelung bagi setiap proses. Tidak aktif tanpa kunci LTI. */
 export function mulaPekerjaSkor(): void {
   if (!process.env.LTI_PRIVATE_KEY_PEM) return;
-  if (!g.__kzPekerjaSkor) g.__kzPekerjaSkor = { pemasa: null, berjalan: false };
+  if (!g.__kzPekerjaSkor) g.__kzPekerjaSkor = { pemasa: null, berjalan: false, bersihPada: 0 };
   const k = g.__kzPekerjaSkor;
   if (k.pemasa) return;
   const pusingan = () => {
     if (k.berjalan) return;
     k.berjalan = true;
-    (async () => jalankanPekerjaSkor(storSkor()))()
+    (async () => {
+      const db = getServiceSupabase();
+      await selenggaraSkor((nama, argumen) => db.rpc(nama, argumen), k);
+      await jalankanPekerjaSkor(storSkor(db));
+    })()
       .catch((e) => console.error('[lti-skor] pekerja gagal:', e instanceof Error ? e.message : e))
       .finally(() => {
         k.berjalan = false;

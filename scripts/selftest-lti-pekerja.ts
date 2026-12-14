@@ -9,7 +9,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { BadanSkor, HasilSkor } from '../src/lib/lti/ags';
 import {
-  jalankanPekerjaSkor, mulaPekerjaSkor, tentukanPeralihan,
+  bulanSimpan, jalankanPekerjaSkor, mulaPekerjaSkor, selenggaraSkor, SELANG_BERSIH_MS, tentukanPeralihan,
   type KeputusanKerja, type KerjaSkor, type StorSkor,
 } from '../src/lib/lti/pekerjaSkor';
 
@@ -157,6 +157,33 @@ async function main() {
     } finally {
       pelayan.close();
     }
+  });
+
+  await uji('selenggara: tertunda setiap pusingan, pembersihan sekali sehari, gagal dicuba semula', async () => {
+    const dipanggil: string[] = [];
+    let ralatBersih = true;
+    const rpc = async (nama: string, argumen: Record<string, unknown>) => {
+      dipanggil.push(nama + ':' + Object.values(argumen).join());
+      return { error: nama === 'qm_lti_bersih_data' && ralatBersih ? { message: 'DB terputus' } : null };
+    };
+    const keadaan = { bersihPada: 0 };
+    const cetak = console.error;
+    console.error = () => {};
+    try {
+      await selenggaraSkor(rpc, keadaan, () => masa, 12);
+    } finally {
+      console.error = cetak;
+    }
+    assert.equal(keadaan.bersihPada, 0);
+    ralatBersih = false;
+    await selenggaraSkor(rpc, keadaan, () => masa, 12);
+    await selenggaraSkor(rpc, keadaan, () => new Date(masa.getTime() + SELANG_BERSIH_MS - 1), 12);
+    await selenggaraSkor(rpc, keadaan, () => new Date(masa.getTime() + SELANG_BERSIH_MS), 6);
+    assert.deepEqual(dipanggil.filter((d) => d.startsWith('qm_lti_bersih')), [
+      'qm_lti_bersih_data:12', 'qm_lti_bersih_data:12', 'qm_lti_bersih_data:6',
+    ]);
+    assert.equal(dipanggil.filter((d) => d === 'qm_lti_cuba_tertunda:20').length, 4);
+    assert.deepEqual([undefined, '', '0', '121', '1.5', 'abc', '24'].map(bulanSimpan), [12, 12, 12, 12, 12, 12, 24]);
   });
 
   await uji('tanpa LTI_PRIVATE_KEY_PEM pekerja tidak dimulakan', () => {

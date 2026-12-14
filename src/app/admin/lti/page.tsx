@@ -1,8 +1,8 @@
 import AdminShell from '@/components/admin/AdminShell';
-import TetapanLti from '@/components/lti/TetapanLti';
+import AdminLti from '@/components/lti/UrusLti';
 
 export const dynamic = 'force-dynamic';
 
 export default function Page() {
-  return <AdminShell><TetapanLti /></AdminShell>;
+  return <AdminShell><AdminLti /></AdminShell>;
 }

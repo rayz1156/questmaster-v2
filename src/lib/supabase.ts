@@ -25,7 +25,11 @@ function rememberEnabled(): boolean {
 const dynamicStorage = {
   getItem: (key: string): string | null => {
     if (!isBrowser) return null;
-    try { return window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key); } catch { return null; }
+    try {
+      // Tab LTI kekal pada sesinya walaupun tab lain log masuk akaun lain (C2-sec N1).
+      if (key === SESI_KEY && window.sessionStorage.getItem(LTI_KEY) === '1') return window.sessionStorage.getItem(key);
+      return window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key);
+    } catch { return null; }
   },
   setItem: (key: string, value: string): void => {
     if (!isBrowser) return;

@@ -4,8 +4,10 @@ import { adalahEmelSintetik, DOMAIN_EMEL_SINTETIK } from './domainEmelLti';
 
 export { adalahEmelSintetik, DOMAIN_EMEL_SINTETIK } from './domainEmelLti';
 
-export function binaEmelSintetik(platformId: string, sub: string): string {
-  const hash = createHash('sha256').update(JSON.stringify([platformId, sub])).digest('hex').slice(0, 32);
+/** generasi > 0 hanya apabila alamat terdahulu masih dipegang akaun yang sudah dinyahpaut. */
+export function binaEmelSintetik(platformId: string, sub: string, generasi = 0): string {
+  const asas = generasi ? [platformId, sub, generasi] : [platformId, sub];
+  const hash = createHash('sha256').update(JSON.stringify(asas)).digest('hex').slice(0, 32);
   return `lti-${hash}@${DOMAIN_EMEL_SINTETIK}`;
 }
 

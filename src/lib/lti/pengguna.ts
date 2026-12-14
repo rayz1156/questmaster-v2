@@ -48,16 +48,21 @@ export async function padankanPengguna(platform: string, tuntutan: TuntutanLti, 
   }
   if ('userId' in padanan) return padanan;
   const sintetik = padanan.keputusan === 'sintetik' || !emel;
-  try {
-    const userId = await stor.cipta(butiran, sintetik ? binaEmelSintetik(platform, tuntutan.sub) : emel, peranan);
-    return { keputusan: sintetik ? 'sintetik' : 'cipta', userId };
-  } catch (ralat) {
-    // Selepas perlumbaan atau respons Auth terputus, semak hasil yang sudah dikomit.
-    const semula = await stor.padan(butiran);
-    if (semula.keputusan === 'menunggu' || semula.keputusan === 'akaun_disekat') {
-      return { keputusan: semula.keputusan };
+  // Akaun sintetik yang dinyahpaut masih memegang alamatnya, jadi cuba generasi seterusnya.
+  for (let generasi = 0; ; generasi++) {
+    try {
+      const alamat = sintetik ? binaEmelSintetik(platform, tuntutan.sub, generasi) : emel;
+      const userId = await stor.cipta(butiran, alamat, peranan);
+      return { keputusan: sintetik ? 'sintetik' : 'cipta', userId };
+    } catch (ralat) {
+      // Selepas perlumbaan atau respons Auth terputus, semak hasil yang sudah dikomit.
+      const semula = await stor.padan(butiran);
+      if (semula.keputusan === 'menunggu' || semula.keputusan === 'akaun_disekat') {
+        return { keputusan: semula.keputusan };
+      }
+      if ('userId' in semula) return semula;
+      const diambil = (ralat as { code?: string } | null)?.code === 'email_exists';
+      if (!sintetik || !diambil || generasi >= 5) throw ralat;
     }
-    if ('userId' in semula) return semula;
-    throw ralat;
   }
 }
