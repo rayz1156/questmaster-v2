@@ -22,7 +22,12 @@ if (!$instances) {
     throw new RuntimeException('Pendaftaran manual tidak aktif.');
 }
 $instance = reset($instances);
-foreach (['pendidik' => 'editingteacher', 'peserta1' => 'student', 'peserta2' => 'student'] as $name => $role) {
+// Penjejakan siap diperlukan untuk semakan lulus 70 peratus.
+$DB->set_field('course', 'enablecompletion', 1, ['id' => $course->id]);
+rebuild_course_cache($course->id, true);
+// baharu1 hingga baharu3 sengaja tiada akaun Kuizen (kes 2, 4 dan 9).
+foreach (['pendidik' => 'editingteacher', 'peserta1' => 'student', 'peserta2' => 'student',
+          'baharu1' => 'student', 'baharu2' => 'student', 'baharu3' => 'student'] as $name => $role) {
     $user = $DB->get_record('user', ['username' => $name, 'mnethostid' => $CFG->mnet_localhost_id]);
     if (!$user) {
         $id = user_create_user((object) [
@@ -41,4 +46,4 @@ foreach (['pendidik' => 'editingteacher', 'peserta1' => 'student', 'peserta2' =>
     $roleid = $DB->get_field('role', 'id', ['shortname' => $role], MUST_EXIST);
     $manual->enrol_user($instance, $id, $roleid);
 }
-echo "Moodle {$CFG->release} | satu kursus, seorang pendidik, dua peserta\n";
+echo "Moodle {$CFG->release} | satu kursus, seorang pendidik, lima peserta\n";

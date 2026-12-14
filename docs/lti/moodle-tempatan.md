@@ -19,33 +19,39 @@ Port 13000 menggantikan port 3000 yang sedang digunakan pada laptop ini. Periksa
 ```powershell
 .\docs\lti\kuizen-lti.ps1 -Tindakan Mula
 .\docs\lti\kuizen-lti.ps1 -Tindakan Kunci
+```
+
+Kemudian muat migrasi (seksyen 2) **sebelum** `Benih`, kerana data ujian memerlukan lajur mod Solo dan portfolio individu.
+
+Moodle menggunakan imej `moodlehq/moodle-php-apache:8.3` dan `postgres:16.14`. Skrip menyemak SHA-256 arkib Moodle pada komit `9bf85a81cca25af2547355ad8950c40118567833`. Supabase menggunakan imej rasmi `public.ecr.aws/supabase/*` untuk PostgreSQL, Auth, REST, Realtime, Storage dan Kong. Compose mengikat port terbitan pada `127.0.0.1`.
+
+Selepas import pertama Supabase, jangka 41 jadual `qm_*` daripada salinan skema tiket ini dan 0 baris dalam jadual berkenaan. Selepas arahan `Benih` (seksyen 2), jangka dua kelas, tiga kuiz dan satu aktiviti. Arahan `Semak` juga masuk ke Moodle bagi setiap akaun dan memeriksa akses ke profil.
+
+## 2. Muat migrasi tempatan mengikut urutan
+
+Salinan skema PostgreSQL ini mendahului banyak migrasi. Ujian KZ-LTI-I2 memuat semua fail `0040` hingga `0097` dalam `supabase/migrations/` (58 fail) mengikut susunan nama, ke Supabase Docker **tempatan** sahaja. Subset yang lebih kecil tidak diuji. Parameter `-MigrasiLti` dalam `kuizen-lti.ps1` hanya menerima `0077`, `0083` dan `0087` ke atas, jadi gunakan gelung Git Bash berikut dari akar worktree. Docker CLI mesti ada dalam `PATH`.
+
+```bash
+DB=kuizen-lti-i1-supabase-db-1
+P() { docker --context desktop-linux exec -i $DB psql -X -q -U supabase_admin -d postgres -v ON_ERROR_STOP=1 "$@"; }
+for f in supabase/migrations/00[4-9]*.sql; do
+  n=$(basename "$f")
+  [ "$(P -Atc "SELECT EXISTS(SELECT FROM kz_lti_i1.migrations WHERE name='$n')")" = t ] && continue
+  { cat "$f"; printf "\nINSERT INTO kz_lti_i1.migrations VALUES ('%s');\n" "$n"; } | P --single-transaction -f - || break
+  echo "OK $n"
+done
+P -Atc "NOTIFY pgrst, 'reload schema'"
+```
+
+Kemudian isi data ujian dan semak. `Benih` kedua mengesahkan ia boleh diulang.
+
+```powershell
 .\docs\lti\kuizen-lti.ps1 -Tindakan Benih
 .\docs\lti\kuizen-lti.ps1 -Tindakan Benih
 .\docs\lti\kuizen-lti.ps1 -Tindakan Semak
 ```
 
-Moodle menggunakan imej `moodlehq/moodle-php-apache:8.3` dan `postgres:16.14`. Skrip menyemak SHA-256 arkib Moodle pada komit `9bf85a81cca25af2547355ad8950c40118567833`. Supabase menggunakan imej rasmi `public.ecr.aws/supabase/*` untuk PostgreSQL, Auth, REST, Realtime, Storage dan Kong. Compose mengikat port terbitan pada `127.0.0.1`.
-
-Selepas import pertama Supabase, jangka 41 jadual `qm_*` daripada salinan skema tiket ini dan 0 baris dalam jadual berkenaan. Selepas arahan `Benih`, jangka dua kelas, dua kuiz dan satu aktiviti. Arahan `Semak` juga masuk ke Moodle bagi setiap akaun dan memeriksa akses ke profil.
-
-## 2. Muat migrasi tempatan mengikut urutan
-
-Pada cawangan asas, data ujian menggunakan tajuk `TEST-T01`, `TEST-T02` dan `TEST-PF1` sebagai label. Selepas migrasi D, skrip benih turut mengisi lajur `topic_code`. Salinan skema PostgreSQL ini mendahului jadual larian solo. Untuk memasang A, D dan B, ambil fail SQL yang telah disemak daripada cawangan integrasi atau yang dieksport daripada objek Git tempatan. Simpan semuanya dalam folder migrasi di luar repo. Anggap contoh di bawah mempunyai kelima-lima fail.
-
-```powershell
-$laluanMigrasi = Join-Path $env:LOCALAPPDATA 'Kuizen-LTI-I1/migrasi'
-$failMigrasi = @(
-    '0077_lumba_solo.sql'
-    '0083_mod_ujian_solo.sql'
-    '0087_lti_platform.sql'
-    '0088_kod_topik.sql'
-    '0089_lti_oidc.sql'
-) | ForEach-Object { Join-Path $laluanMigrasi $_ }
-.\docs\lti\kuizen-lti.ps1 -Tindakan Mula -Komponen Supabase -MigrasiLti $failMigrasi
-.\docs\lti\kuizen-lti.ps1 -Tindakan Benih
-```
-
-`0077` menyediakan `qm_solo_runs` dan `0083` menambah `test_mode` untuk `0088`. Skrip mengisih nama fail, merekod setiap migrasi berjaya dan mengundur transaksi migrasi jika ada ralat. Untuk salinan skema ini, guna senarai yang sama selepas set semula. Tambah migrasi LTI yang telah disemak kemudian melalui parameter yang sama apabila tersedia.
+Terdapat nombor berulang dengan nama berbeza (`0087` dua fail, `0091` dua fail, `0092_lti_admin` dan `0092_lti_serahan`). Susunan nama memuatkan kesemuanya tanpa ralat, jadi tiada fail ditukar nama. Penomboran semula sebelum gabung diterangkan dalam `serahan-cto.md`.
 
 ## 3. Mula Kuizen dalam mod pembangunan
 
@@ -78,27 +84,62 @@ docker --context desktop-linux exec kuizen-lti-i1-moodle-web-1 curl --fail --max
 
 ## 4. Akaun dan alat luar Moodle
 
-Buka `http://localhost:18080`. Akaun Moodle ialah `admin`, `pendidik`, `peserta1` dan `peserta2`. Kata laluan contoh setempat bagi keempat-empat ialah `Kuizen-Ujian-2026!`. Pendidik dan peserta telah didaftarkan dalam kursus `KZ-LTI-I1`. Gunakan alamat `pendidik@kuizen.invalid`, `peserta1@kuizen.invalid` dan `peserta2@kuizen.invalid` untuk log masuk ke Kuizen selepas mengisi data ujian. Kata laluan ujian sama. Kelas Kuizen ialah **Latihan ujian** dan **MC ujian**. Kod `TEST-PF1` menyediakan aktiviti asas untuk diuji apabila aliran portfolio individu tersedia.
+Buka `http://localhost:18080`. Akaun Moodle ialah `admin`, `pendidik`, `peserta1`, `peserta2`, `baharu1`, `baharu2` dan `baharu3`. Kata laluan contoh setempat bagi semuanya ialah `Kuizen-Ujian-2026!`. Pendidik dan peserta didaftarkan dalam kursus `KZ-LTI-I1`, dengan completion dihidupkan. Di Kuizen, gunakan `admin@kuizen.invalid` (admin), `pendidik@kuizen.invalid`, `peserta1@kuizen.invalid` dan `peserta2@kuizen.invalid` dengan kata laluan yang sama. Akaun `baharu1` hingga `baharu3` sengaja tiada di Kuizen. Kelas Kuizen ialah **Latihan ujian** dan **MC ujian**.
 
-Selepas kod A dan B berada dalam salinan Kuizen yang dijalankan, masuk ke Moodle sebagai admin. Pilih **Site administration > Plugins > External tool > Manage tools**, kemudian **Configure a tool manually**. Tetapkan **LTI version** kepada **LTI 1.3**, **Public key type** kepada **Keyset URL** dan pilih **New window**.
+| Kod topik | Kelas | Aktiviti | Kod Solo |
+| --- | --- | --- | --- |
+| `TEST-T01` | Latihan ujian | Kuiz 10 soalan | `TESTA2` |
+| `TEST-T01` | MC ujian | Kuiz 10 soalan | `TESTB2` |
+| `TEST-T02` | Latihan ujian | Kuiz 10 soalan | `TESTC2` |
+| `TEST-PF1` | MC ujian | Portfolio individu | |
+
+Jawapan betul setiap soalan ujian ialah **A**.
+
+Masuk ke Moodle sebagai admin. Pilih **Site administration > Plugins > External tool > Manage tools**, kemudian **Configure a tool manually**.
 
 | Medan | Nilai |
 | --- | --- |
 | Tool name | `Kuizen LTI ujian` |
 | Tool URL | `http://localhost:13000/lti/launch` |
-| Initiate login URL | `http://localhost:13000/lti/login` |
+| LTI version | LTI 1.3 |
+| Public key type | Keyset URL |
 | Public keyset | `http://host.docker.internal:13000/lti/jwks` |
+| Initiate login URL | `http://localhost:13000/lti/login` |
 | Redirection URI(s) | `http://localhost:13000/lti/launch` dan `http://localhost:13000/lti/deeplink`, satu setiap baris |
+| Tool configuration usage | Show in activity chooser and as a preconfigured tool |
+| Default launch container | New window |
+| Supports Deep Linking | Ya |
+| Content Selection URL | `http://localhost:13000/lti/deeplink` |
+| Assignment and Grade Services | Use this service for grade sync and column management |
+| Names and Role Provisioning | Hidup |
+| Share launcher's name / email | Always (lalai Moodle untuk e-mel mungkin Never) |
+| Accept grades from the tool | Always |
 
-Moodle menghantar borang pelancaran melalui pelayar Windows, jadi URL borang dan pengalihan menggunakan `localhost`. Moodle mengambil set kunci melalui bekas Docker, jadi URL set kunci menggunakan `host.docker.internal`. Jika Moodle menyekat port 13000 semasa mendapatkan set kunci, tambah 13000 pada **Allowed cURL ports** dalam tetapan **HTTP security** bagi Moodle ujian ini sahaja. Kekalkan sekatan hos yang lain.
+Moodle menghantar borang pelancaran melalui pelayar Windows, jadi URL borang menggunakan `localhost`. Set kunci diambil oleh bekas Docker, jadi URLnya menggunakan `host.docker.internal`. Sekatan cURL Moodle menghalang ini secara lalai. Dalam **HTTP security** Moodle ujian ini sahaja:
 
-Simpan alat. Daripada **Tool configuration details**, salin **Platform ID** (`http://localhost:18080`), **Client ID**, **Deployment ID**, URL pengesahan, URL token dan URL set kunci platform. Dalam pentadbiran Kuizen, daftar dan aktifkan platform ujian menggunakan nilai tersebut. Jika UI pentadbir LTI belum tersedia pada gelombang itu, gunakan pangkalan data Supabase setempat sahaja dan isikan `public.lti_platforms` dengan `issuer`, `client_id`, `deployment_ids` (tatasusunan), `auth_login_url`, `auth_token_url`, `jwks_url` dan `status` bernilai `aktif`. Moodle lazimnya memaparkan `/mod/lti/auth.php`, `/mod/lti/token.php` dan `/mod/lti/certs.php` pada asal Moodle.
+1. Tambah `13000` pada **cURL allowed ports list**.
+2. Pada **cURL blocked hosts list**, julat `192.168.0.0/16` meliputi `host.docker.internal` (pada laptop ujian `192.168.65.254`). Ganti julat itu dengan subjulat yang mengecualikan alamat tersebut. Kekalkan sekatan lain.
 
-Tambah aktiviti **External tool** di kursus ujian dan pilih alat tersebut. Masuk sebagai peserta, buka aktiviti, dan semak permintaan pelayar ke `/lti/login`. Sebelum B disepadukan ke salinan Kuizen aktif, rekod semakan ini sebagai **belum disahkan**.
+Simpan alat. Daripada **Tool configuration details**, salin **Platform ID** (`http://localhost:18080`), **Client ID**, **Deployment ID** dan tiga URL platform (`/mod/lti/auth.php`, `/mod/lti/token.php`, `/mod/lti/certs.php`). Di Kuizen, masuk sebagai `admin@kuizen.invalid`, buka `/admin/lti` > **Add platform**, simpan, kemudian **Edit** > **Approve** sehingga **Active**.
+
+Aliran pendidik:
+
+1. Dalam kursus, tambah aktiviti daripada alat `Kuizen LTI ujian` dan klik **Select content**. Aktiviti External tool tanpa alat berkonfigurasi ditolak oleh Moodle 4.5.
+2. Kali pertama, `pendidik` melihat mesej perlu kelulusan. Luluskan di `/admin/lti` > **Pending matches**, pautkan kursus kepada **MC ujian** di bahagian **Courses**, kemudian cuba semula.
+3. Pilih kod topik. Tetapkan **Grade to pass** 70, **Completion tracking** berdasarkan syarat, dan **Require passing grade**.
+
+## 4a. Skrip hujung ke hujung
+
+`scripts/e2e-lti-tempatan.mjs` menjalankan pelancaran, kuiz dan portfolio melalui HTTP tempatan sahaja. Ia hanya memerlukan Node, membaca anon key tempatan daripada `supabase-ujian.vars` dan tidak mencetak token. Senarai arahan ada di kepala fail. Contoh, dengan `cmid` ialah nombor `id` dalam URL aktiviti Moodle:
+
+```bash
+node scripts/e2e-lti-tempatan.mjs lancar baharu1 2 TESTB2 8
+node scripts/e2e-lti-tempatan.mjs portfolio-nilai 75
+```
 
 ## 5. Henti atau set semula
 
-Hentikan Kuizen dengan Ctrl+C dalam terminalnya. Untuk hentikan kedua-dua projek Docker dan simpan data, jalankan arahan pertama. Arahan kedua memadam jilid ujian kedua-dua projek, membina semula Moodle dan memuat skema kosong Supabase. Ulang `Benih` selepas set semula. Tambah `-Komponen Moodle` atau `-Komponen Supabase` untuk mengendalikan satu projek. Jika migrasi LTI diperlukan, bekalkan `-MigrasiLti $failMigrasi` ketika set semula.
+Hentikan Kuizen dengan Ctrl+C dalam terminalnya. Untuk hentikan kedua-dua projek Docker dan simpan data, jalankan arahan pertama. Arahan kedua memadam jilid ujian kedua-dua projek, membina semula Moodle dan memuat skema kosong Supabase. Selepas set semula, muat migrasi (seksyen 2) dan ulang `Benih`. Tambah `-Komponen Moodle` atau `-Komponen Supabase` untuk mengendalikan satu projek.
 
 ```powershell
 .\docs\lti\kuizen-lti.ps1 -Tindakan Henti
