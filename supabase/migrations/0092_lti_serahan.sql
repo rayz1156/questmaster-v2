@@ -70,10 +70,10 @@ RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
   IF OLD.email ~ '^lti-[0-9a-f]{32}@lti\.kuizen\.invalid$' AND (
     NEW.email IS DISTINCT FROM OLD.email
-    OR NULLIF(NEW.email_change, '') IS NOT NULL
-    OR NULLIF(NEW.encrypted_password, '') IS NOT NULL
-    OR NULLIF(to_jsonb(NEW)->>'phone', '') IS NOT NULL
-    OR NULLIF(to_jsonb(NEW)->>'phone_change', '') IS NOT NULL
+    OR (NULLIF(NEW.email_change, '') IS NOT NULL AND NEW.email_change IS DISTINCT FROM OLD.email_change)
+    OR (NULLIF(NEW.encrypted_password, '') IS NOT NULL AND NEW.encrypted_password IS DISTINCT FROM OLD.encrypted_password)
+    OR (NULLIF(to_jsonb(NEW)->>'phone', '') IS NOT NULL AND to_jsonb(NEW)->>'phone' IS DISTINCT FROM to_jsonb(OLD)->>'phone')
+    OR (NULLIF(to_jsonb(NEW)->>'phone_change', '') IS NOT NULL AND to_jsonb(NEW)->>'phone_change' IS DISTINCT FROM to_jsonb(OLD)->>'phone_change')
   ) THEN
     RAISE check_violation USING MESSAGE = 'LTI synthetic accounts cannot add sign-in credentials';
   END IF;

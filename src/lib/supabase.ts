@@ -12,7 +12,10 @@ const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
  * and clears both on sign-out.
  */
 const REMEMBER_KEY = 'qm-remember';
+const SESI_KEY = 'qm-auth';
+const LTI_KEY = 'qm-auth-lti';
 const isBrowser = typeof window !== 'undefined';
+let sahkanLti = false;
 
 function rememberEnabled(): boolean {
   if (!isBrowser) return true;
@@ -27,12 +30,14 @@ const dynamicStorage = {
   setItem: (key: string, value: string): void => {
     if (!isBrowser) return;
     try {
-      if (rememberEnabled()) {
+      const sementaraLti = key === SESI_KEY && (sahkanLti || window.sessionStorage.getItem(LTI_KEY) === '1');
+      if (!sementaraLti && rememberEnabled()) {
         window.localStorage.setItem(key, value);
         window.sessionStorage.removeItem(key);
       } else {
         window.sessionStorage.setItem(key, value);
         window.localStorage.removeItem(key);
+        if (sementaraLti) window.sessionStorage.setItem(LTI_KEY, '1');
       }
     } catch { /* storage may be unavailable (private mode quirks) */ }
   },
@@ -41,6 +46,7 @@ const dynamicStorage = {
     try {
       window.localStorage.removeItem(key);
       window.sessionStorage.removeItem(key);
+      if (key === SESI_KEY) window.sessionStorage.removeItem(LTI_KEY);
     } catch { /* ignore */ }
   },
 };
@@ -48,7 +54,10 @@ const dynamicStorage = {
 /** Persist the user's "Remember me" choice. Call before signInWithPassword. */
 export function setRememberMe(remember: boolean): void {
   if (!isBrowser) return;
-  try { window.localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0'); } catch { /* ignore */ }
+  try {
+    window.localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0');
+    window.sessionStorage.removeItem(LTI_KEY);
+  } catch { /* ignore */ }
 }
 
 export const supabase = createClient(url, anon, {
@@ -56,10 +65,20 @@ export const supabase = createClient(url, anon, {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
-    storageKey: 'qm-auth',
+    storageKey: SESI_KEY,
     storage: dynamicStorage,
   },
 });
+
+export async function sahkanSesiLti(hashedToken: string) {
+  sahkanLti = true;
+  try {
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: hashedToken, type: 'magiclink' });
+    if (error || !data.session || !window.sessionStorage.getItem(LTI_KEY)) throw new Error();
+  } finally {
+    sahkanLti = false;
+  }
+}
 
 export type Role = 'participant' | 'educator' | 'admin' | 'superadmin';
 

@@ -33,7 +33,11 @@ export async function POST(req: NextRequest) {
     const { data, error: ralatPautan } = await db.auth.admin.generateLink({ type: 'magiclink', email: serahan.emel });
     const hashedToken = data?.properties?.hashed_token;
     if (ralatPautan || !hashedToken || data.user?.id !== serahan.user_id) return balas({ error: 'unavailable' }, 503);
-    return balas({ hashedToken, destinasi: serahan.destinasi });
+    const nama = data.user.user_metadata?.display_name;
+    return balas({
+      hashedToken, destinasi: serahan.destinasi, userId: serahan.user_id, emel: serahan.emel,
+      nama: typeof nama === 'string' ? nama : null,
+    });
   } catch {
     return balas({ error: 'unavailable' }, 503);
   }

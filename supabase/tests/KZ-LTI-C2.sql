@@ -88,6 +88,7 @@ BEGIN
   RESET ROLE;
 
   UPDATE public.lti_platforms SET deployment_ids = ARRAY['d'] WHERE id = platform;
+  UPDATE public.lti_contexts SET deployment_id = 'd' WHERE id = konteks;
   DELETE FROM public.lti_user_links WHERE id = pautan;
   SET LOCAL ROLE service_role;
   IF EXISTS (SELECT FROM public.lti_makan_serahan(repeat('f', 64))) THEN
@@ -95,13 +96,49 @@ BEGIN
   END IF;
   RESET ROLE;
 
-  INSERT INTO auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
-    VALUES (sintetik, emel_sintetik, '{"lti_cipta":true}', jsonb_build_object('lti_asal',
+  -- GoTrue menjana kata laluan rawak, mencipta identiti e-mel dan mengesahkan akaun.
+  INSERT INTO auth.users (id, email, encrypted_password, aud, role, raw_user_meta_data, raw_app_meta_data)
+    VALUES (sintetik, emel_sintetik, 'hash-rawak-ujian', 'authenticated', 'authenticated', '{"lti_cipta":true}', jsonb_build_object('lti_asal',
       jsonb_build_object('platform', platform, 'sub', 'sintetik')));
-  UPDATE auth.users SET last_sign_in_at = now() WHERE id = sintetik;
+  INSERT INTO auth.identities (user_id, provider, provider_id, identity_data)
+    VALUES (sintetik, 'email', sintetik::text, jsonb_build_object('sub', sintetik, 'email', emel_sintetik));
+  UPDATE auth.users SET email_confirmed_at = now(), confirmation_token = '', updated_at = now(),
+    raw_app_meta_data = raw_app_meta_data || '{"provider":"email","providers":["email"]}'::jsonb WHERE id = sintetik;
+
+  SET CONSTRAINTS ALL IMMEDIATE;
+  SELECT id INTO STRICT pautan FROM public.lti_user_links
+    WHERE platform_id = platform AND lti_sub = 'sintetik' AND user_id = sintetik AND cara_padan = 'sintetik';
+  INSERT INTO public.qm_class_members (class_id, user_id) VALUES (kelas, sintetik);
+  INSERT INTO public.lti_launch_users (user_id, resource_link_id, lti_sub) VALUES (sintetik, sumber, 'sintetik');
+  SET LOCAL ROLE service_role;
+  INSERT INTO public.lti_handoffs (kod_hash, user_id, resource_link_id, pautan_id, lti_sub, deployment_id, peranan, destinasi)
+    VALUES (repeat('2', 64), sintetik, sumber, pautan, 'sintetik', 'd', 'participant', '/solo/ABC123');
+  IF NOT EXISTS (SELECT FROM public.lti_makan_serahan(repeat('2', 64)) s
+      WHERE s.user_id = sintetik AND s.emel = emel_sintetik AND s.destinasi = '/solo/ABC123') THEN
+    RAISE EXCEPTION 'Akaun sintetik gagal menebus serahan';
+  END IF;
+  RESET ROLE;
+  -- generateLink menyimpan token dan verifyOtp mengosongkannya serta merekod log masuk.
+  UPDATE auth.users SET recovery_token = 'token-ujian', recovery_sent_at = now(), updated_at = now() WHERE id = sintetik;
+  UPDATE auth.users SET recovery_token = '', last_sign_in_at = now(), updated_at = now() WHERE id = sintetik;
   BEGIN
     UPDATE auth.users SET encrypted_password = 'rekaan' WHERE id = sintetik;
     RAISE EXCEPTION 'Akaun sintetik boleh menambah kata laluan';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE auth.users SET email_change = 'lain-c2@example.test' WHERE id = sintetik;
+    RAISE EXCEPTION 'Akaun sintetik boleh memulakan pertukaran e-mel';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE auth.users SET phone_change = '60123450000' WHERE id = sintetik;
+    RAISE EXCEPTION 'Akaun sintetik boleh memulakan penambahan telefon';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE auth.users SET phone = '60123450000' WHERE id = sintetik;
+    RAISE EXCEPTION 'Akaun sintetik boleh menambah telefon';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   BEGIN
