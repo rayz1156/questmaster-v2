@@ -29,13 +29,14 @@ Selepas import pertama Supabase, jangka 41 jadual `qm_*` daripada salinan skema 
 
 ## 2. Muat migrasi tempatan mengikut urutan
 
-Salinan skema PostgreSQL ini mendahului banyak migrasi. Ujian KZ-LTI-I2 memuat semua fail `0040` hingga `0097` dalam `supabase/migrations/` (58 fail) mengikut susunan nama, ke Supabase Docker **tempatan** sahaja. Subset yang lebih kecil tidak diuji. Parameter `-MigrasiLti` dalam `kuizen-lti.ps1` hanya menerima `0077`, `0083` dan `0087` ke atas, jadi gunakan gelung Git Bash berikut dari akar worktree. Docker CLI mesti ada dalam `PATH`.
+Salinan skema PostgreSQL ini mendahului banyak migrasi. Ujian KZ-LTI-I2 memuat semua fail migrasi LTI dan terdahulu (dahulu `0040` hingga `0097`, 58 fail; nombor LTI kini `0092` hingga `0105`) mengikut susunan nama, ke Supabase Docker **tempatan** sahaja. Subset yang lebih kecil tidak diuji. Parameter `-MigrasiLti` dalam `kuizen-lti.ps1` hanya menerima `0077`, `0083` dan `0087` ke atas, jadi gunakan gelung Git Bash berikut dari akar worktree. Docker CLI mesti ada dalam `PATH`.
 
 ```bash
 DB=kuizen-lti-i1-supabase-db-1
 P() { docker --context desktop-linux exec -i $DB psql -X -q -U supabase_admin -d postgres -v ON_ERROR_STOP=1 "$@"; }
-for f in supabase/migrations/00[4-9]*.sql; do
+for f in supabase/migrations/00[4-9]*.sql supabase/migrations/01*.sql; do
   n=$(basename "$f")
+  case "$n" in *_undur.sql) continue;; esac  # skrip undur, jangan muat
   [ "$(P -Atc "SELECT EXISTS(SELECT FROM kz_lti_i1.migrations WHERE name='$n')")" = t ] && continue
   { cat "$f"; printf "\nINSERT INTO kz_lti_i1.migrations VALUES ('%s');\n" "$n"; } | P --single-transaction -f - || break
   echo "OK $n"
@@ -51,7 +52,7 @@ Kemudian isi data ujian dan semak. `Benih` kedua mengesahkan ia boleh diulang.
 .\docs\lti\kuizen-lti.ps1 -Tindakan Semak
 ```
 
-Terdapat nombor berulang dengan nama berbeza (`0087` dua fail, `0091` dua fail, `0092_lti_admin` dan `0092_lti_serahan`). Susunan nama memuatkan kesemuanya tanpa ralat, jadi tiada fail ditukar nama. Penomboran semula sebelum gabung diterangkan dalam `serahan-cto.md`.
+Migrasi LTI bernombor `0092` hingga `0105` (lihat `serahan-cto.md` seksyen 6). Gelung di atas belum dijalankan semula selepas penomboran semula. DB tempatan lama merekod nama fail lama, jadi set semula DB itu dahulu sebelum menjalankan gelung.
 
 ## 3. Mula Kuizen dalam mod pembangunan
 

@@ -1,0 +1,39 @@
+# KZ-LTI: urutan migrasi untuk VPS (0087 origin hingga 0105)
+#
+# Status produksi mengikut semakan baca sahaja CTO (14 Dis): repo VPS ada migrasi
+# hingga 0091, 0088 wujud dalam DB, LTI belum ada. Status DB bagi 0087, 0089,
+# 0090 dan 0091 BELUM DISAHKAN. Senarai ini menyenaraikan semua; semak DB dahulu
+# dan jalankan hanya yang belum ada.
+#
+# Cara: buat salinan sandaran dahulu. Satu fail setiap kali dengan
+# psql -v ON_ERROR_STOP=1, berhenti pada ralat pertama. Guna -1 (satu transaksi)
+# untuk fail tanpa BEGIN/COMMIT sendiri (semua kecuali 0087, 0089 dan 0090 origin).
+
+# A. origin/feat/live-quiz (jangan jalankan jika sudah ada dalam DB)
+supabase/migrations/0087_pendidik_bersama_hantaran.sql      # semak DB dahulu; ada begin/commit
+supabase/migrations/0088_pengumuman_kelas.sql               # sudah ada dalam DB (CTO): LANGKAU
+supabase/migrations/0089_emel_pendidik_tersembunyi.sql      # semak DB dahulu; ada begin/commit
+supabase/migrations/0090_tutup_lubang_akses.sql             # semak DB dahulu; WAJIB ada sebelum LTI; ada begin/commit
+supabase/migrations/0091_transkrip_kemahiran.sql            # semak DB dahulu
+# JANGAN jalankan 0091_transkrip_kemahiran_undur.sql (skrip undur, membuang transkrip)
+
+# B. LTI (belum ada di produksi), ikut urutan tepat
+supabase/migrations/0092_domain_emel_lti.sql
+supabase/migrations/0093_lti_platform.sql
+supabase/migrations/0094_kod_topik.sql
+supabase/migrations/0095_lti_oidc.sql
+supabase/migrations/0096_portfolio_individu.sql
+supabase/migrations/0097_lti_identiti.sql
+supabase/migrations/0098_portfolio_pencapaian_dan_fail.sql
+supabase/migrations/0099_lti_admin.sql
+supabase/migrations/0100_lti_serahan.sql
+supabase/migrations/0101_portfolio_semakan_versi.sql
+supabase/migrations/0102_lti_skor.sql                       # mesti selepas 0098 (backfill)
+supabase/migrations/0103_lti_deeplink.sql
+supabase/migrations/0104_lti_urus.sql
+supabase/migrations/0105_lti_pencapaian_luput.sql
+
+# C. Selepas fail terakhir
+#    notify pgrst, 'reload schema';
+#    BARU tukar aplikasi. Jika aplikasi ditukar dahulu, 4 laluan fail awam sedia ada
+#    (imej profil, imej intro board, fail learning board, fail submission board) 404.

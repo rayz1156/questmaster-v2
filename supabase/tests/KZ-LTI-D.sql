@@ -1,4 +1,4 @@
--- Jalankan sebagai pemilik migrasi pada skema ujian yang sudah mempunyai 0088.
+-- Jalankan sebagai pemilik migrasi pada skema ujian yang sudah mempunyai 0094.
 begin;
 set local plpgsql.check_asserts = on;
 

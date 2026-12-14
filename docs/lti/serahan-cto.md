@@ -6,10 +6,11 @@ Status ujian tempatan (KZ-LTI-I2): 11 kes lulus selepas pembaikan (kes 1 daripad
 
 ## 1. Sebelum deploy (tugas CTO)
 
-- [ ] Rebase tindanan LTI ke `origin/feat/live-quiz` dan nombor semula migrasi (seksyen 6).
+- [ ] **Urutan wajib (syarat Kzsec):** jalankan semua migrasi (seksyen 6) dan `notify pgrst, 'reload schema';` **DAHULU**, baru tukar aplikasi. Empat laluan fail awam sedia ada (imej profil, imej intro board, fail learning board dan fail submission board) memanggil `qm_portfolio_fail_lama` daripada `0098_portfolio_pencapaian_dan_fail.sql` (dahulu `0091_portfolio_pencapaian_dan_fail`, bukan `0091_lti_identiti`). Jika aplikasi ditukar dahulu, laluan itu memulangkan 404.
+- [x] Kerja LTI digabungkan di atas `origin/feat/live-quiz` dalam cawangan tempatan `hermes/KZ-LTI-deploy` dan migrasi dinombor semula (seksyen 6). Belum ditolak ke mana-mana.
 - [x] Gabungkan pembaikan semakan G2 pusingan 1 (`2bfc1b4`, gabung `4268ec6`).
-- [ ] Sahkan semakan semula Kzsec untuk G2. DB ujian tempatan masih memuat `0096` lama; muat semula sebelum ujian manual halaman urus.
-- [ ] Sahkan `ENABLE_EMAIL_AUTOCONFIRM` pada Supabase. Jika hidup, `email_confirmed_at` tidak membuktikan pemilikan e-mel, sedangkan padanan akaun LTI bergantung padanya.
+- [x] Semakan G2 diterima (`2bfc1b4` serta item 3 dalam `5338537`). DB ujian tempatan I2 dimuat semula dengan `0104_lti_urus.sql` (dahulu `0096`) semasa ujian I2.
+- [x] `ENABLE_EMAIL_AUTOCONFIRM`: semakan baca sahaja CTO pada VPS (14 Dis) mendapati `MAILER_AUTOCONFIRM=false`. Semak semula jika tetapan GoTrue berubah, kerana padanan akaun LTI bergantung pada `email_confirmed_at`.
 - [ ] Nilai Supabase Send Email Hook untuk menapis penerima `@lti.kuizen.invalid` di GoTrue.
 - [ ] Semak nginx dan port aplikasi (seksyen 7).
 - [ ] Semak risiko SSRF melalui DNS (dapatan G1 R3). Semakan URL platform hanya memeriksa nama hos dan IP literal, bukan alamat hasil DNS.
@@ -88,31 +89,32 @@ Kuiz mesti mempunyai kod topik dan mod Solo dihidupkan supaya peserta boleh menj
 
 ## 6. Urutan migrasi
 
-`origin/feat/live-quiz` sudah menggunakan nombor 0087 hingga 0091. Migrasi LTI perlu dinombor semula mulai 0092 dengan **urutan kekal** seperti di bawah. Lajur "Cadangan" hanyalah cadangan; fail belum ditukar nama.
+`origin/feat/live-quiz` menggunakan nombor 0087 hingga 0091. Migrasi LTI telah dinombor semula kepada 0092 hingga 0105 dengan urutan yang sama. Senarai tepat untuk VPS ada dalam `supabase/deploy/KZ-LTI-urutan.txt`. Laporan ujian lama (sebelum penomboran semula) menggunakan nama dalam lajur kanan.
 
-| Urutan | Nama dalam cawangan LTI | Cadangan |
+| Urutan | Nama fail | Nama lama dalam cawangan LTI |
 | --- | --- | --- |
-| 1 | `0087_domain_emel_lti.sql` | `0092` |
-| 2 | `0087_lti_platform.sql` | `0093` |
-| 3 | `0088_kod_topik.sql` | `0094` |
-| 4 | `0089_lti_oidc.sql` | `0095` |
-| 5 | `0090_portfolio_individu.sql` | `0096` |
-| 6 | `0091_lti_identiti.sql` | `0097` |
-| 7 | `0091_portfolio_pencapaian_dan_fail.sql` | `0098` |
-| 8 | `0092_lti_admin.sql` | `0099` |
-| 9 | `0092_lti_serahan.sql` | `0100` |
-| 10 | `0093_portfolio_semakan_versi.sql` | `0101` |
-| 11 | `0094_lti_skor.sql` | `0102` |
-| 12 | `0095_lti_deeplink.sql` | `0103` |
-| 13 | `0096_lti_urus.sql` | `0104` |
-| 14 | `0097_lti_pencapaian_luput.sql` | `0105` |
+| 1 | `0092_domain_emel_lti.sql` | `0087_domain_emel_lti.sql` |
+| 2 | `0093_lti_platform.sql` | `0087_lti_platform.sql` |
+| 3 | `0094_kod_topik.sql` | `0088_kod_topik.sql` |
+| 4 | `0095_lti_oidc.sql` | `0089_lti_oidc.sql` |
+| 5 | `0096_portfolio_individu.sql` | `0090_portfolio_individu.sql` |
+| 6 | `0097_lti_identiti.sql` | `0091_lti_identiti.sql` |
+| 7 | `0098_portfolio_pencapaian_dan_fail.sql` | `0091_portfolio_pencapaian_dan_fail.sql` |
+| 8 | `0099_lti_admin.sql` | `0092_lti_admin.sql` |
+| 9 | `0100_lti_serahan.sql` | `0092_lti_serahan.sql` |
+| 10 | `0101_portfolio_semakan_versi.sql` | `0093_portfolio_semakan_versi.sql` |
+| 11 | `0102_lti_skor.sql` | `0094_lti_skor.sql` |
+| 12 | `0103_lti_deeplink.sql` | `0095_lti_deeplink.sql` |
+| 13 | `0104_lti_urus.sql` | `0096_lti_urus.sql` |
+| 14 | `0105_lti_pencapaian_luput.sql` | `0097_lti_pencapaian_luput.sql` |
 
-- Jalankan migrasi `feat/live-quiz` dahulu, termasuk `0090_tutup_lubang_akses.sql`. Ia kebergantungan wajib untuk padanan pengguna (C1): tanpanya peserta yang dibuang boleh masuk semula sendiri.
-- `0094_lti_skor` mesti kekal selepas `0091_portfolio_pencapaian_dan_fail` (backfill).
-- Selepas migrasi terakhir: `notify pgrst, 'reload schema';`.
+- Migrasi `feat/live-quiz` mesti sudah ada dahulu, termasuk `0090_tutup_lubang_akses.sql`. Ia kebergantungan wajib untuk padanan pengguna (C1): tanpanya peserta yang dibuang boleh masuk semula sendiri.
+- `0102_lti_skor.sql` mesti kekal selepas `0098_portfolio_pencapaian_dan_fail.sql` (backfill).
+- **Jangan** jalankan `0091_transkrip_kemahiran_undur.sql`. Ia skrip undur yang membuang ciri transkrip.
+- Selepas migrasi terakhir: `notify pgrst, 'reload schema';`, barulah tukar aplikasi (seksyen 1).
 - Senarai ujian ada dalam `supabase/tests/KZ-LTI-*.sql`. Jalankan pada salinan ujian sahaja, bukan produksi. Semua ujian berjalan dalam transaksi yang digulung semula; `KZ-LTI-G2.sql` tidak memerlukan log skor dikosongkan.
-- Gabungan migrasi `live-quiz` dan LTI **belum dijalankan**. Carian ringkas tidak menemui nama fungsi, polisi atau pencetus yang dikongsi.
-- Migrasi yang sudah ada pada produksi tidak diketahui. Semak dahulu sebelum menjalankan apa-apa.
+- Gabungan migrasi `live-quiz` dan LTI diuji dalam PGlite tempatan pada salinan skema: semua fail `0040` hingga `0105` (66 fail, tanpa skrip undur), 13 ujian SQL LTI dan `KZ-TRK.sql` lulus. Belum dijalankan pada Postgres sebenar atau VPS.
+- Produksi: semakan baca sahaja CTO (14 Dis) mencatat repo VPS mengandungi migrasi hingga 0091, `0088_pengumuman_kelas` wujud dalam DB dan LTI belum ada. Status 0087, 0089, 0090 dan 0091 dalam DB **belum disahkan**; semak dahulu sebelum menjalankan apa-apa.
 
 ## 7. Semakan nginx
 
@@ -157,4 +159,4 @@ Jika kunci persendirian bocor, jangan masukkan kunci awamnya ke dalam senarai la
 - Panggilan NRPS.
 - `npm run lint` gagal pada kod sedia ada di luar LTI.
 - Pelancaran ditolak 30 saat selepas pengambilan JWKS platform gagal walaupun kunci dalam cache masih sah (tunda, rendah).
-- Tab lain boleh menukar akaun tab LTI; pelayar tanpa sesi tidak diminta pengesahan (tunda, rendah).
+- Tab LTI kini menyimpan sesinya dalam `sessionStorage` (`src/lib/supabase.ts`, kunci `qm-auth-lti`), jadi log masuk akaun lain di tab lain tidak menggantikannya. Pengasingan ini belum diuji khusus dalam pelayar pada cawangan deploy. Pelayar tanpa sesi masih tidak diminta pengesahan (tunda, rendah).

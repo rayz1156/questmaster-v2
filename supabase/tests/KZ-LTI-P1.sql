@@ -1,4 +1,4 @@
--- Jalankan pada skema ujian dengan 0088, 0090, 0091 dan 0092.
+-- Jalankan pada skema ujian dengan 0094, 0096, 0098 dan 0101.
 begin;
 set local plpgsql.check_asserts = on;
 

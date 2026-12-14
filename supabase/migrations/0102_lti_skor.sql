@@ -1,6 +1,5 @@
 -- KZ-LTI-E2: baris gilir penghantaran skor ke Moodle (LTI AGS).
--- Tiket menamakan fail ini 0093. Nombor dinaikkan kerana 0092 bertembung (C2 dan P2),
--- lalu 0092_portfolio_semakan_versi.sql menjadi 0093 dalam cawangan E2 sahaja.
+-- Mesti berjalan selepas 0098_portfolio_pencapaian_dan_fail (backfill).
 
 create table public.lti_score_jobs (
   id uuid primary key default gen_random_uuid(),
