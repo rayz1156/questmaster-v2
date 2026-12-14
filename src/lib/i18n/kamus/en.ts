@@ -89,6 +89,7 @@ export const en = {
     queued: "Queued to be sent again.",
     done: "Done.",
     adminOnly: "Only a Kuizen administrator can change this.",
+    approveAdminOnly: "Only a Kuizen administrator can approve this match.",
     missing: "This record no longer exists.",
     decided: "This match has already been decided.",
     noCandidate: "There is no account to approve.",

@@ -76,6 +76,7 @@ BEGIN
       'public.qm_lti_cuba_tertunda(int)',
       'public.qm_lti_urus_senarai(text,uuid[],text,boolean)',
       'public.qm_lti_urus_sasaran(text,uuid)',
+      'public.qm_lti_calon_terhad(uuid,uuid)',
       'public.qm_lti_urus_nyahpaut(uuid,uuid)',
       'public.qm_lti_urus_padanan(uuid,uuid,text)',
       'public.qm_lti_urus_hantar_semula(uuid,uuid)',
@@ -270,6 +271,141 @@ BEGIN
 
   -- Semua tindakan direkod dalam audit.
   ASSERT (SELECT count(DISTINCT action) = 5 FROM public.qm_audit_log WHERE action LIKE 'lti.urus.%'), 'audit';
+END $$;
+
+-- Pembaikan pusingan 1: T1, S1, S2 dan penyahnamaan penuh.
+DO $$
+DECLARE
+  pentadbir uuid := gen_random_uuid();
+  pemilik uuid := gen_random_uuid();
+  lain uuid := gen_random_uuid();
+  ko uuid := gen_random_uuid();
+  mangsa uuid := gen_random_uuid();
+  akaun_x uuid := gen_random_uuid();
+  pemohon uuid := gen_random_uuid();
+  platform uuid;
+  kelas_a uuid;
+  kelas_b uuid;
+  konteks_a uuid;
+  konteks_b uuid;
+  p_a uuid;
+  p_b uuid;
+  pautan uuid;
+  padanan uuid;
+  d jsonb;
+  s text;
+BEGIN
+  INSERT INTO auth.users (id, email, email_confirmed_at)
+  SELECT u, 'g2b-' || u || '@example.test', now()
+  FROM unnest(ARRAY[pentadbir, pemilik, lain, ko, mangsa, akaun_x, pemohon]) AS x(u);
+  UPDATE public.qm_profiles SET role = 'admin', approved = true WHERE id = pentadbir;
+  UPDATE public.qm_profiles SET role = 'educator', approved = true, plan = 'pro' WHERE id IN (pemilik, lain, ko);
+  UPDATE public.qm_profiles SET role = 'participant', approved = true WHERE id IN (mangsa, akaun_x, pemohon);
+  PERFORM set_config('request.jwt.claim.sub', pemilik::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', pemilik)::text, true);
+  INSERT INTO public.qm_classes (owner_id, name) VALUES (pemilik, 'Kelas A G2b') RETURNING id INTO kelas_a;
+  INSERT INTO public.qm_classes (owner_id, name) VALUES (lain, 'Kelas B G2b') RETURNING id INTO kelas_b;
+  INSERT INTO public.lti_platforms (issuer, client_id, deployment_ids, status, auth_login_url, auth_token_url, jwks_url)
+    VALUES ('https://kz-g2b.example.test', 'kuizen', ARRAY['d'], 'aktif',
+      'https://kz-g2b.example.test/auth', 'https://kz-g2b.example.test/token', 'https://kz-g2b.example.test/jwks')
+    RETURNING id INTO platform;
+  INSERT INTO public.lti_contexts (platform_id, deployment_id, context_id, class_id)
+    VALUES (platform, 'd', 'g2ba', kelas_a) RETURNING id INTO konteks_a;
+  INSERT INTO public.lti_contexts (platform_id, deployment_id, context_id, class_id)
+    VALUES (platform, 'd', 'g2bb', kelas_b) RETURNING id INTO konteks_b;
+  INSERT INTO public.lti_resource_links (context_id, resource_link_id, topic_code)
+    VALUES (konteks_a, 'a', 'G2B-A') RETURNING id INTO p_a;
+  INSERT INTO public.lti_resource_links (context_id, resource_link_id, topic_code)
+    VALUES (konteks_b, 'b', 'G2B-B') RETURNING id INTO p_b;
+
+  -- S1: nyahpaut sub satu tidak menyentuh pelancaran sub dua pengguna yang sama.
+  INSERT INTO public.lti_user_links (platform_id, lti_sub, user_id, cara_padan)
+    VALUES (platform, 'sub-satu', mangsa, 'lulus_manual') RETURNING id INTO pautan;
+  INSERT INTO public.lti_user_links (platform_id, lti_sub, user_id, cara_padan)
+    VALUES (platform, 'sub-dua', mangsa, 'lulus_manual');
+  INSERT INTO public.lti_launch_users (user_id, resource_link_id, lti_sub, lineitem_url)
+    VALUES (mangsa, p_a, 'sub-satu', 'https://kz-g2b.example.test/li/a'),
+      (mangsa, p_b, 'sub-dua', 'https://kz-g2b.example.test/li/b');
+  SET LOCAL ROLE service_role;
+  ASSERT public.qm_lti_urus_nyahpaut(pemilik, pautan) = 'ok';
+  RESET ROLE;
+  ASSERT NOT EXISTS (SELECT FROM public.lti_launch_users WHERE user_id = mangsa AND lti_sub = 'sub-satu'), 'S1: sub satu';
+  ASSERT EXISTS (SELECT FROM public.lti_launch_users WHERE user_id = mangsa AND lti_sub = 'sub-dua'), 'S1: sub dua';
+
+  -- T1: sub orang lain yang pernah ditolak terhadap mangsa kekal disekat selepas padam data.
+  SELECT id INTO pautan FROM public.lti_user_links WHERE platform_id = platform AND lti_sub = 'sub-dua';
+  INSERT INTO public.lti_padanan_menunggu
+    (platform_id, lti_sub, emel_lti, nama_lti, peranan_lti, calon_user_id, context_id, status, diputus_oleh, diputus_pada)
+  VALUES
+    (platform, 'sub-serang', 'g2b-' || mangsa || '@example.test', 'Penyerang', ARRAY['Learner'], mangsa, konteks_a,
+      'ditolak', pentadbir, now()),
+    (platform, 'sub-tunggu', 'g2b-' || mangsa || '@example.test', 'Tunggu', ARRAY['Learner'], mangsa, konteks_a,
+      'menunggu', NULL, NULL),
+    (platform, 'sub-dua', 'g2b-' || mangsa || '@example.test', 'Mangsa', ARRAY['Learner'], mangsa, konteks_a,
+      'diluluskan', pentadbir, now());
+  SET LOCAL ROLE service_role;
+  PERFORM public.qm_lti_urus_padam_data(pentadbir, pautan, true);
+  RESET ROLE;
+  ASSERT NOT EXISTS (SELECT FROM public.lti_padanan_menunggu
+    WHERE platform_id = platform AND lti_sub IN ('sub-tunggu', 'sub-dua')), 'T1: menunggu/diluluskan kekal';
+  ASSERT (SELECT status = 'ditolak' AND emel_lti IS NULL AND nama_lti IS NULL AND calon_user_id IS NULL
+      AND context_id IS NULL AND diputus_oleh IS NULL AND peranan_lti = '{}'
+    FROM public.lti_padanan_menunggu WHERE platform_id = platform AND lti_sub = 'sub-serang'), 'T1: nyahnama';
+  SET LOCAL ROLE service_role;
+  d := public.lti_padan_pengguna(platform, 'sub-serang', 'g2b-' || mangsa || '@example.test', 'Penyerang',
+    ARRAY['Learner'], konteks_a);
+  RESET ROLE;
+  ASSERT d ->> 'keputusan' = 'sintetik', 'T1: ' || d::text;
+  ASSERT NOT EXISTS (SELECT FROM public.lti_user_links WHERE platform_id = platform AND lti_sub = 'sub-serang');
+
+  -- T1 songsang: sub pemohon sendiri pernah ditolak terhadap akaun X.
+  INSERT INTO public.lti_user_links (platform_id, lti_sub, user_id, cara_padan)
+    VALUES (platform, 'sub-sendiri', pemohon, 'cipta') RETURNING id INTO pautan;
+  INSERT INTO public.lti_padanan_menunggu
+    (platform_id, lti_sub, emel_lti, nama_lti, peranan_lti, calon_user_id, status, diputus_pada)
+  VALUES (platform, 'sub-sendiri', 'g2b-' || akaun_x || '@example.test', 'Pemohon', ARRAY['Learner'], akaun_x,
+    'ditolak', now());
+  SET LOCAL ROLE service_role;
+  PERFORM public.qm_lti_urus_padam_data(pentadbir, pautan, true);
+  d := public.lti_padan_pengguna(platform, 'sub-sendiri', 'g2b-' || akaun_x || '@example.test', 'Pemohon',
+    ARRAY['Learner'], konteks_a);
+  RESET ROLE;
+  ASSERT d ->> 'keputusan' = 'sintetik', 'T1 songsang: ' || d::text;
+  ASSERT NOT EXISTS (SELECT FROM public.lti_user_links WHERE platform_id = platform AND lti_sub = 'sub-sendiri');
+
+  -- S2: calon pendidik kelas lain hanya boleh diluluskan pentadbir.
+  INSERT INTO public.lti_padanan_menunggu (platform_id, lti_sub, peranan_lti, calon_user_id, context_id)
+    VALUES (platform, 'sub-x', ARRAY['Instructor'], lain, konteks_a) RETURNING id INTO padanan;
+  SET LOCAL ROLE service_role;
+  ASSERT (public.qm_lti_urus_sasaran('padanan', padanan) ->> 'calon_terhad')::boolean, 'S2: sasaran';
+  ASSERT (public.qm_lti_urus_senarai('padanan', ARRAY[kelas_a], NULL) -> 0 ->> 'calon_terhad')::boolean, 'S2: senarai';
+  s := public.qm_lti_urus_padanan(pemilik, padanan, 'lulus');
+  ASSERT s = 'dilarang', 'S2: pendidik lulus = ' || s;
+  RESET ROLE;
+  ASSERT NOT EXISTS (SELECT FROM public.lti_user_links WHERE platform_id = platform AND lti_sub = 'sub-x');
+  SET LOCAL ROLE service_role;
+  ASSERT public.qm_lti_urus_padanan(pentadbir, padanan, 'lulus') = 'ok', 'S2: pentadbir';
+  RESET ROLE;
+  -- Peserta, pemilik kelas dan ko-pendidik diterima tidak terhad; yang lain terhad.
+  ASSERT NOT public.qm_lti_calon_terhad(akaun_x, kelas_a), 'S2: peserta';
+  ASSERT NOT public.qm_lti_calon_terhad(pemilik, kelas_a), 'S2: pemilik';
+  ASSERT public.qm_lti_calon_terhad(pemilik, kelas_b), 'S2: pemilik kelas lain';
+  ASSERT public.qm_lti_calon_terhad(pentadbir, kelas_a), 'S2: pentadbir';
+  ASSERT public.qm_lti_calon_terhad(lain, NULL), 'S2: tanpa kelas';
+  INSERT INTO public.qm_class_educators (class_id, educator_id, role) VALUES (kelas_a, ko, 'co_creator');
+  ASSERT public.qm_lti_calon_terhad(ko, kelas_a), 'S2: jemputan belum diterima';
+  UPDATE public.qm_class_educators SET accepted_at = now() WHERE class_id = kelas_a AND educator_id = ko;
+  ASSERT NOT public.qm_lti_calon_terhad(ko, kelas_a), 'S2: ko-pendidik';
+
+  -- Penyahnamaan penuh: baris tanpa e-mel, nama atau calon turut dibersihkan.
+  INSERT INTO public.lti_padanan_menunggu
+    (platform_id, lti_sub, peranan_lti, context_id, status, diputus_oleh, diputus_pada)
+  VALUES (platform, 'sub-sisa', ARRAY['Learner'], konteks_a, 'ditolak', pentadbir, now() - interval '13 months');
+  SET LOCAL ROLE service_role;
+  PERFORM public.qm_lti_bersih_data(12);
+  RESET ROLE;
+  ASSERT (SELECT context_id IS NULL AND diputus_oleh IS NULL AND peranan_lti = '{}'
+    FROM public.lti_padanan_menunggu WHERE platform_id = platform AND lti_sub = 'sub-sisa'), 'nyahnama sisa';
 END $$;
 
 ROLLBACK;

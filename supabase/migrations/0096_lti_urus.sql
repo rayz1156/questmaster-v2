@@ -269,6 +269,27 @@ grant execute on function public.qm_lti_cuba_tertunda(int) to service_role;
 -- ── Senarai untuk halaman urus ───────────────────────────────────────────────
 -- p_kelas null: semua (pentadbir). Tatasusunan kosong: tiada baris.
 -- p_cari_emel hanya untuk pentadbir: carian e-mel oleh pendidik boleh meneka alamat yang ditopeng.
+-- S2: true bermaksud hanya pentadbir boleh meluluskan padanan ke akaun ini. Pendidik kelas
+-- hanya boleh meluluskan calon peserta, atau pemilik/pendidik diterima kelas itu sendiri.
+create function public.qm_lti_calon_terhad(p_calon uuid, p_kelas uuid)
+returns boolean
+language sql stable
+set search_path = public, pg_temp
+as $$
+  select p_calon is not null and not coalesce((
+    select case
+      when q.role = 'participant' then true
+      when q.role in ('admin', 'superadmin') then false
+      else exists (select 1 from public.qm_classes k where k.id = p_kelas and k.owner_id = q.id)
+        or exists (select 1 from public.qm_class_educators e
+          where e.class_id = p_kelas and e.educator_id = q.id and e.accepted_at is not null)
+    end
+    from public.qm_profiles q where q.id = p_calon
+  ), false);
+$$;
+revoke all on function public.qm_lti_calon_terhad(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.qm_lti_calon_terhad(uuid, uuid) to service_role;
+
 create function public.qm_lti_urus_senarai(p_jenis text, p_kelas uuid[], p_cari text, p_cari_emel boolean default false)
 returns jsonb
 language plpgsql stable security definer
@@ -313,6 +334,7 @@ begin
     from (
       select m.id, p.issuer as platform, m.nama_lti as nama, m.emel_lti as emel, m.peranan_lti,
         q.display_name as akaun, q.role as peranan, m.calon_user_id is not null as ada_calon,
+        public.qm_lti_calon_terhad(m.calon_user_id, c.class_id) as calon_terhad,
         m.dicipta_pada, jsonb_build_array(c.class_id) as kelas, c.tajuk as kursus
       from public.lti_padanan_menunggu m
       join public.lti_platforms p on p.id = m.platform_id
@@ -414,6 +436,7 @@ begin
       ) end,
       'akaun_pentadbir', exists (select 1 from public.qm_profiles q
         where q.id = m.calon_user_id and q.role in ('admin', 'superadmin')),
+      'calon_terhad', public.qm_lti_calon_terhad(m.calon_user_id, c.class_id),
       'status', m.status)
     into v_hasil
     from public.lti_padanan_menunggu m
@@ -467,7 +490,8 @@ begin
   delete from public.lti_launch_users a
     using public.lti_resource_links s, public.lti_contexts c
     where a.resource_link_id = s.id and s.context_id = c.id
-      and c.platform_id = v_pautan.platform_id and a.user_id = v_pautan.user_id;
+      and c.platform_id = v_pautan.platform_id and a.user_id = v_pautan.user_id
+      and a.lti_sub = v_pautan.lti_sub;
   delete from public.lti_user_links where id = p_id;
   insert into public.qm_audit_log (actor_id, action, target_type, target_id, meta)
     values (p_actor, 'lti.urus.nyahpaut', 'lti_user_link', p_id::text,
@@ -514,6 +538,14 @@ begin
         and (u.banned_until is null or u.banned_until <= now()) and not coalesce(q.suspended, false)
     ) then
       return 'akaun_disekat';
+    end if;
+    -- S2: disemak semula di sini, selepas kunci.
+    if public.qm_lti_calon_terhad(v_baris.calon_user_id,
+        (select c.class_id from public.lti_contexts c where c.id = v_baris.context_id))
+      and not exists (select 1 from public.qm_profiles q where q.id = p_actor
+        and q.role in ('admin', 'superadmin') and not coalesce(q.suspended, false))
+    then
+      return 'dilarang';
     end if;
     insert into public.lti_user_links (platform_id, lti_sub, user_id, cara_padan, emel_lti, nama_lti)
       values (v_baris.platform_id, v_baris.lti_sub, v_baris.calon_user_id, 'lulus_manual',
@@ -651,8 +683,16 @@ begin
   if p_laksana then
     select coalesce(jsonb_agg(jsonb_build_array(platform_id, lti_sub)), '[]'::jsonb) into v_pasangan
       from public.lti_user_links where user_id = v_user;
+    -- T1: baris ditolak dinyahnama, bukan dipadam. Ia masih menghalang padanan e-mel semula (S1),
+    -- termasuk sub orang lain yang pernah ditolak terhadap akaun ini.
+    update public.lti_padanan_menunggu m
+      set emel_lti = null, nama_lti = null, peranan_lti = '{}', calon_user_id = null,
+        context_id = null, diputus_oleh = null
+      where m.status = 'ditolak' and (m.calon_user_id = v_user
+        or v_pasangan @> jsonb_build_array(jsonb_build_array(m.platform_id, m.lti_sub)));
     delete from public.lti_padanan_menunggu m
-      where m.calon_user_id = v_user or v_pasangan @> jsonb_build_array(jsonb_build_array(m.platform_id, m.lti_sub));
+      where m.status in ('menunggu', 'diluluskan') and (m.calon_user_id = v_user
+        or v_pasangan @> jsonb_build_array(jsonb_build_array(m.platform_id, m.lti_sub)));
     delete from public.lti_score_jobs where user_id = v_user; -- log dipadam secara lata
     delete from public.lti_skor_tertunda where user_id = v_user;
     delete from public.lti_launch_users where user_id = v_user;
@@ -705,7 +745,8 @@ begin
   set emel_lti = null, nama_lti = null, peranan_lti = '{}', calon_user_id = null,
     context_id = null, diputus_oleh = null
   where m.status = 'ditolak' and coalesce(m.diputus_pada, m.dicipta_pada) < v_had
-    and (m.emel_lti is not null or m.nama_lti is not null or m.calon_user_id is not null);
+    and (m.emel_lti is not null or m.nama_lti is not null or m.calon_user_id is not null
+      or m.context_id is not null or m.diputus_oleh is not null or cardinality(m.peranan_lti) > 0);
   get diagnostics v_nyahnama = row_count;
 
   delete from public.lti_skor_tertunda where dikemas_pada < v_had;

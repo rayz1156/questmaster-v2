@@ -35,9 +35,10 @@ type Baris = Record<string, unknown> & { emel: string | null; kelas: (string | n
 
 /** Buang ID kelas daripada respons, topeng e-mel untuk pendidik dan tanda tindakan yang dibenarkan. */
 function paparan(jenis: Jenis, skop: Skop, baris: Baris) {
-  const { kelas, emel, ...lain } = baris;
+  const { kelas, emel, calon_terhad, ...lain } = baris;
   const sasaran = {
     kelas,
+    calon_terhad: calon_terhad as boolean | undefined,
     akaun_pentadbir: lain.peranan === 'admin' || lain.peranan === 'superadmin',
     status: jenis === 'padanan' ? 'menunggu' : jenis,
   };
@@ -77,6 +78,7 @@ export async function senaraiUrus(req: Request, jenis: Jenis) {
 function keputusanSql(hasil: unknown) {
   if (hasil === 'ok') return Response.json({ ok: true });
   if (hasil === 'tiada') return ralatLti('missing', 404);
+  if (hasil === 'dilarang') return ralatLti('forbidden', 403);
   return ralatLti(typeof hasil === 'string' ? hasil : 'failure', 409);
 }
 

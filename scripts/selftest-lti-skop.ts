@@ -32,7 +32,7 @@ const pelaku: Record<string, Skop | null> = {
 };
 
 const sasaran = (kelas: (string | null)[], ubah: Partial<Sasaran> = {}): Sasaran =>
-  ({ kelas, akaun_pentadbir: false, status: 'menunggu', ...ubah });
+  ({ kelas, akaun_pentadbir: false, calon_terhad: false, status: 'menunggu', ...ubah });
 const semak = (nama: string, tindakan: Tindakan, s: Sasaran | null, id = ID) =>
   semakTindakan(pelaku[nama], tindakan, id, async () => s);
 
@@ -80,6 +80,16 @@ async function main() {
   assert.equal(await semak('pemilikA', 'tolak', pentadbir), 200);
   assert.equal(await semak('pemilikA', 'tolak', { ...pentadbir, status: 'diluluskan' }), 403);
   assert.equal(await semak('admin', 'lulus', pentadbir), 200);
+
+  // S2: calon di luar kelas yang bukan peserta: pendidik kelas tidak boleh meluluskan.
+  const terhad = sasaran([A], { calon_terhad: true });
+  for (const nama of ['pemilikA', 'koTerima']) {
+    assert.equal(await semak(nama, 'lulus', terhad), 403, `S2 ${nama}`);
+    assert.equal(await semak(nama, 'tolak', terhad), 200, `S2 tolak ${nama}`);
+  }
+  assert.equal(await semak('admin', 'lulus', terhad), 200);
+  // Tiada nilai dianggap terhad.
+  assert.equal(await semak('pemilikA', 'lulus', sasaran([A], { calon_terhad: undefined })), 403);
 
   assert.equal(kelasSenarai(pelaku.pemilikA!, B), 'larang');
   assert.deepEqual(kelasSenarai(pelaku.pemilikA!, A), [A]);
