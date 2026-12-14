@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import { mkdir, realpath, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 
 function pastikanDiLuarRepo(folder: string) {
@@ -18,8 +18,12 @@ async function janaKunci() {
     throw new Error('Cara guna: npx tsx scripts/lti-jana-kunci.ts <folder>');
   }
 
-  await mkdir(folder, { recursive: true, mode: 0o700 });
-  const lokasi = await realpath(folder);
+  const sasaran = resolve(folder);
+  let induk = sasaran;
+  while (!lstatSync(induk, { throwIfNoEntry: false })) induk = dirname(induk);
+  pastikanDiLuarRepo(await realpath(induk));
+  await mkdir(sasaran, { recursive: true, mode: 0o700 });
+  const lokasi = await realpath(sasaran);
   pastikanDiLuarRepo(lokasi);
 
   const kid = randomUUID();

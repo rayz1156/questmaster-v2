@@ -78,11 +78,17 @@ function muatKunciLama(kidSemasa: string): KunciAwam[] {
       throw new Error('Each retired LTI key must have an integer exp in Unix seconds.');
     }
     if (jwk.exp <= sekarang) continue;
-    if (jwk.kty !== 'RSA' || typeof jwk.kid !== 'string' || !jwk.kid.trim() || ids.has(jwk.kid)) {
+    const kid = typeof jwk.kid === 'string' ? jwk.kid.trim() : '';
+    if (jwk.kty !== 'RSA' || !kid || ids.has(kid)) {
       throw new Error('Each active retired LTI key must be RSA and have a unique kid.');
     }
-    keys.push(binaKunciAwam(jwk.kid, jwk.n, jwk.e));
-    ids.add(jwk.kid);
+    const kunci = binaKunciAwam(kid, jwk.n, jwk.e);
+    const awam = createPublicKey({ key: kunci, format: 'jwk' });
+    if ((awam.asymmetricKeyDetails?.modulusLength ?? 0) < 2048) {
+      throw new Error('LTI retired RSA keys must be at least 2048 bits.');
+    }
+    keys.push(kunci);
+    ids.add(kid);
   }
   return keys;
 }

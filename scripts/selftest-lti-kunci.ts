@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { createLocalJWKSet, jwtVerify } from 'jose';
+import { createLocalJWKSet, jwtVerify, SignJWT } from 'jose';
 import { GET } from '../src/app/lti/jwks/route';
-import { muatKonfigLti } from '../src/lib/lti/konfig';
+import { muatKonfigLti, sahkanUrlPlatformLti } from '../src/lib/lti/konfig';
 import { tandatangan } from '../src/lib/lti/kunci';
 
 let lulus = 0;
@@ -48,7 +48,7 @@ async function main() {
   process.env.LTI_PRIVATE_KEY_KID = 'semasa';
   process.env.LTI_RETIRED_PUBLIC_JWKS = JSON.stringify({
     keys: [
-      { ...lama.publicKey.export({ format: 'jwk' }), kid: 'lama', exp: sekarang + 3600, d: 'ujian' },
+      { ...lama.publicKey.export({ format: 'jwk' }), kid: ' lama ', exp: sekarang + 3600, d: 'ujian' },
       { ...luput.publicKey.export({ format: 'jwk' }), kid: 'luput', exp: sekarang - 1 },
     ],
   });
@@ -88,6 +88,24 @@ async function main() {
     });
     assert.equal(payload.mesej, 'ujian');
     assert.equal(protectedHeader.kid, 'semasa');
+
+    const jwtLama = await new SignJWT({ mesej: 'lama' })
+      .setProtectedHeader({ alg: 'RS256', kid: 'lama' })
+      .sign(lama.privateKey);
+    const { payload: payloadLama } = await jwtVerify(jwtLama, jwks, { algorithms: ['RS256'] });
+    assert.equal(payloadLama.mesej, 'lama');
+  });
+
+  await uji('JWKS menolak kid bertindih dan modulus kunci lama yang pendek', async () => {
+    const exp = sekarang + 3600;
+    const kunciLamaTidakSah = [
+      { ...lama.publicKey.export({ format: 'jwk' }), kid: ' semasa ', exp },
+      { ...janaKunci(1024).publicKey.export({ format: 'jwk' }), kid: 'pendek', exp },
+    ];
+    for (const kunci of kunciLamaTidakSah) {
+      process.env.LTI_RETIRED_PUBLIC_JWKS = JSON.stringify({ keys: [kunci] });
+      assert.equal((await GET()).status, 503);
+    }
   });
 
   await uji('tetapan JWKS rosak tidak didedahkan dalam respons', async () => {
@@ -108,6 +126,7 @@ async function main() {
   });
 
   await uji('URL alat dibina untuk domain yang diluluskan', () => {
+    Object.assign(process.env, { NODE_ENV: 'production', LTI_ALLOW_LOCAL_HTTP: '1' });
     process.env.LTI_TOOL_BASE_URL = 'https://kuizen.fun/';
     assert.deepEqual(muatKonfigLti(), {
       baseUrl: 'https://kuizen.fun',
@@ -116,8 +135,58 @@ async function main() {
       deepLinkUrl: 'https://kuizen.fun/lti/deeplink',
       jwksUrl: 'https://kuizen.fun/lti/jwks',
     });
-    process.env.LTI_TOOL_BASE_URL = 'https://kuizen.fun.contoh.invalid';
-    assert.throws(muatKonfigLti, /LTI_TOOL_BASE_URL/);
+    for (const url of ['https://kuizen.fun.contoh.invalid', 'http://localhost', 'http://host.docker.internal:3000']) {
+      process.env.LTI_TOOL_BASE_URL = url;
+      assert.throws(muatKonfigLti, /LTI_TOOL_BASE_URL/);
+    }
+  });
+
+  await uji('URL alat HTTP tempatan memerlukan kedua-dua syarat dan origin tulen', () => {
+    Object.assign(process.env, { NODE_ENV: 'test' });
+    for (const hos of ['http://localhost', 'http://host.docker.internal:3000']) {
+      process.env.LTI_TOOL_BASE_URL = `${hos}/`;
+      delete process.env.LTI_ALLOW_LOCAL_HTTP;
+      assert.throws(muatKonfigLti, /LTI_TOOL_BASE_URL/);
+      process.env.LTI_ALLOW_LOCAL_HTTP = 'true';
+      assert.throws(muatKonfigLti, /LTI_TOOL_BASE_URL/);
+      process.env.LTI_ALLOW_LOCAL_HTTP = '1';
+      assert.equal(muatKonfigLti().baseUrl, hos);
+      assert.equal(muatKonfigLti().jwksUrl, `${hos}/lti/jwks`);
+    }
+    for (const url of ['http://localhost/login', 'http://localhost?', 'http://localhost#',
+      'http://localhost@contoh.com', 'http://localhost.contoh.com', 'http://127.0.0.1']) {
+      process.env.LTI_TOOL_BASE_URL = url;
+      assert.throws(muatKonfigLti, /LTI_TOOL_BASE_URL/);
+    }
+  });
+
+  await uji('URL platform menolak hos dalaman dan HTTP di produksi', () => {
+    Object.assign(process.env, { NODE_ENV: 'production', LTI_ALLOW_LOCAL_HTTP: '1' });
+    const sah = 'https://lms.contoh.com:8443/oauth/token?versi=1';
+    assert.equal(sahkanUrlPlatformLti(sah).href, sah);
+    for (const url of [
+      'http://lms.contoh.com', 'http://localhost:3000/login', 'http://host.docker.internal/token',
+      'https://localhost.', 'https://host.docker.internal', 'https://kong', 'https://lms.internal',
+      'https://10.0.0.1', 'https://100.64.0.1', 'https://127.0.0.1', 'https://169.254.1.1',
+      'https://172.31.0.1', 'https://192.168.0.1', 'https://[::1]', 'https://[::ffff:192.168.0.1]',
+      'https://[fc00::1]', 'https://[fe80::1]', 'https://user@lms.contoh.com', '/login',
+    ]) {
+      assert.throws(() => sahkanUrlPlatformLti(url), /LTI platform URL/, url);
+    }
+  });
+
+  await uji('URL platform HTTP tempatan hanya menerima dua hos dengan pagar aktif', () => {
+    Object.assign(process.env, { NODE_ENV: 'development' });
+    delete process.env.LTI_ALLOW_LOCAL_HTTP;
+    const urlTempatan = 'http://host.docker.internal:8000/auth/token';
+    assert.throws(() => sahkanUrlPlatformLti(urlTempatan), /LTI platform URL/);
+    process.env.LTI_ALLOW_LOCAL_HTTP = '1';
+    assert.equal(sahkanUrlPlatformLti(urlTempatan).href, urlTempatan);
+    assert.equal(sahkanUrlPlatformLti('http://localhost/jwks').pathname, '/jwks');
+    for (const url of ['http://localhost.contoh.com', 'http://lms.contoh.com',
+      'http://localhost@lms.contoh.com', 'https://host.docker.internal', 'https://10.0.0.1']) {
+      assert.throws(() => sahkanUrlPlatformLti(url), /LTI platform URL/, url);
+    }
   });
 
   console.log(lulus + ' lulus, ' + gagal + ' gagal');
