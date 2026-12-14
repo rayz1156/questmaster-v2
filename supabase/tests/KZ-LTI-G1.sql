@@ -17,6 +17,7 @@ DECLARE
   v_meta jsonb;
   v_medan text;
   v_uid uuid;
+  v_tolak int := 0;
   v_arkib uuid := gen_random_uuid();
   v_tamat uuid := gen_random_uuid();
   v_urls_baharu jsonb := '{"deployment_ids":["d","x"],
@@ -68,6 +69,7 @@ BEGIN
   FOREACH v_medan IN ARRAY ARRAY['auth_login_url', 'auth_token_url', 'jwks_url', 'deployment_ids'] LOOP
     ASSERT v_meta->'before'->v_medan = v_urls->v_medan, 'audit before ' || v_medan;
     ASSERT v_meta->'after'->v_medan = v_urls_baharu->v_medan, 'audit after ' || v_medan;
+    RAISE NOTICE 'LULUS S1 %: % -> %', v_medan, v_meta->'before'->v_medan, v_meta->'after'->v_medan;
   END LOOP;
   SELECT meta INTO v_meta FROM public.qm_audit_log
     WHERE target_id = v_platform::text AND action = 'lti.admin.platform.create';
@@ -139,40 +141,54 @@ BEGIN
     BEGIN
       PERFORM public.qm_lti_admin_tempoh('TEST-Q1', NULL);
       RAISE EXCEPTION 'Bukan admin mengubah tempoh';
-    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    EXCEPTION WHEN insufficient_privilege THEN v_tolak := v_tolak + 1;
     END;
     BEGIN
       PERFORM public.qm_lti_admin_topics();
       RAISE EXCEPTION 'Bukan admin membaca senarai tempoh';
-    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    EXCEPTION WHEN insufficient_privilege THEN v_tolak := v_tolak + 1;
     END;
     BEGIN
       UPDATE public.topic_code_settings SET tempoh_sah_hari = NULL WHERE topic_code = 'TEST-Q1';
       RAISE EXCEPTION 'Bukan admin menulis terus ke jadual tempoh';
-    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    EXCEPTION WHEN insufficient_privilege THEN v_tolak := v_tolak + 1;
     END;
   END LOOP;
   RESET ROLE;
   ASSERT to_regclass('public.lti_tempoh_kelas') IS NULL;
+  ASSERT v_tolak = 15;
+  RAISE NOTICE 'LULUS T1: %/15 percubaan bukan admin ditolak (peserta, jemputan, pemilik, 2 pendidik)', v_tolak;
 
   -- T1: had umum memberi keputusan sama bagi pencapaian daripada kedua-dua kelas.
   ASSERT NOT EXISTS (SELECT 1 FROM public.qm_lti_pencapaian_sah(v_peserta, 'TEST-Q1'));
   ASSERT NOT EXISTS (SELECT 1 FROM public.qm_lti_pencapaian_sah(v_lain, 'TEST-Q1'));
+  RAISE NOTICE 'LULUS T1 had 30, umur 31 hari: kelas1=%, kelas2=%',
+    (SELECT count(*) FROM public.qm_lti_pencapaian_sah(v_peserta, 'TEST-Q1')),
+    (SELECT count(*) FROM public.qm_lti_pencapaian_sah(v_lain, 'TEST-Q1'));
   UPDATE public.topic_achievements SET dicapai_pada = now() - interval '2 days'
     WHERE kuizen_user_id IN (v_peserta, v_lain) AND topic_code = 'TEST-Q1';
   ASSERT (SELECT markah = 85 FROM public.qm_lti_pencapaian_sah(v_peserta, 'TEST-Q1'));
   ASSERT (SELECT markah = 90 FROM public.qm_lti_pencapaian_sah(v_lain, 'TEST-Q1'));
+  RAISE NOTICE 'LULUS T1 had 30, umur 2 hari: kelas1=%, kelas2=%',
+    (SELECT count(*) FROM public.qm_lti_pencapaian_sah(v_peserta, 'TEST-Q1')),
+    (SELECT count(*) FROM public.qm_lti_pencapaian_sah(v_lain, 'TEST-Q1'));
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_admin)::text, true);
   SET LOCAL ROLE authenticated;
   PERFORM public.qm_lti_admin_tempoh('TEST-Q1', 1);
   RESET ROLE;
   ASSERT NOT EXISTS (SELECT 1 FROM public.qm_lti_pencapaian_sah(v_peserta, 'TEST-Q1'));
   ASSERT NOT EXISTS (SELECT 1 FROM public.qm_lti_pencapaian_sah(v_lain, 'TEST-Q1'));
+  RAISE NOTICE 'LULUS T1 had 1, umur 2 hari: kelas1=%, kelas2=%',
+    (SELECT count(*) FROM public.qm_lti_pencapaian_sah(v_peserta, 'TEST-Q1')),
+    (SELECT count(*) FROM public.qm_lti_pencapaian_sah(v_lain, 'TEST-Q1'));
   SET LOCAL ROLE authenticated;
   PERFORM public.qm_lti_admin_tempoh('TEST-Q1', NULL);
   RESET ROLE;
   ASSERT (SELECT markah = 85 FROM public.qm_lti_pencapaian_sah(v_peserta, 'TEST-Q1'));
   ASSERT (SELECT markah = 90 FROM public.qm_lti_pencapaian_sah(v_lain, 'TEST-Q1'));
+  RAISE NOTICE 'LULUS T1 tiada had, umur 2 hari: kelas1=%, kelas2=%',
+    (SELECT count(*) FROM public.qm_lti_pencapaian_sah(v_peserta, 'TEST-Q1')),
+    (SELECT count(*) FROM public.qm_lti_pencapaian_sah(v_lain, 'TEST-Q1'));
 
   -- R1: audit tempoh merekod nilai sebelum (null, 30, 1).
   ASSERT (SELECT array_agg(coalesce(meta->'before'->>'tempoh_sah_hari', '-') || '>'
