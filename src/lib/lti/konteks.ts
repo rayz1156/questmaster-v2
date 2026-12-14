@@ -68,7 +68,7 @@ export async function uruskanKonteks(konteks: Konteks & { resourceId: string; pl
     user_id: userId, resource_link_id: sumber, lti_sub: tuntutan.sub, lineitem_url: lineitem ?? null,
     launch_terakhir: masa,
   });
-  if (!konteks.class_id) return { keputusan: 'konteks_belum_dipautkan' } as const;
+  if (!konteks.class_id) return { keputusan: 'konteks_belum_dipautkan', sumber } as const;
   const pendidikKelas = peranan === 'pengajar' && await stor.pendidik(konteks.class_id, userId);
-  return { keputusan: 'kelas_dipautkan', pendidikKelas } as const;
+  return { keputusan: 'kelas_dipautkan', pendidikKelas, sumber } as const;
 }

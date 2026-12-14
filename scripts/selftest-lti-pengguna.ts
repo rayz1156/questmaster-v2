@@ -83,10 +83,10 @@ async function utama() {
   for (let i = 0; i < 2; i++) await uruskanKonteks(kursus, t, 'peserta', 'pelajar', storKelas);
   assert.deepEqual(Array.from(ahli), ['kelas1/peserta']);
   assert.deepEqual(await uruskanKonteks({ ...kursus, id: 'kursus2', class_id: null }, t, 'peserta', 'pelajar', storKelas),
-    { keputusan: 'konteks_belum_dipautkan' });
+    { keputusan: 'konteks_belum_dipautkan', sumber: 'kursus2/sumber' });
   for (const user of ['pemilik', 'diterima', 'dijemput', 'baharu']) {
     assert.deepEqual(await uruskanKonteks(kursus, t, user, 'pengajar', storKelas),
-      { keputusan: 'kelas_dipautkan', pendidikKelas: ['pemilik', 'diterima'].includes(user) });
+      { keputusan: 'kelas_dipautkan', pendidikKelas: ['pemilik', 'diterima'].includes(user), sumber: 'kursus1/sumber' });
   }
   for (const keputusan of ['kelas_diarkib', 'kelas_tamat', 'peserta_dibuang', 'akaun_disekat'] as const) {
     assert.deepEqual(await uruskanKonteks(kursus, t, 'peserta', 'pelajar', {

@@ -1,5 +1,9 @@
+import { randomBytes } from 'node:crypto';
 import type { NextRequest } from 'next/server';
+import { normalisasiKodTopik } from '@/lib/kod-topik';
 import { simpanKonteks, storKonteks, uruskanKonteks } from '@/lib/lti/konteks';
+import { perananSerahan, tentukanDestinasi } from '@/lib/lti/destinasi';
+import { halamanOidc, hashOidc } from '@/lib/lti/oidc';
 import { padankanPengguna, storPengguna } from '@/lib/lti/pengguna';
 import { petakanPeranan } from '@/lib/lti/peranan';
 import { terimaLaunch } from '@/lib/lti/sahkan';
@@ -8,29 +12,87 @@ import { getServiceSupabase } from '@/lib/supabase-route';
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 
-const mesejSekatan = {
-  akaun_disekat: 'Akaun Kuizen anda disekat.',
-  kelas_diarkib: 'Kelas ini telah diarkibkan.',
-  kelas_tamat: 'Kelas ini telah tamat.',
-  kelas_tiada: 'Kelas ini tidak tersedia.',
-  peserta_dibuang: 'Pendidik telah mengeluarkan anda daripada kelas ini.',
-};
+type DB = ReturnType<typeof getServiceSupabase>;
+
+async function cariTopik(db: DB, kelas: string, kod: string) {
+  const [kuiz, aktiviti] = await Promise.all([
+    db.from('qm_live_quizzes').select('id,solo_code,solo_enabled').eq('class_id', kelas).eq('topic_code', kod).maybeSingle(),
+    // Lajur portfolio_individu tiba melalui tindanan P1.
+    db.from('qm_hunts').select().eq('class_id', kelas).eq('topic_code', kod).maybeSingle(),
+  ]);
+  if (kuiz.error) throw kuiz.error;
+  if (aktiviti.error) throw aktiviti.error;
+  if (kuiz.data && !aktiviti.data) return {
+    jenis: 'kuiz' as const, id: kuiz.data.id, kodSolo: kuiz.data.solo_enabled ? kuiz.data.solo_code : null,
+  };
+  if (aktiviti.data && !kuiz.data) return {
+    jenis: aktiviti.data.portfolio_individu ? 'portfolio' as const : 'aktiviti' as const, id: aktiviti.data.id,
+  };
+}
+
+async function adaAksesKelas(db: DB, pengguna: string) {
+  const [milik, jemputan] = await Promise.all([
+    db.from('qm_classes').select('id').eq('owner_id', pengguna).eq('is_archived', false).is('ended_at', null).limit(1),
+    db.from('qm_class_educators').select('class_id,qm_classes!inner(id)').eq('educator_id', pengguna)
+      .not('accepted_at', 'is', null).eq('qm_classes.is_archived', false).is('qm_classes.ended_at', null).limit(1),
+  ]);
+  if (milik.error) throw milik.error;
+  if (jemputan.error) throw jemputan.error;
+  return !!(milik.data.length || jemputan.data.length);
+}
+
+const mesejTunggu = 'Your account needs approval by your instructor or a Kuizen administrator.';
+const gagal = 'Your Kuizen account cannot open this activity. Launch again from Moodle.';
 
 export const POST = (req: NextRequest) => terimaLaunch(req, 'launchUrl', undefined, async tuntutan => {
-  const hasil = (data: object, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
   const peranan = petakanPeranan(tuntutan.roles);
-  if (peranan === 'tidak_disokong') return hasil({ keputusan: peranan }, 403);
+  if (peranan === 'tidak_disokong') return halamanOidc(gagal, 403);
   const db = getServiceSupabase();
   const konteks = await simpanKonteks(db, tuntutan.platform_id, tuntutan.deployment_id, tuntutan);
-  if (!konteks) return hasil({ keputusan: 'tuntutan_konteks_tidak_lengkap' }, 400);
+  if (!konteks) return halamanOidc('This Moodle activity has incomplete launch settings.', 400);
+
   const pengguna = await padankanPengguna(tuntutan.platform_id, tuntutan, konteks.id, peranan, storPengguna(db));
-  if (pengguna.keputusan === 'menunggu') return hasil(pengguna);
-  if (!('userId' in pengguna)) {
-    return hasil({ keputusan: pengguna.keputusan, mesej: mesejSekatan.akaun_disekat }, 403);
+  if (pengguna.keputusan === 'menunggu') return halamanOidc(mesejTunggu);
+  if (!('userId' in pengguna)) return halamanOidc(gagal, 403);
+
+  const { userId } = pengguna;
+  const [akaun, pautan] = await Promise.all([
+    db.from('qm_profiles').select('role,approved,suspended').eq('id', userId).maybeSingle(),
+    db.from('lti_user_links').select('id').eq('platform_id', tuntutan.platform_id)
+      .eq('lti_sub', tuntutan.sub).eq('user_id', userId).maybeSingle(),
+  ]);
+  if (akaun.error) throw akaun.error;
+  if (pautan.error) throw pautan.error;
+  const profil = akaun.data;
+  const role = perananSerahan(peranan, profil?.role);
+  if (!profil || !role || profil.suspended || !pautan.data) return halamanOidc(gagal, 403);
+
+  if (konteks.class_id) {
+    const kelas = await db.from('qm_classes').select('is_archived,ended_at').eq('id', konteks.class_id).maybeSingle();
+    if (kelas.error) throw kelas.error;
+    if (!kelas.data || kelas.data.is_archived || kelas.data.ended_at !== null) return halamanOidc(gagal, 403);
   }
-  const keputusan = await uruskanKonteks(konteks, tuntutan, pengguna.userId, peranan, storKonteks(db));
-  if (keputusan.keputusan === 'kelas_dipautkan' || keputusan.keputusan === 'konteks_belum_dipautkan') {
-    return hasil(keputusan);
-  }
-  return hasil({ ...keputusan, mesej: mesejSekatan[keputusan.keputusan] }, 403);
+
+  const keputusan = await uruskanKonteks(konteks, tuntutan, userId, peranan, storKonteks(db));
+  if (!('sumber' in keputusan)) return halamanOidc(gagal, 403);
+  const kodTopik = normalisasiKodTopik(tuntutan.custom?.topic_code);
+  const topik = konteks.class_id && kodTopik ? await cariTopik(db, konteks.class_id, kodTopik) : undefined;
+  const pendidikKelas = keputusan.keputusan === 'kelas_dipautkan' ? keputusan.pendidikKelas
+    : peranan === 'pengajar' && profil.approved && await adaAksesKelas(db, userId);
+  const destinasi = tentukanDestinasi({ peranan, profil, kelasDipaut: !!konteks.class_id, pendidikKelas, topik });
+  if (destinasi.keputusan === 'konteks') return halamanOidc('This Moodle course is not linked to a Kuizen class yet.');
+  if (destinasi.keputusan === 'tiada_topik') return halamanOidc('This Moodle link has no matching Kuizen activity.');
+  if (destinasi.keputusan !== 'sesi') return halamanOidc(gagal, 403);
+
+  // Buang rekod lama sebelum jam kod baharu bermula.
+  await db.from('lti_handoffs').delete().lt('tamat_pada', new Date(Date.now() - 86_400_000).toISOString());
+  const kod = randomBytes(32).toString('base64url');
+  const { error } = await db.from('lti_handoffs').insert({
+    kod_hash: hashOidc(kod), user_id: userId, resource_link_id: keputusan.sumber, pautan_id: pautan.data.id,
+    lti_sub: tuntutan.sub, deployment_id: tuntutan.deployment_id, peranan: role, destinasi: destinasi.laluan,
+  });
+  if (error) throw error;
+  return new Response(null, {
+    status: 303, headers: { Location: `/lti/masuk#kod=${kod}`, 'Cache-Control': 'no-store' },
+  });
 });
