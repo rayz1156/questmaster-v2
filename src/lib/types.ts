@@ -40,3 +40,25 @@ export type EducatorClassRow = {
   ended_at: string | null;
   role: ClassEducatorRole;
 };
+
+export type PortfolioStatus = 'in_review' | 'needs_revision' | 'graded';
+
+export type PortfolioSubmission = {
+  id: string;
+  hunt_id: string;
+  class_id: string;
+  user_id: string;
+  teks: string | null;
+  link_url: string | null;
+  file_code: string | null;
+  status: PortfolioStatus;
+  score: number | null;
+  feedback: string | null;
+  graded_by: string | null;
+  graded_at: string | null;
+  versi: number;
+  dihantar_pada: string;
+  dikemas_pada: string;
+};
+
+export type PortfolioSubmissionWithName = PortfolioSubmission & { display_name: string | null };
