@@ -4,11 +4,12 @@ import { cookies } from "next/headers";
 import { emelJemputanKelas } from "@/lib/i18n/emel";
 import { bahasaPelayan } from "@/lib/i18n/pelayan";
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { adalahEmelSintetik } from '@/lib/emelSintetik';
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   try {
     const { email } = await req.json();
-    if (!email || !/^[^@]+@[^@]+$/.test(email)) return ralatJson('Invalid email', 400);
+    if (typeof email !== 'string' || !/^[^@]+@[^@]+$/.test(email)) return ralatJson('Invalid email', 400);
     const cookieStore = cookies();
     const supa = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -27,7 +28,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const apiKey = process.env.BREVO_API_KEY;
     const sender = process.env.BREVO_SENDER_EMAIL || 'noreply@airiz.tech';
     const senderName = process.env.BREVO_SENDER_NAME || 'Kuizen';
-    if (apiKey) {
+    const hantarEmel = !!apiKey && !adalahEmelSintetik(email);
+    if (hantarEmel) {
       // KZ-043 A6: templat dwibahasa mengikut bahasa penghantar (penerima
       // mungkin belum ada akaun). Nama kelas di-escape dalam templat,
       // satu peningkatan berbanding HTML mentah sebelum ini.
@@ -47,7 +49,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       });
       if (!r.ok) { const t = await r.text(); return ralatJson(`Brevo: ${t}`, 500); }
     }
-    return NextResponse.json({ ok: true, token: inv.token, link, sent: !!apiKey });
+    return NextResponse.json({ ok: true, token: inv.token, link, sent: hantarEmel });
   } catch (e: any) {
     return ralatJson(e.message || 'Unknown', 500);
   }

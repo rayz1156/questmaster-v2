@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import { adalahEmelSintetik, tapisPenerimaSmtp } from '@/lib/emelSintetik';
 import { getServiceSupabase } from '@/lib/supabase-route';
 import { emelPendidikMenunggu } from '@/lib/i18n/emel';
 import { LOKAL, type Bahasa } from '@/lib/i18n';
@@ -12,8 +13,11 @@ export async function POST(req: NextRequest) {
   try {
     const { email, name } = await req.json();
     if (!email) return ralatJson('email required', 400);
+    if (adalahEmelSintetik(email)) return NextResponse.json({ ok: true, sent: false });
 
     const adminTo = process.env.ADMIN_NOTIFICATION_EMAIL;
+    const penerima = adminTo ? tapisPenerimaSmtp(adminTo) : null;
+    if (adminTo && !penerima) return NextResponse.json({ ok: true, sent: false });
     // Penghantar emel: SMTP_* (Emailit) diutamakan; BREVO_* dikekalkan sebagai
     // sandaran supaya pertukaran boleh dipatahbalikkan tanpa mengubah kod.
     const host = process.env.SMTP_HOST || process.env.BREVO_SMTP_HOST;
@@ -23,7 +27,7 @@ export async function POST(req: NextRequest) {
     const fromEmail = process.env.SMTP_FROM_EMAIL || process.env.BREVO_FROM_EMAIL || 'noreply@veltrix.technology';
     const fromName = process.env.SMTP_FROM_NAME || process.env.BREVO_FROM_NAME || 'Kuizen';
 
-    if (!adminTo || !host || !user || !pass) {
+    if (!penerima || !host || !user || !pass) {
       return ralatJson('SMTP not configured', 500);
     }
 
@@ -56,7 +60,7 @@ export async function POST(req: NextRequest) {
       pautanSemak: approveUrl,
     });
 
-    await transporter.sendMail({ from: `"${fromName}" <${fromEmail}>`, to: adminTo, subject, html });
+    await transporter.sendMail({ from: `"${fromName}" <${fromEmail}>`, to: penerima, subject, html });
     return NextResponse.json({ ok: true });
   } catch (e: any) {
     console.error('notify-educator-pending error', e);

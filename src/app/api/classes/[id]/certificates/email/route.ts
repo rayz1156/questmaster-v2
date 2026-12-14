@@ -178,9 +178,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const senarai = hasil ?? [];
     respons.completed = siap;
     respons.sent = senarai.filter((r) => r.status === 'sent').length;
+    const dilangkauSintetik = senarai.filter((r) => r.status === 'cancelled' && r.last_error === 'synthetic_email');
+    respons.skipped = [...skipped, ...dilangkauSintetik.map((r) => ({ certificate_id: r.certificate_id, reason: 'synthetic_email' }))];
     respons.failed = [
       ...senarai
-        .filter((r) => r.status === 'failed' || r.status === 'cancelled')
+        .filter((r) => r.status === 'failed' || (r.status === 'cancelled' && r.last_error !== 'synthetic_email'))
         .map((r) => ({ certificate_id: r.certificate_id, error: r.last_error ?? 'Failed.' })),
       ...skipped.map((s) => ({ certificate_id: s.certificate_id, error: s.reason })),
     ];

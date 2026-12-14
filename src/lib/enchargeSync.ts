@@ -13,6 +13,7 @@
  * setiap kelas disahkan.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { adaEmelBolehHantar } from '@/lib/emelSintetik';
 import { classTags, splitName, type EmailProviderContact, type EmailProvider } from '@/lib/email-providers';
 
 export type StatusKelas = 'active' | 'ended' | 'archived';
@@ -45,7 +46,7 @@ export async function pesertaKelas(svc: SupabaseClient, classId: string): Promis
     const hasil = await Promise.all(kump.map((id: string) => svc.auth.admin.getUserById(id).catch(() => null)));
     hasil.forEach((r, j) => {
       const e = r && !r.error ? r.data?.user?.email : null;
-      if (e) emel.set(kump[j], emelSeragam(e));
+      if (adaEmelBolehHantar(e)) emel.set(kump[j], emelSeragam(e));
     });
   }
   return ids.map((id: string) => ({ participant_id: id, email: emel.get(id) ?? null, nama: nama.get(id) ?? '' }));
