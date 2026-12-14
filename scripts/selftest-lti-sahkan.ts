@@ -5,6 +5,7 @@ import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose';
 import { NextRequest } from 'next/server';
 import { hashOidc, mulaOidc } from '../src/lib/lti/oidc';
 import { terimaLaunch } from '../src/lib/lti/sahkan';
+import { petakanPeranan } from '../src/lib/lti/peranan';
 import type { PlatformOidc, StateOidc } from '../src/lib/lti/jenis';
 
 const asas = 'https://kuizen.fun';
@@ -67,11 +68,12 @@ async function utama() {
       return nilai;
     };
     let ip = 0;
-    const hantar = (jwt: string | null, nilai: string, jenis: 'launchUrl' | 'deepLinkUrl' = 'launchUrl', alamatIp = String(++ip)) =>
+    const hantar = (jwt: string | null, nilai: string, jenis: 'launchUrl' | 'deepLinkUrl' = 'launchUrl',
+      alamatIp = String(++ip), urus?: Parameters<typeof terimaLaunch>[3]) =>
       terimaLaunch(new NextRequest(jenis === 'launchUrl' ? launch : deep, {
         method: 'POST', headers: { 'x-real-ip': alamatIp },
-        body: new URLSearchParams({ state: nilai, ...(jwt === null ? {} : { id_token: jwt }) }),
-      }), jenis, stor);
+        body: new URLSearchParams({ state: nilai, roles: 'Instructor', ...(jwt === null ? {} : { id_token: jwt }) }),
+      }), jenis, stor, urus);
     const semak = async (nama: string, respons: Promise<Response>, status: number) => {
       assert.equal((await respons).status, status, nama);
       console.log('LULUS: ' + nama);
@@ -84,6 +86,19 @@ async function utama() {
     }
     assert.equal(muat, 1);
     console.log('LULUS: dua kid rawak dalam 30 saat, satu ambilan JWKS');
+    let panggilan = 0;
+    const urus: Parameters<typeof terimaLaunch>[3] = async disahkan => {
+      panggilan++;
+      assert.equal(disahkan.platform_id, platform.id);
+      assert.equal(disahkan.deployment_id, 'daftar');
+      assert.equal(petakanPeranan(disahkan.roles), 'pelajar');
+      return new Response(null, { status: 204 });
+    };
+    const tuntutanPeserta = { [tuntutan + 'roles']: ['Learner'], [tuntutan + 'custom']: { role: 'Instructor' } };
+    await semak('Callback menerima peranan JWT sahaja', hantar(await token(tuntutanPeserta), state(), 'launchUrl', undefined, urus), 204);
+    await semak('Tandatangan gagal tidak memanggil callback',
+      hantar(await token(tuntutanPeserta, asing.privateKey), state(), 'launchUrl', undefined, urus), 400);
+    assert.equal(panggilan, 1);
     for (const [nama, jwt, jenis] of [
       ['tandatangan salah', await token({}, asing.privateKey), 'launchUrl'],
       ['token tiada', null, 'launchUrl'],

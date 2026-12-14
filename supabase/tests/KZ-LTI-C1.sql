@@ -1,0 +1,129 @@
+BEGIN;
+DO $$
+DECLARE
+  platform uuid;
+  kelas uuid;
+  konteks uuid;
+  pemilik uuid := gen_random_uuid();
+  peserta uuid := gen_random_uuid();
+  baharu uuid := gen_random_uuid();
+  peserta_baharu uuid := gen_random_uuid();
+  calon uuid := gen_random_uuid();
+  peranan text;
+  hasil jsonb;
+  ditolak boolean;
+  jadual text;
+BEGIN
+  INSERT INTO public.lti_platforms (issuer, client_id, deployment_ids)
+    VALUES ('https://kz-c1.example.test', 'kuizen', ARRAY['d']) RETURNING id INTO platform;
+  INSERT INTO auth.users (id, email) VALUES (pemilik, 'pemilik-c1@example.test'), (peserta, 'Peserta-C1@example.test');
+  INSERT INTO public.qm_classes (owner_id, name) VALUES (pemilik, 'Kelas C1') RETURNING id INTO kelas;
+  INSERT INTO public.lti_contexts (platform_id, deployment_id, context_id, class_id)
+    VALUES (platform, 'd', 'kursus1', kelas) RETURNING id INTO konteks;
+  INSERT INTO public.lti_contexts (platform_id, deployment_id, context_id) VALUES (platform, 'd', 'kursus2');
+
+  FOREACH jadual IN ARRAY ARRAY['lti_user_links','lti_contexts','lti_resource_links','lti_launch_users','lti_padanan_menunggu']
+  LOOP
+    IF has_table_privilege('anon', 'public.' || jadual, 'SELECT,INSERT,UPDATE,DELETE')
+      OR has_table_privilege('authenticated', 'public.' || jadual, 'SELECT,INSERT,UPDATE,DELETE')
+      OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = ('public.' || jadual)::regclass) THEN
+      RAISE EXCEPTION 'Sekatan jadual tidak lengkap: %', jadual;
+    END IF;
+  END LOOP;
+  IF has_function_privilege('authenticated', 'public.lti_padan_pengguna(uuid,text,text,text,text[],uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.lti_padan_pengguna(uuid,text,text,text,text[],uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Padanan boleh dipanggil oleh klien';
+  END IF;
+
+  SET LOCAL ROLE service_role;
+  hasil := public.lti_padan_pengguna(platform, 'peserta', E' \nPESERTA-C1@EXAMPLE.TEST\t', 'Peserta', ARRAY['Learner'], konteks);
+  IF hasil->>'keputusan' IS DISTINCT FROM 'emel' OR hasil->>'userId' IS DISTINCT FROM peserta::text THEN
+    RAISE EXCEPTION 'Emel peserta tidak sepadan: %', hasil;
+  END IF;
+  hasil := public.lti_padan_pengguna(platform, 'peserta', NULL, NULL, ARRAY['Learner'], konteks);
+  IF hasil->>'keputusan' IS DISTINCT FROM 'pautan' OR hasil->>'userId' IS DISTINCT FROM peserta::text THEN
+    RAISE EXCEPTION 'Pautan sedia ada tidak digunakan: %', hasil;
+  END IF;
+  RESET ROLE;
+
+  INSERT INTO auth.users (id, email) VALUES (calon, 'calon-c1@example.test');
+  FOREACH peranan IN ARRAY ARRAY['educator','admin','superadmin'] LOOP
+    UPDATE public.qm_profiles SET role = peranan WHERE id = calon;
+    SET LOCAL ROLE service_role;
+    FOR ulangan IN 1..2 LOOP
+      hasil := public.lti_padan_pengguna(platform, peranan, 'calon-c1@example.test', NULL, ARRAY['Learner'], konteks);
+      IF hasil->>'keputusan' IS DISTINCT FROM 'menunggu' OR hasil->>'userId' IS NOT NULL THEN
+        RAISE EXCEPTION 'Akaun berkeistimewaan dipautkan: %', peranan;
+      END IF;
+    END LOOP;
+    RESET ROLE;
+  END LOOP;
+  IF (SELECT count(*) FROM public.lti_padanan_menunggu WHERE platform_id = platform) <> 3 THEN
+    RAISE EXCEPTION 'Padanan menunggu berganda';
+  END IF;
+  INSERT INTO public.lti_user_links (platform_id, lti_sub, user_id, cara_padan) VALUES (platform, 'educator', calon, 'emel');
+  UPDATE public.lti_padanan_menunggu SET status = 'ditolak' WHERE platform_id = platform AND lti_sub = 'educator';
+  IF EXISTS (SELECT 1 FROM public.lti_user_links WHERE platform_id = platform AND lti_sub = 'educator') THEN
+    RAISE EXCEPTION 'Penolakan tidak membuang pautan asal';
+  END IF;
+  SET LOCAL ROLE service_role;
+  hasil := public.lti_padan_pengguna(platform, 'educator', 'calon-c1@example.test', NULL, ARRAY['Instructor'], konteks);
+  RESET ROLE;
+  IF hasil->>'keputusan' IS DISTINCT FROM 'sintetik' THEN RAISE EXCEPTION 'Penolakan tidak kekal'; END IF;
+
+  BEGIN
+    INSERT INTO auth.users (id, email, raw_user_meta_data)
+      VALUES (gen_random_uuid(), 'lti-11111111111111111111111111111111@lti.kuizen.invalid', '{"lti_cipta":true}');
+    SET CONSTRAINTS ALL IMMEDIATE;
+    RAISE EXCEPTION 'Penanda tidak dipercayai diterima';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  INSERT INTO auth.users (id, email, raw_user_meta_data)
+    VALUES (baharu, 'lti-22222222222222222222222222222222@lti.kuizen.invalid',
+      '{"lti_cipta":true,"role":"educator","full_name":"Éli 李","display_name":"Éli 李"}');
+  -- Ikut tertib GoTrue: app_metadata ditulis selepas INSERT.
+  UPDATE auth.users SET raw_app_meta_data = jsonb_build_object('lti_asal', jsonb_build_object('platform', platform, 'sub', 'educator'))
+    WHERE id = baharu;
+  SET CONSTRAINTS ALL IMMEDIATE;
+  IF NOT EXISTS (SELECT 1 FROM public.qm_profiles WHERE id = baharu AND role = 'educator' AND NOT approved)
+    OR NOT EXISTS (SELECT 1 FROM public.lti_user_links WHERE platform_id = platform AND lti_sub = 'educator'
+      AND user_id = baharu AND cara_padan = 'sintetik')
+    OR NOT EXISTS (SELECT 1 FROM auth.users WHERE id = calon AND email = 'calon-c1@example.test') THEN
+    RAISE EXCEPTION 'Akaun sintetik pendidik berasingan tidak lengkap';
+  END IF;
+  SET LOCAL ROLE service_role;
+  hasil := public.lti_padan_pengguna(platform, 'asing', E'\nlti-22222222222222222222222222222222@LTI.KUIZEN.INVALID\t', NULL, ARRAY['Learner'], konteks);
+  RESET ROLE;
+  IF hasil->>'keputusan' IS DISTINCT FROM 'cipta' THEN RAISE EXCEPTION 'Emel sintetik dipadan'; END IF;
+
+  SET CONSTRAINTS ALL DEFERRED;
+  INSERT INTO auth.users (id, email, raw_user_meta_data, raw_app_meta_data) VALUES (
+    peserta_baharu, 'baharu-c1@example.test', '{"lti_cipta":true}',
+    jsonb_build_object('lti_asal', jsonb_build_object('platform', platform, 'sub', 'baharu')));
+  SET CONSTRAINTS ALL IMMEDIATE;
+  IF NOT EXISTS (SELECT 1 FROM public.qm_profiles WHERE id = peserta_baharu AND role = 'participant')
+    OR NOT EXISTS (SELECT 1 FROM public.lti_user_links WHERE platform_id = platform AND lti_sub = 'baharu'
+      AND user_id = peserta_baharu AND cara_padan = 'cipta') THEN
+    RAISE EXCEPTION 'Cipta akaun peserta tidak menghasilkan profil dan pautan';
+  END IF;
+  BEGIN
+    UPDATE auth.users SET email_change = E'x@lti.kuizen.invalid\n\t' WHERE id = peserta;
+    RAISE EXCEPTION 'Domain sintetik diterima dalam pertukaran e-mel';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO public.lti_user_links (platform_id, lti_sub, user_id, cara_padan) VALUES (platform, 'peserta', baharu, 'cipta');
+    RAISE EXCEPTION 'Pautan pendua diterima';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+  INSERT INTO public.qm_class_members (class_id, user_id) VALUES (kelas, peserta) ON CONFLICT DO NOTHING;
+  INSERT INTO public.qm_class_members (class_id, user_id) VALUES (kelas, peserta) ON CONFLICT DO NOTHING;
+  IF (SELECT count(*) FROM public.qm_class_members WHERE class_id = kelas) <> 1 THEN
+    RAISE EXCEPTION 'Daftar peserta berganda';
+  END IF;
+  IF (SELECT count(*) FROM public.qm_audit_log WHERE target_id = platform::text AND action LIKE 'lti.padan.%') <> 10
+    OR EXISTS (SELECT 1 FROM public.qm_audit_log WHERE target_id = platform::text AND meta::text LIKE '%@%') THEN
+    RAISE EXCEPTION 'Jejak audit tidak lengkap atau mengandungi alamat penuh';
+  END IF;
+END $$;
+ROLLBACK;

@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { binaEmelSintetik } from '../src/lib/emelSintetik';
+import { uruskanKonteks } from '../src/lib/lti/konteks';
+import { padankanPengguna } from '../src/lib/lti/pengguna';
+import { petakanPeranan } from '../src/lib/lti/peranan';
+
+async function utama() {
+  const vocab = 'http://purl.imsglobal.org/vocab/lis/v2/membership#';
+  for (const peranan of ['Instructor', 'ContentDeveloper', 'Administrator']) {
+    assert.equal(petakanPeranan([vocab + 'Learner', vocab + peranan]), 'pengajar');
+  }
+  assert.equal(petakanPeranan([vocab + 'Learner', 'https://asing.test/#Instructor']), 'pelajar');
+  assert.equal(petakanPeranan(['administrator', 'http://purl.imsglobal.org/vocab/lis/v2/institution/person#Administrator']), 'tidak_disokong');
+
+  const platform = 'moodle';
+  const tuntutan = { sub: 'sub', email: '\n Ujian@Example.test\t', roles: ['Learner'], target_link_uri: 'launch' };
+  const ciptaan: unknown[] = [];
+  const pautan = new Map<string, string>();
+  const hasil = (keputusan: 'cipta' | 'sintetik' | 'menunggu') => ({ keputusan });
+  type Stor = NonNullable<Parameters<typeof padankanPengguna>[4]>;
+  const stor: Stor = {
+    async padan(b) {
+      const userId = pautan.get(b.sub);
+      if (userId) return { keputusan: 'pautan', userId };
+      if (b.emel === 'peserta@example.test') return { keputusan: 'emel', userId: 'peserta' };
+      if (b.sub === 'ditolak') return hasil('sintetik');
+      if (b.emel === 'pentadbir@example.test') return hasil('menunggu');
+      return hasil('cipta');
+    },
+    async cipta(b, emel, peranan) {
+      ciptaan.push([emel, peranan, b.nama]);
+      pautan.set(b.sub, b.sub);
+      return b.sub;
+    },
+  };
+  const padan = (extra: Partial<typeof tuntutan> & { name?: string } = {}, lapisan = stor) => {
+    const t = { ...tuntutan, ...extra };
+    return padankanPengguna(platform, t, 'konteks', petakanPeranan(t.roles), lapisan);
+  };
+  assert.deepEqual(await padan(), { keputusan: 'cipta', userId: 'sub' });
+  assert.deepEqual(await padan(), { keputusan: 'pautan', userId: 'sub' });
+  assert.deepEqual(await padan({ sub: 'padan', email: ' PESERTA@Example.test\n' }), { keputusan: 'emel', userId: 'peserta' });
+  assert.equal((await padan({ sub: 'semak', email: 'PENTADBIR@Example.test' })).keputusan, 'menunggu');
+  assert.equal((await padan({ sub: 'semak', email: 'PENTADBIR@Example.test' })).keputusan, 'menunggu');
+  await padan({ sub: 'kosong', email: '\t\n' });
+  await padan({ sub: 'ditolak', email: 'pentadbir@example.test' });
+  await padan({ sub: 'pengajar', email: 'pengajar@example.test', name: 'Éli 李', roles: ['Instructor'] });
+  await padan({ sub: 'domain', email: ' \t LTI-LAMA@Lti.Kuizen.INVALID\n' });
+  assert.deepEqual(ciptaan, [
+    ['ujian@example.test', 'pelajar', null],
+    [binaEmelSintetik(platform, 'kosong'), 'pelajar', null],
+    [binaEmelSintetik(platform, 'ditolak'), 'pelajar', null],
+    ['pengajar@example.test', 'pengajar', 'Éli 李'],
+    [binaEmelSintetik(platform, 'domain'), 'pelajar', null],
+  ]);
+  assert.equal((await padan({ sub: 'serentak' }, {
+    ...stor, async cipta(...args) { await stor.cipta(...args); throw new Error('Respons terputus'); },
+  })).keputusan, 'pautan');
+
+  const ahli = new Set<string>();
+  const sumber = new Set<string>();
+  const launch = new Map<string, string | null>();
+  const storKelas: Parameters<typeof uruskanKonteks>[4] = {
+    async simpanSumber(r) {
+      const id = r.context_id + '/' + r.resource_link_id;
+      sumber.add(id);
+      assert.equal(r.topic_code, 'TOPIK-1');
+      return id;
+    },
+    async simpanLaunch(r) { launch.set(r.resource_link_id + '/' + r.user_id, r.lineitem_url); },
+    async daftar(id, user) { ahli.add(id + '/' + user); },
+    async pendidik(_id, user) { return user === 'pemilik' || user === 'diterima'; },
+  };
+  const t = { ...tuntutan, custom: { topic_code: ' topik-1 ' }, endpoint: { lineitem: 'https://example.test/item' } };
+  const kursus = { id: 'kursus1', class_id: 'kelas1', resourceId: 'sumber' };
+  for (let i = 0; i < 2; i++) await uruskanKonteks(kursus, t, 'peserta', 'pelajar', storKelas);
+  assert.deepEqual(Array.from(ahli), ['kelas1/peserta']);
+  assert.deepEqual(await uruskanKonteks({ ...kursus, id: 'kursus2', class_id: null }, t, 'peserta', 'pelajar', storKelas),
+    { keputusan: 'konteks_belum_dipautkan' });
+  for (const user of ['pemilik', 'diterima', 'dijemput', 'baharu']) {
+    assert.deepEqual(await uruskanKonteks(kursus, t, user, 'pengajar', storKelas),
+      { keputusan: 'kelas_dipautkan', pendidikKelas: ['pemilik', 'diterima'].includes(user) });
+  }
+  assert.equal(sumber.size, 2);
+  assert.equal(launch.get('kursus2/sumber/peserta'), t.endpoint.lineitem);
+  assert.deepEqual(Array.from(ahli), ['kelas1/peserta']);
+  console.log('LULUS: peranan, padanan, ulangan, pemisahan kursus dan daftar kelas LTI');
+}
+
+utama().catch(ralat => { console.error(ralat); process.exitCode = 1; });

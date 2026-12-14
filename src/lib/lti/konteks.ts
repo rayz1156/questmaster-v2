@@ -1,0 +1,71 @@
+import { normalisasiKodTopik } from '../kod-topik';
+import type { getServiceSupabase } from '../supabase-route';
+import type { TuntutanLti } from './jenis';
+import type { PerananLti } from './peranan';
+
+const teks = (nilai: unknown) => typeof nilai === 'string' && nilai.trim() ? nilai : undefined;
+type DB = ReturnType<typeof getServiceSupabase>;
+type Konteks = { id: string; class_id: string | null };
+
+export async function simpanKonteks(db: DB, platform: string, deployment: string, tuntutan: TuntutanLti) {
+  const context_id = teks(tuntutan.context?.id);
+  const resourceId = teks(tuntutan.resource_link?.id);
+  if (!context_id || !resourceId) return null;
+  const { data, error } = await db.from('lti_contexts').upsert({
+    platform_id: platform, deployment_id: deployment, context_id,
+    tajuk: teks(tuntutan.context?.title), label: teks(tuntutan.context?.label),
+    nrps_url: teks(tuntutan.namesroleservice?.context_memberships_url),
+  }, { onConflict: 'platform_id,context_id' }).select('id,class_id').single<Konteks>();
+  if (error) throw error;
+  return { ...data, resourceId };
+}
+
+export function storKonteks(db: DB) {
+  return {
+    async simpanSumber(rekod: Record<string, string | undefined>) {
+      const { data, error } = await db.from('lti_resource_links').upsert(rekod, {
+        onConflict: 'context_id,resource_link_id',
+      }).select('id').single<{ id: string }>();
+      if (error) throw error;
+      return data.id;
+    },
+    async simpanLaunch(rekod: Record<string, string | null>) {
+      const { error } = await db.from('lti_launch_users').upsert(rekod, { onConflict: 'user_id,resource_link_id' });
+      if (error) throw error;
+    },
+    async daftar(class_id: string, user_id: string) {
+      const { error } = await db.from('qm_class_members').upsert({ class_id, user_id }, {
+        onConflict: 'class_id,user_id', ignoreDuplicates: true,
+      });
+      if (error) throw error;
+    },
+    async pendidik(classId: string, userId: string) {
+      const { data: kelas, error } = await db.from('qm_classes').select('owner_id').eq('id', classId).single();
+      if (error) throw error;
+      if (kelas.owner_id === userId) return true;
+      const { data, error: ralat } = await db.from('qm_class_educators').select('educator_id')
+        .eq('class_id', classId).eq('educator_id', userId).not('accepted_at', 'is', null).maybeSingle();
+      if (ralat) throw ralat;
+      return !!data;
+    },
+  };
+}
+
+export async function uruskanKonteks(konteks: Konteks & { resourceId: string }, tuntutan: TuntutanLti,
+  userId: string, peranan: PerananLti, stor: ReturnType<typeof storKonteks>) {
+  const lineitem = teks(tuntutan.endpoint?.lineitem);
+  const masa = new Date().toISOString();
+  const sumber = await stor.simpanSumber({
+    context_id: konteks.id, resource_link_id: konteks.resourceId, tajuk: teks(tuntutan.resource_link?.title),
+    topic_code: normalisasiKodTopik(tuntutan.custom?.topic_code) ?? undefined,
+    lineitem_url: lineitem, dikemas_pada: masa,
+  });
+  await stor.simpanLaunch({
+    user_id: userId, resource_link_id: sumber, lti_sub: tuntutan.sub, lineitem_url: lineitem ?? null,
+    launch_terakhir: masa,
+  });
+  if (!konteks.class_id) return { keputusan: 'konteks_belum_dipautkan' } as const;
+  if (peranan === 'pelajar') await stor.daftar(konteks.class_id, userId);
+  const pendidikKelas = peranan === 'pengajar' && await stor.pendidik(konteks.class_id, userId);
+  return { keputusan: 'kelas_dipautkan', pendidikKelas } as const;
+}

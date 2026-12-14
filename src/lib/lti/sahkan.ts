@@ -73,7 +73,9 @@ function pengambilJwks(url: URL) {
 
 const cache = new Map<string, ReturnType<typeof pengambilJwks>>();
 
-export async function sahkanLaunch(state: string, token: string | null, sasaran: string, stor: StorLaunch): Promise<TuntutanLti> {
+type LaunchDisahkan = TuntutanLti & { platform_id: string; deployment_id: string };
+
+export async function sahkanLaunch(state: string, token: string | null, sasaran: string, stor: StorLaunch): Promise<LaunchDisahkan> {
   const gagal = () => new Error('Invalid LTI launch');
   if (!/^[A-Za-z0-9_-]{43}$/.test(state)) throw gagal();
   const rekod = await stor.makan(hashOidc(state));
@@ -108,6 +110,7 @@ export async function sahkanLaunch(state: string, token: string | null, sasaran:
 
   const peranan = payload[lti + 'roles'];
   return {
+    platform_id: platform.id, deployment_id: deployment,
     sub: payload.sub, email: teks(payload.email), name: teks(payload.name),
     given_name: teks(payload.given_name), family_name: teks(payload.family_name),
     roles: Array.isArray(peranan) ? peranan.filter((r): r is string => typeof r === 'string') : [],
@@ -120,17 +123,23 @@ export async function sahkanLaunch(state: string, token: string | null, sasaran:
   };
 }
 
-export async function terimaLaunch(req: NextRequest, jenis: 'launchUrl' | 'deepLinkUrl', stor?: StorLaunch) {
+export async function terimaLaunch(req: NextRequest, jenis: 'launchUrl' | 'deepLinkUrl', stor?: StorLaunch,
+  urus?: (tuntutan: LaunchDisahkan) => Promise<Response>) {
   const had = hadOidc(req, 'launch');
   if (had) return had;
+  let disahkan: LaunchDisahkan;
   try {
     const borang = await req.formData();
     const state = medanOidc(borang, 'state', 43);
     const token = medanOidc(borang, 'id_token', 65536);
     if (!state) throw new Error('Invalid LTI launch form');
-    await sahkanLaunch(state, token, muatKonfigLti()[jenis], stor ?? storLaunch());
-    return halamanOidc('Launch verified');
+    disahkan = await sahkanLaunch(state, token, muatKonfigLti()[jenis], stor ?? storLaunch());
   } catch {
     return halamanOidc('LTI launch could not be verified.', 400);
+  }
+  try {
+    return urus ? await urus(disahkan) : halamanOidc('Launch verified');
+  } catch {
+    return halamanOidc('LTI launch could not be completed.', 500);
   }
 }
