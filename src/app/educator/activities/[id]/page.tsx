@@ -52,6 +52,7 @@ function PageInner() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [kodTopik, setKodTopik] = useState('');
+  const [portfolioIndividu, setPortfolioIndividu] = useState(false);
   const [instructions, setInstructions] = useState('');
   const [link1, setLink1] = useState('');
   const [link2, setLink2] = useState('');
@@ -83,6 +84,7 @@ function PageInner() {
     if (h) {
       setTitle(h.title); setDescription(h.description || '');
       setKodTopik(h.topic_code ?? '');
+      setPortfolioIndividu(h.portfolio_individu ?? false);
       setInstructions(h.instructions || '');
       setLink1(h.link1 || ''); setLink2(h.link2 || '');
       setSubmissionLink(h.submission_link || '');
@@ -191,7 +193,7 @@ function PageInner() {
     }
     try {
       await updateQuestDetails(huntId, {
-        title, description, topic_code: kod, instructions, link1, link2,
+        title, description, topic_code: kod, portfolio_individu: portfolioIndividu, instructions, link1, link2,
         submission_link: submissionLink.trim() || null,
         submission_link_label: submissionLinkLabel.trim() || null,
         submission_link_embed: submissionLinkEmbed, status, points: Number(points) || 0,
@@ -234,6 +236,11 @@ function PageInner() {
           <Field label={t('kodTopik.label')} htmlFor="aktiviti-kod-topik">
             <Input id="aktiviti-kod-topik" value={kodTopik} placeholder="TEST-T01" maxLength={PANJANG_MAKSIMUM_KOD_TOPIK} onChange={e => setKodTopik(hurufBesarKodTopik(e.target.value))} />
           </Field>
+          <label className="flex items-center gap-3 rounded-xl border border-violet-200 bg-violet-50 p-4">
+            <input type="checkbox" role="switch" className="h-4 w-4 accent-violet-600"
+              checked={portfolioIndividu} onChange={e => setPortfolioIndividu(e.target.checked)} />
+            {t('portfolio.toggle')}
+          </label>
           <Field label={t('educator.activityNew.instructionsLabel')} htmlFor="sunting-aktiviti-arah">
             <Textarea id="sunting-aktiviti-arah" rows={5} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder={t('educator.activityNew.instructionsPlaceholder')} />
           </Field>

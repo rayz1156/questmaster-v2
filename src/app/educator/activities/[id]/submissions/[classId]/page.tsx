@@ -14,6 +14,7 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import Shell from '@/components/Shell';
 import { EDU_TABS } from '@/lib/eduTabs';
+import PanelNilaiPortfolio from '@/components/portfolio/PanelNilaiPortfolio';
 import SubmissionBoardView from '@/components/submission-board/SubmissionBoardView';
 import type { SubmissionBoard, SubmissionBoardColumn, SubmissionBoardItem } from '@/lib/submission-boards';
 import { Alert, PageHead } from '@/components/ui';
@@ -32,23 +33,34 @@ async function authedFetch(input: RequestInfo | URL, init: RequestInit = {}): Pr
 
 export default function EducatorSubmissionBoardPage() {
   const params = useParams<{ id: string; classId: string }>();
+  return <HalamanPenghantaran key={params.id + params.classId} params={params} />;
+}
+
+function HalamanPenghantaran({ params }: { params: { id: string; classId: string } }) {
   const { t } = useBahasa();
+  const [tajukPortfolio, setTajukPortfolio] = useState<string | null>(null);
   const [data, setData] = useState<{ board: SubmissionBoard | null; items: SubmissionBoardItem[]; columns: SubmissionBoardColumn[]; myRole: 'educator' | 'student' | 'admin'; myId: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       try {
+        const { data: hunt } = await supabase.from('qm_hunts').select('title,portfolio_individu')
+          .eq('id', params.id).eq('class_id', params.classId).maybeSingle();
+        if (hunt?.portfolio_individu) {
+          setTajukPortfolio(hunt.title ?? t('portfolio.title'));
+          return;
+        }
         const r = await authedFetch(`/api/submission-boards/${params.id}/${params.classId}`, { cache: 'no-store' });
         if (!r.ok) throw new Error((await r.json()).error || t('papanKelas.failedToLoad'));
         const j = await r.json();
         setData({ board: j.board, items: j.items || [], columns: j.columns || [], myRole: j.myRole || 'student', myId: j.myId });
       } catch (e) { setErr(e instanceof Error ? e.message : null); }
     })();
-  }, [params.id, params.classId]);
+  }, [params.id, params.classId, t]);
 
   // Tajuk untuk breadcrumb: data papan yang sudah dimuat (board.title).
-  const tajuk = data?.board?.title || null;
+  const tajuk = tajukPortfolio ?? data?.board?.title ?? null;
 
   return (
     <Shell tabs={EDU_TABS}>
@@ -60,7 +72,8 @@ export default function EducatorSubmissionBoardPage() {
         ]}
       />
       {err && <Alert tone="danger" className="mb-4">{err}</Alert>}
-      {!data && !err && <p className="text-sm text-ink-muted">{t('common.loadingDots')}</p>}
+      {tajukPortfolio === null && !data && !err && <p className="text-sm text-ink-muted">{t('common.loadingDots')}</p>}
+      {tajukPortfolio !== null && <PanelNilaiPortfolio huntId={params.id} classId={params.classId} />}
       {data && (
         <SubmissionBoardView
           huntId={params.id}

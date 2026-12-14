@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fileluDirectLink } from '@/lib/filelu';
 import { s5PresignGet } from '@/lib/s5';
+import { publicS5Key } from '@/lib/s5-public-route';
 import { ralatJson } from '@/lib/i18n/ralatApi';
 
 export const runtime = 'nodejs';
@@ -23,7 +24,8 @@ export async function GET(
   // S5-stored files: fileCode is "s5__" + base64url(key). Serve via presigned GET.
   if (fileCode.startsWith('s5__')) {
     try {
-      const key = Buffer.from(fileCode.slice(4).replace(/-/g,'+').replace(/_/g,'/'), 'base64').toString('utf8');
+      const key = await publicS5Key(fileCode);
+      if (!key) return ralatJson('File not found', 404);
       const signed = await s5PresignGet(key, 3600);
       const up = await fetch(signed, { cache: 'no-store' });
       if (!up.ok || !up.body) return ralatJson(`Upstream ${up.status}`, 502);

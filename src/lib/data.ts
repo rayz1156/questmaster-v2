@@ -473,7 +473,7 @@ export type QuestCompletion = { id: string; hunt_id: string; team_id: string; aw
 
 export async function updateQuestDetails(
   huntId: string,
-  patch: Partial<Pick<Hunt, 'title' | 'description' | 'topic_code' | 'instructions' | 'link1' | 'link2'
+  patch: Partial<Pick<Hunt, 'title' | 'description' | 'topic_code' | 'portfolio_individu' | 'instructions' | 'link1' | 'link2'
     | 'submission_link' | 'submission_link_label' | 'submission_link_embed' | 'points' | 'status'>>,
 ): Promise<void> {
   return updateHunt(huntId, patch);

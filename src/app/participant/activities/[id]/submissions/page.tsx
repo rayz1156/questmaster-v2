@@ -9,6 +9,7 @@ import ParticipantShell from "@/components/ParticipantShell";
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import BorangPortfolio from '@/components/portfolio/BorangPortfolio';
 import SubmissionBoardView from '@/components/submission-board/SubmissionBoardView';
 import { supabase } from '@/lib/supabase';
 import type { SubmissionBoard, SubmissionBoardColumn, SubmissionBoardItem } from '@/lib/submission-boards';
@@ -27,9 +28,13 @@ async function authedFetch(input: RequestInfo | URL, init: RequestInit = {}): Pr
 
 
 export default function ParticipantSubmissionsPage() {
-  const params = useParams<{ id: string }>();
-  const huntId = params.id;
+  const { id } = useParams<{ id: string }>();
+  return <HalamanPenghantaran key={id} huntId={id} />;
+}
+
+function HalamanPenghantaran({ huntId }: { huntId: string }) {
   const { t } = useBahasa();
+  const [portfolio, setPortfolio] = useState(false);
   const [classId, setClassId] = useState<string | null>(null);
   const [data, setData] = useState<{ board: SubmissionBoard | null; items: SubmissionBoardItem[]; columns: SubmissionBoardColumn[]; myRole: 'educator' | 'student' | 'admin'; myId: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -38,16 +43,20 @@ export default function ParticipantSubmissionsPage() {
     (async () => {
       try {
         // Find the class this hunt belongs to (hunts.class_id), then load the board.
-        const { data: hunt } = await supabase.from('qm_hunts').select('class_id').eq('id', huntId).maybeSingle();
+        const { data: hunt } = await supabase.from('qm_hunts').select('class_id,portfolio_individu').eq('id', huntId).maybeSingle();
         if (!hunt) throw new Error(t('papanKelas.activityNotFound'));
         setClassId(hunt.class_id);
+        if (hunt.portfolio_individu) {
+          setPortfolio(true);
+          return;
+        }
         const r = await authedFetch(`/api/submission-boards/${huntId}/${hunt.class_id}`, { cache: 'no-store' });
         if (!r.ok) throw new Error((await r.json()).error || t('papanKelas.failedToLoad'));
         const j = await r.json();
         setData({ board: j.board, items: j.items || [], columns: j.columns || [], myRole: j.myRole || 'student', myId: j.myId });
       } catch (e) { setErr((e as { message?: string })?.message || String(e)); }
     })();
-  }, [huntId]);
+  }, [huntId, t]);
 
   return (
     <ParticipantShell>
@@ -58,7 +67,8 @@ export default function ParticipantSubmissionsPage() {
         ]}
       />
       {err && <Alert tone="danger" className="mb-4">{err}</Alert>}
-      {!data && !err && <p className="text-[14px] text-ink-muted">{t("common.loadingDots")}</p>}
+      {!portfolio && !data && !err && <p className="text-[14px] text-ink-muted">{t("common.loadingDots")}</p>}
+      {portfolio && classId && <BorangPortfolio huntId={huntId} classId={classId} />}
       {data && classId && (
         <Card padat>
           <SubmissionBoardView
