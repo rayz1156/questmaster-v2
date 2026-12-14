@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { Console } from 'node:console';
 import { generateKeyPairSync } from 'node:crypto';
 import { createServer } from 'node:http';
+import { Writable } from 'node:stream';
 import { createLocalJWKSet, jwtVerify } from 'jose';
 import { GET } from '../src/app/lti/jwks/route';
 import { binaBadanSkor, hantarSkor, urlSkor } from '../src/lib/lti/ags';
@@ -39,6 +41,7 @@ async function main() {
   let laluanLain = 0;
   let tempohToken = 3600;
   let statusToken = 200;
+  let saizResponsToken: number | undefined;
   let sasaranUbahHala = '';
   const penerima = createServer((_req, res) => {
     laluanLain++;
@@ -70,9 +73,17 @@ async function main() {
         assert.ok(payload.exp! - payload.iat! > 0 && payload.exp! - payload.iat! <= 300);
         jti.add(payload.jti);
         if (statusToken === 307) res.setHeader('Location', sasaranUbahHala);
-        res.writeHead(statusToken, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-          access_token: `token-ujian-${tokenDiminta}`, expires_in: tempohToken,
-        }));
+        const json = JSON.stringify({
+          access_token: `token-ujian-${tokenDiminta}`, expires_in: tempohToken, token_type: 'Bearer',
+          ...(saizResponsToken === undefined ? {} : { nota: 'Sah untuk ujian saiz: é' }),
+        });
+        res.writeHead(statusToken, { 'Content-Type': 'application/json' });
+        if (saizResponsToken !== undefined) {
+          res.write(json);
+          res.end(' '.repeat(saizResponsToken - Buffer.byteLength(json)));
+        } else {
+          res.end(json);
+        }
         return;
       }
 
@@ -133,6 +144,31 @@ async function main() {
       assert.equal(urlSkor(hos + '/lineitems/5/lineitem/'), hos + '/lineitems/5/lineitem/scores');
     });
 
+    await uji('badan skor tidak sah ditolak dengan ralat khusus sebelum permintaan', async () => {
+      const mula = tokenDiminta;
+      const jumlahHantaran = hantaran.length;
+      for (const [ubah, ralat] of [
+        [{ scoreGiven: undefined }, /scoreGiven diperlukan.*FullyGraded/],
+        [{ scoreGiven: -1 }, /scoreGiven mesti antara 0 hingga scoreMaximum/],
+        [{ scoreGiven: 101 }, /scoreGiven mesti antara 0 hingga scoreMaximum/],
+        [{ scoreGiven: NaN }, /scoreGiven mesti antara 0 hingga scoreMaximum/],
+        [{ scoreGiven: Infinity }, /scoreGiven mesti antara 0 hingga scoreMaximum/],
+        [{ userId: '' }, /userId LTI tidak boleh kosong/],
+        [{ userId: '  ' }, /userId LTI tidak boleh kosong/],
+      ] as const) {
+        const tidakSah = { ...badan, ...ubah };
+        assert.throws(() => binaBadanSkor({
+          sub: tidakSah.userId, scoreGiven: tidakSah.scoreGiven ?? null, gradingProgress: tidakSah.gradingProgress, masa,
+        }), ralat);
+        const hasil = await hantarSkor(platform, lineitem, tidakSah);
+        assert.equal(hasil.statusHttp, null);
+        assert.equal(hasil.bolehCubaSemula, false);
+        assert.match(hasil.ralat ?? '', ralat);
+      }
+      assert.equal(tokenDiminta, mula);
+      assert.equal(hantaran.length, jumlahHantaran);
+    });
+
     await uji('dua penghantaran berkongsi token sah yang disahkan dengan JWKS', async () => {
       const mula = tokenDiminta;
       assert.ok((await hantarSkor(platform, lineitem, badan)).ok);
@@ -163,6 +199,41 @@ async function main() {
         assert.equal(tokenDiminta, mula + 2);
       } finally {
         tempohToken = 3600;
+      }
+    });
+
+    await uji('tempoh cache dihadkan kepada 3600 saat dengan margin 60 saat', async () => {
+      const mula = tokenDiminta;
+      const panjang = { ...platform, id: 'tempoh-panjang' };
+      const jamAsal = Date.now;
+      const masaMula = jamAsal();
+      tempohToken = 1e12;
+      try {
+        Date.now = () => masaMula;
+        await dapatkanTokenLti(panjang);
+        Date.now = () => masaMula + 3_539_999;
+        await dapatkanTokenLti(panjang);
+        assert.equal(tokenDiminta, mula + 1);
+        Date.now = () => masaMula + 3_540_000;
+        await dapatkanTokenLti(panjang);
+        assert.equal(tokenDiminta, mula + 2);
+      } finally {
+        Date.now = jamAsal;
+        tempohToken = 3600;
+      }
+    });
+
+    await uji('respons token beralir diterima pada 64 KiB dan ditolak apabila melebihi had', async () => {
+      const platformSaiz = { ...platform, id: 'saiz-token' };
+      try {
+        saizResponsToken = 64 * 1024;
+        await dapatkanTokenLti(platformSaiz);
+        saizResponsToken++;
+        await assert.rejects(dapatkanTokenLti({ ...platformSaiz, id: 'terlalu-besar' }), {
+          message: 'Respons token LTI melebihi 64 KiB.', statusHttp: 200, bolehCubaSemula: false,
+        });
+      } finally {
+        saizResponsToken = undefined;
       }
     });
 
@@ -200,6 +271,68 @@ async function main() {
       assert.equal(laluanLain, 0);
       assert.equal(tokenDiminta, mula);
       assert.equal(hantaran.length, jumlahHantaran);
+    });
+
+    await uji('port berlainan ditolak untuk token dan lineitem sebelum permintaan', async () => {
+      const mula = tokenDiminta;
+      const jumlahHantaran = hantaran.length;
+      const portLain = `http://localhost:${alamatUbahHala.port}/alih`;
+      const token = await hantarSkor({ ...platform, auth_token_url: portLain }, lineitem, badan);
+      assert.match(token.ralat ?? '', /Hos atau port token LTI/);
+      const skor = await hantarSkor(platform, portLain, badan);
+      assert.match(skor.ralat ?? '', /Hos atau port lineitem LTI/);
+      assert.equal(laluanLain, 0);
+      assert.equal(tokenDiminta, mula);
+      assert.equal(hantaran.length, jumlahHantaran);
+    });
+
+    await uji('IP dalaman ditolak untuk kedua-dua URL dalam mod produksi', async () => {
+      const fetchAsal = globalThis.fetch;
+      const modAsal = process.env.NODE_ENV;
+      let jumlahPermintaan = 0;
+      try {
+        Object.assign(process.env, { NODE_ENV: 'production' });
+        globalThis.fetch = async () => {
+          jumlahPermintaan++;
+          return new Response(null, { status: 403 });
+        };
+        for (const hosDalaman of ['https://127.0.0.1', 'https://10.1.2.3', 'https://[::ffff:127.0.0.1]']) {
+          const dalaman = { ...platform, issuer: hosDalaman, auth_token_url: hosDalaman + '/token' };
+          await assert.rejects(dapatkanTokenLti({ ...dalaman, issuer: 'https://lms.contoh.invalid' }), /URL token atau issuer LTI tidak sah/);
+          assert.throws(() => urlSkor(hosDalaman + '/lineitem'), /public host/);
+          const hasil = await hantarSkor(dalaman, hosDalaman + '/lineitem', badan);
+          assert.match(hasil.ralat ?? '', /URL platform atau lineitem LTI tidak sah/);
+        }
+        assert.equal(jumlahPermintaan, 0);
+      } finally {
+        globalThis.fetch = fetchAsal;
+        Object.assign(process.env, { NODE_ENV: modAsal });
+      }
+    });
+
+    await uji('token akses tiada dalam log atau ralat walaupun badan respons memulangkannya', async () => {
+      const konsolAsal = globalThis.console;
+      let output = '';
+      const tangkap = new Writable({
+        write(bait, _encoding, siap) {
+          output += bait.toString();
+          siap();
+        },
+      });
+      try {
+        globalThis.console = new Console(tangkap, tangkap);
+        statusToken = 403;
+        const ralatToken = await hantarSkor({ ...platform, id: 'log-token' }, lineitem, badan);
+        assert.equal(ralatToken.ralat, 'Pelayan token LTI membalas HTTP 403.');
+        statusToken = 200;
+        giliranStatus.push(403);
+        const ralatSkor = await hantarSkor(platform, lineitem, badan);
+        assert.equal(ralatSkor.ralat, 'Pelayan skor LTI membalas HTTP 403.');
+      } finally {
+        statusToken = 200;
+        globalThis.console = konsolAsal;
+      }
+      assert.equal(output.includes('token-ujian-'), false);
     });
 
     await uji('token dan skor menolak ubah hala', async () => {

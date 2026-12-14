@@ -5,6 +5,7 @@ import { sahkanUrlPlatformLti } from './konfig';
 export type PlatformTokenLti = {
   id: string;
   client_id: string;
+  issuer: string;
   auth_token_url: string | null;
 };
 
@@ -34,9 +35,35 @@ type EntriToken = {
 };
 
 const cacheToken = new Map<string, EntriToken>();
+const HAD_TEMPOH_TOKEN_SAAT = 3600;
+const HAD_RESPONS_TOKEN_BAIT = 64 * 1024;
 
 function kunciCache(platform: PlatformTokenLti, skop: string) {
   return JSON.stringify([platform.id, skop]);
+}
+
+async function bacaResponsToken(respons: Response): Promise<unknown> {
+  const pembaca = respons.body?.getReader();
+  if (!pembaca) throw new SyntaxError();
+
+  const penyahkod = new TextDecoder();
+  let jumlahBait = 0;
+  let teks = '';
+  try {
+    while (true) {
+      const { done, value } = await pembaca.read();
+      if (done) break;
+      jumlahBait += value.byteLength;
+      if (jumlahBait > HAD_RESPONS_TOKEN_BAIT) {
+        void pembaca.cancel().catch(() => {});
+        throw new RalatTokenLti('Respons token LTI melebihi 64 KiB.', respons.status);
+      }
+      teks += penyahkod.decode(value, { stream: true });
+    }
+    return JSON.parse(teks + penyahkod.decode());
+  } finally {
+    pembaca.releaseLock();
+  }
 }
 
 async function mintaToken(clientId: string, aud: string, url: URL, skop: string): Promise<TokenAkses> {
@@ -76,26 +103,40 @@ async function mintaToken(clientId: string, aud: string, url: URL, skop: string)
     throw new RalatTokenLti(`Pelayan token LTI membalas HTTP ${status}.`, status, status === 429 || status >= 500);
   }
 
-  let data: { access_token?: unknown; expires_in?: unknown } | null;
+  let data: unknown;
   try {
-    data = await respons.json();
+    data = await bacaResponsToken(respons);
   } catch (ralat) {
+    if (ralat instanceof RalatTokenLti) throw ralat;
     const bolehCubaSemula = !(ralat instanceof SyntaxError);
     throw new RalatTokenLti('Respons token LTI gagal dibaca.', respons.status, bolehCubaSemula);
   }
-  const token = data?.access_token;
-  const tempoh = data?.expires_in;
+  const medan = typeof data === 'object' && data !== null
+    ? data as { access_token?: unknown; expires_in?: unknown }
+    : null;
+  const token = medan?.access_token;
+  const tempoh = medan?.expires_in;
   if (typeof token !== 'string' || !/^[A-Za-z0-9._~+/-]+=*$/.test(token)
     || typeof tempoh !== 'number' || !Number.isFinite(tempoh) || tempoh <= 0) {
     throw new RalatTokenLti('Respons token LTI tidak sah.', respons.status);
   }
-  return { nilai: token, sahHingga: masaMula + (tempoh - 60) * 1000 };
+  return { nilai: token, sahHingga: masaMula + (Math.min(tempoh, HAD_TEMPOH_TOKEN_SAAT) - 60) * 1000 };
 }
 
 export async function dapatkanTokenLti(platform: PlatformTokenLti, skop = SKOP_TOKEN_LTI): Promise<string> {
   const urlAsal = platform.auth_token_url;
   if (!urlAsal) throw new RalatTokenLti('URL token LTI belum ditetapkan.');
-  const url = sahkanUrlPlatformLti(urlAsal);
+  let url: URL;
+  let issuer: URL;
+  try {
+    url = sahkanUrlPlatformLti(urlAsal);
+    issuer = sahkanUrlPlatformLti(platform.issuer);
+  } catch {
+    throw new RalatTokenLti('URL token atau issuer LTI tidak sah.');
+  }
+  if (url.host !== issuer.host) {
+    throw new RalatTokenLti('Hos atau port token LTI tidak sepadan dengan platform.');
+  }
   const kunci = kunciCache(platform, skop);
   const sediaAda = cacheToken.get(kunci);
   if (sediaAda?.url === urlAsal && sediaAda.clientId === platform.client_id) {

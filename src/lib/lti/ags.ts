@@ -2,11 +2,14 @@ import { sahkanUrlPlatformLti } from './konfig';
 import { buangTokenLti, dapatkanTokenLti, RalatTokenLti, type PlatformTokenLti } from './token';
 
 type KemajuanMarkah = 'FullyGraded' | 'PendingManual';
+const MARKAH_MAKSIMUM = 100;
+
+class RalatBadanSkor extends Error {}
 
 export type BadanSkor = {
   userId: string;
   scoreGiven?: number;
-  scoreMaximum: 100;
+  scoreMaximum: typeof MARKAH_MAKSIMUM;
   activityProgress: 'Completed';
   gradingProgress: KemajuanMarkah;
   timestamp: string;
@@ -25,17 +28,23 @@ export function binaBadanSkor({ sub, scoreGiven, gradingProgress, masa }: {
   gradingProgress: KemajuanMarkah;
   masa: Date;
 }): BadanSkor {
+  if (typeof sub !== 'string' || !sub.trim()) {
+    throw new RalatBadanSkor('userId LTI tidak boleh kosong.');
+  }
+  if (gradingProgress === 'FullyGraded' && scoreGiven == null) {
+    throw new RalatBadanSkor('scoreGiven diperlukan apabila gradingProgress ialah FullyGraded.');
+  }
+  if (scoreGiven != null && (!Number.isFinite(scoreGiven) || scoreGiven < 0 || scoreGiven > MARKAH_MAKSIMUM)) {
+    throw new RalatBadanSkor('scoreGiven mesti antara 0 hingga scoreMaximum (100).');
+  }
   const badan: BadanSkor = {
     userId: sub,
-    scoreMaximum: 100,
+    scoreMaximum: MARKAH_MAKSIMUM,
     activityProgress: 'Completed',
     gradingProgress,
     timestamp: masa.toISOString(),
   };
-  if (gradingProgress === 'FullyGraded' && scoreGiven !== null) {
-    if (!Number.isFinite(scoreGiven) || scoreGiven < 0 || scoreGiven > 100) {
-      throw new RangeError('Markah LTI mesti antara 0 hingga 100.');
-    }
+  if (gradingProgress === 'FullyGraded' && scoreGiven != null) {
     badan.scoreGiven = scoreGiven;
   }
   return badan;
@@ -53,33 +62,35 @@ function gagal(ralat: string, statusHttp: number | null = null, bolehCubaSemula 
 }
 
 export async function hantarSkor(
-  platform: PlatformTokenLti & { issuer: string },
+  platform: PlatformTokenLti,
   lineitem: string,
   badan: BadanSkor,
 ): Promise<HasilSkor> {
   let url: URL;
   try {
     url = new URL(urlSkor(lineitem));
-    const urlToken = sahkanUrlPlatformLti(platform.auth_token_url ?? '');
     const issuer = sahkanUrlPlatformLti(platform.issuer);
-    if (url.hostname !== issuer.hostname && url.hostname !== urlToken.hostname) {
-      return gagal('Hos lineitem LTI tidak sepadan dengan platform.');
+    if (url.host !== issuer.host) {
+      return gagal('Hos atau port lineitem LTI tidak sepadan dengan platform.');
     }
   } catch {
     return gagal('URL platform atau lineitem LTI tidak sah.');
   }
 
-  // Pastikan hantaran PendingManual mengabaikan markah walaupun badan disediakan oleh pemanggil.
+  // Sahkan badan pemanggil dan tinggalkan markah bagi hantaran PendingManual.
   let body: string;
   try {
+    if (badan.scoreMaximum !== MARKAH_MAKSIMUM) {
+      throw new RalatBadanSkor('scoreMaximum LTI mesti 100.');
+    }
     body = JSON.stringify(binaBadanSkor({
       sub: badan.userId,
       scoreGiven: badan.scoreGiven ?? null,
       gradingProgress: badan.gradingProgress,
       masa: new Date(badan.timestamp),
     }));
-  } catch {
-    return gagal('Markah atau masa penghantaran LTI tidak sah.');
+  } catch (ralat) {
+    return gagal(ralat instanceof RalatBadanSkor ? ralat.message : 'Masa penghantaran LTI tidak sah.');
   }
 
   for (let cubaan = 0; ; cubaan++) {
