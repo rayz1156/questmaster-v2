@@ -18,8 +18,10 @@ export type DestinasiLti =
   | { keputusan: 'sesi'; laluan: string };
 
 export function laluanSerahanSah(laluan: unknown): laluan is string {
-  return typeof laluan === 'string' && /^\/(?:[-\w]+\/)*[-\w]+$/.test(laluan)
-    && !/[\r\n]/.test(laluan);
+  return typeof laluan === 'string' && !/[\r\n]/.test(laluan)
+    // Satu-satunya laluan berparameter: sesi pemilihan Deep Linking.
+    && (/^\/(?:[-\w]+\/)*[-\w]+$/.test(laluan)
+      || /^\/lti\/pilih\?sesi=[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(laluan));
 }
 
 export function perananSerahan(peranan: PerananLti, role: string | undefined) {

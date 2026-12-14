@@ -8,17 +8,24 @@ type DB = ReturnType<typeof getServiceSupabase>;
 type Konteks = { id: string; class_id: string | null };
 type KeputusanDaftar = 'daftar' | 'kelas_tiada' | 'kelas_diarkib' | 'kelas_tamat' | 'peserta_dibuang' | 'akaun_disekat';
 
-export async function simpanKonteks(db: DB, platform: string, deployment: string, tuntutan: TuntutanLti) {
+// Deep Linking tiada resource_link, jadi konteks kursus disimpan sendiri.
+export async function simpanKonteksKursus(db: DB, platform: string, deployment: string, tuntutan: TuntutanLti) {
   const context_id = teks(tuntutan.context?.id);
-  const resourceId = teks(tuntutan.resource_link?.id);
-  if (!context_id || !resourceId) return null;
+  if (!context_id) return null;
   const { data, error } = await db.from('lti_contexts').upsert({
     platform_id: platform, deployment_id: deployment, context_id,
     tajuk: teks(tuntutan.context?.title), label: teks(tuntutan.context?.label),
     nrps_url: teks(tuntutan.namesroleservice?.context_memberships_url),
   }, { onConflict: 'platform_id,context_id' }).select('id,class_id').single<Konteks>();
   if (error) throw error;
-  return { ...data, resourceId, platform };
+  return data;
+}
+
+export async function simpanKonteks(db: DB, platform: string, deployment: string, tuntutan: TuntutanLti) {
+  const resourceId = teks(tuntutan.resource_link?.id);
+  if (!resourceId) return null;
+  const data = await simpanKonteksKursus(db, platform, deployment, tuntutan);
+  return data && { ...data, resourceId, platform };
 }
 
 export function storKonteks(db: DB) {

@@ -17,7 +17,7 @@ type DB = ReturnType<typeof getServiceSupabase>;
 // Ambang paparan Sudah lulus sahaja. Lulus atau gagal aktiviti ditentukan Moodle.
 const MARKAH_LULUS = 70;
 
-async function cariTopik(db: DB, kelas: string, kod: string) {
+async function cariTopik(db: DB, kelas: string, kod: string, pilihan: unknown) {
   const [kuiz, aktiviti] = await Promise.all([
     db.from('qm_live_quizzes').select('id,solo_code,solo_enabled').eq('class_id', kelas).eq('topic_code', kod).maybeSingle(),
     // Lajur portfolio_individu tiba melalui tindanan P1.
@@ -25,10 +25,12 @@ async function cariTopik(db: DB, kelas: string, kod: string) {
   ]);
   if (kuiz.error) throw kuiz.error;
   if (aktiviti.error) throw aktiviti.error;
-  if (kuiz.data && !aktiviti.data) return {
+  // Kod dikongsi kuiz dan aktiviti: ikut item yang dipilih semasa Deep Linking.
+  const bertindih = !!(kuiz.data && aktiviti.data);
+  if (kuiz.data && (!bertindih || pilihan === kuiz.data.id)) return {
     jenis: 'kuiz' as const, id: kuiz.data.id, kodSolo: kuiz.data.solo_enabled ? kuiz.data.solo_code : null,
   };
-  if (aktiviti.data && !kuiz.data) return {
+  if (aktiviti.data && (!bertindih || pilihan === aktiviti.data.id)) return {
     jenis: aktiviti.data.portfolio_individu ? 'portfolio' as const : 'aktiviti' as const, id: aktiviti.data.id,
   };
 }
@@ -97,7 +99,7 @@ export const POST = (req: NextRequest) => terimaLaunch(req, 'launchUrl', undefin
   const keputusan = await uruskanKonteks(konteks, tuntutan, userId, peranan, storKonteks(db));
   if (!('sumber' in keputusan)) return halamanOidc(gagal, 403);
   const kodTopik = normalisasiKodTopik(tuntutan.custom?.topic_code);
-  const topik = konteks.class_id && kodTopik ? await cariTopik(db, konteks.class_id, kodTopik) : undefined;
+  const topik = konteks.class_id && kodTopik ? await cariTopik(db, konteks.class_id, kodTopik, tuntutan.custom?.kuizen_activity_id) : undefined;
   const pendidikKelas = keputusan.keputusan === 'kelas_dipautkan' ? keputusan.pendidikKelas
     : peranan === 'pengajar' && profil.approved && await adaAksesKelas(db, userId);
   const destinasi = tentukanDestinasi({ peranan, profil, kelasDipaut: !!konteks.class_id, pendidikKelas, topik });

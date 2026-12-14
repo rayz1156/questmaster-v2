@@ -25,8 +25,11 @@ export async function POST(req: NextRequest) {
   }
   try {
     const db = getServiceSupabase();
-    const { data: serahan, error } = await db.rpc('lti_makan_serahan', { p_kod_hash: hashOidc(kod) })
+    const tebus = (fungsi: string) => db.rpc(fungsi, { p_kod_hash: hashOidc(kod) })
       .maybeSingle<{ user_id: string; emel: string; destinasi: string }>();
+    let { data: serahan, error } = await tebus('lti_makan_serahan');
+    // Kod Deep Linking tiada resource_link dan ditebus oleh fungsinya sendiri.
+    if (!serahan && !error) ({ data: serahan, error } = await tebus('lti_makan_serahan_dl'));
     if (error) return balas({ error: 'unavailable' }, 503);
     if (!serahan || !laluanSerahanSah(serahan.destinasi)) return balas({ error: 'expired' }, 410);
 
@@ -34,8 +37,9 @@ export async function POST(req: NextRequest) {
     const hashedToken = data?.properties?.hashed_token;
     if (ralatPautan || !hashedToken || data.user?.id !== serahan.user_id) return balas({ error: 'unavailable' }, 503);
     const nama = data.user.user_metadata?.display_name;
+    // ID dan e-mel tidak dipulangkan; pelayar hanya perlu tahu sama ada sesinya akaun yang sama.
     return balas({
-      hashedToken, destinasi: serahan.destinasi, userId: serahan.user_id, emel: serahan.emel,
+      hashedToken, destinasi: serahan.destinasi, akaunSama: badan.semasa === serahan.user_id,
       nama: typeof nama === 'string' ? nama : null,
     });
   } catch {

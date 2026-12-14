@@ -6,7 +6,7 @@ import { useBahasa } from '@/lib/i18n/BahasaProvider';
 import { laluanSerahanSah } from '@/lib/lti/destinasi';
 import { sahkanSesiLti, supabase } from '@/lib/supabase';
 
-type Serahan = { hashedToken: string; destinasi: string; userId: string; emel: string; nama: string | null };
+type Serahan = { hashedToken: string; destinasi: string; idSama: string | null; nama: string | null };
 type Pengesahan = { serahan: Serahan; semasa: { id: string; akaun: string } };
 
 async function tebusSerahan(): Promise<Serahan> {
@@ -17,18 +17,21 @@ async function tebusSerahan(): Promise<Serahan> {
   const lulus = parameter.get('lulus');
   if (!kod) throw new Error();
 
+  const semasa = (await supabase.auth.getSession()).data.session?.user.id;
   const respons = await fetch('/api/lti/serahan', {
     method: 'POST', credentials: 'omit', cache: 'no-store',
-    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kod }),
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kod, semasa }),
   });
   if (!respons.ok) throw new Error();
-  const { hashedToken, destinasi, userId, emel, nama } = await respons.json();
-  if (typeof hashedToken !== 'string' || !hashedToken || !laluanSerahanSah(destinasi) ||
-    typeof userId !== 'string' || !userId || typeof emel !== 'string' || !emel) throw new Error();
+  const { hashedToken, destinasi, akaunSama, nama } = await respons.json();
+  if (typeof hashedToken !== 'string' || !hashedToken || !laluanSerahanSah(destinasi)) throw new Error();
   // Sudah lulus: tunjuk markah dahulu, kemudian peserta teruskan ke aktiviti.
   const ke = lulus && /^(100|[1-9]?\d)$/.test(lulus)
     ? `/lti/sudah-lulus?${new URLSearchParams({ skor: lulus, ke: destinasi })}` : destinasi;
-  return { hashedToken, destinasi: ke, userId, emel, nama: typeof nama === 'string' ? nama : null };
+  return {
+    hashedToken, destinasi: ke, idSama: akaunSama === true && semasa ? semasa : null,
+    nama: typeof nama === 'string' ? nama : null,
+  };
 }
 
 export default function MasukLti() {
@@ -43,7 +46,7 @@ export default function MasukLti() {
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
     const semasa = data.session?.user;
-    if (semasa && semasa.id !== serahan.userId && semasa.id !== disahkan) {
+    if (semasa && semasa.id !== serahan.idSama && semasa.id !== disahkan) {
       setPengesahan({ serahan, semasa: { id: semasa.id, akaun: semasa.email || semasa.phone || semasa.id } });
       return;
     }
@@ -72,7 +75,7 @@ export default function MasukLti() {
             <div><dt className="font-medium">{t('auth.ltiCurrentAccount')}</dt><dd>{pengesahan.semasa.akaun}</dd></div>
             <div>
               <dt className="font-medium">{t('auth.ltiMoodleAccount')}</dt>
-              <dd>{pengesahan.serahan.nama ? `${pengesahan.serahan.nama} (${pengesahan.serahan.emel})` : pengesahan.serahan.emel}</dd>
+              <dd>{pengesahan.serahan.nama || t('auth.ltiNameUnknown')}</dd>
             </div>
           </dl>
           <div className="flex flex-wrap gap-2">
