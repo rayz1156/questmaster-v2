@@ -17,6 +17,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { Award, Check, ClipboardList, Copy, EyeOff, Inbox, Minus, Pencil, Plus, Search, Trash2, Trophy, UserPlus, Users, X } from "lucide-react";
 import Shell from "@/components/Shell";
 import ClassShell from "@/components/ClassShell";
@@ -221,6 +222,8 @@ export default function ClassDetail() {
   return (
     <Shell tabs={EDU_TABS}>
       <ClassShell classId={klass.id} current="overview" klass={klass}>
+      <Link className="mb-4 inline-block rounded-lg border border-violet-200 px-3 py-2 text-sm font-semibold text-violet-800"
+        href={"/educator/classes/" + klass.id + "/lti"}>{t("ltiAdmin.title")}</Link>
 
       {/* KZ-V4-3: blok ringkasan kelas v4 (statistik, aktiviti akan datang,
           pasukan teratas). Kad purata markah dan pengumuman tidak dibina. */}

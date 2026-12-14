@@ -12,6 +12,12 @@ export interface AuditLabel {
 
 // Tindakan sedia ada dalam produksi serta tindakan baharu migrasi 0047.
 const LABELS: Record<string, AuditLabel> = {
+  'lti.admin.platform.create': { label: 'LTI platform added', tone: 'good' },
+  'lti.admin.platform.edit': { label: 'LTI platform edited', tone: 'neutral' },
+  'lti.admin.platform.approve': { label: 'LTI platform approved', tone: 'good' },
+  'lti.admin.platform.deactivate': { label: 'LTI platform deactivated', tone: 'warn' },
+  'lti.admin.context.link': { label: 'LTI course link changed', tone: 'neutral' },
+  'lti.admin.topic.validity': { label: 'LTI topic validity changed', tone: 'neutral' },
   user_suspend: { label: 'Suspended account', tone: 'danger' },
   user_unsuspend: { label: 'Restored account', tone: 'good' },
   suspend: { label: 'Suspended account', tone: 'danger' },
@@ -49,6 +55,12 @@ const LABELS: Record<string, AuditLabel> = {
 
 // Versi BM bagi label paparan (KZ-043). Kunci sama dengan LABELS.
 const LABELS_MS: Record<string, AuditLabel> = {
+  'lti.admin.platform.create': { label: 'Platform LTI ditambah', tone: 'good' },
+  'lti.admin.platform.edit': { label: 'Platform LTI disunting', tone: 'neutral' },
+  'lti.admin.platform.approve': { label: 'Platform LTI diluluskan', tone: 'good' },
+  'lti.admin.platform.deactivate': { label: 'Platform LTI dinyahaktifkan', tone: 'warn' },
+  'lti.admin.context.link': { label: 'Pautan kursus LTI diubah', tone: 'neutral' },
+  'lti.admin.topic.validity': { label: 'Tempoh sah topik LTI diubah', tone: 'neutral' },
   user_suspend: { label: 'Akaun digantung', tone: 'danger' },
   user_unsuspend: { label: 'Akaun dipulihkan', tone: 'good' },
   suspend: { label: 'Akaun digantung', tone: 'danger' },

@@ -26,6 +26,7 @@ import {
   Coins,
   Trophy,
   Award,
+  Link2,
 } from "lucide-react";
 import type { KunciKamus } from "@/lib/i18n";
 
@@ -44,6 +45,7 @@ export type AdminTab = {
 };
 
 export const adminTabs: AdminTab[] = [
+  { href: "/admin/lti", label: "Moodle LTI", kunci: "ltiAdmin.title", group: "System", kunciGroup: "nav.groupSystem", icon: <Link2 className="w-5 h-5" /> },
   { href: "/admin/overview", label: "Overview", kunci: "nav.adminOverview", group: "Overview", kunciGroup: "nav.groupOverview", icon: <LayoutDashboard className="w-5 h-5" /> },
   { href: "/admin/users", label: "Users", kunci: "nav.adminUsers", group: "Management", kunciGroup: "nav.groupManagement", icon: <Users className="w-5 h-5" /> },
   { href: "/admin/classes", label: "Classes", kunci: "nav.adminClasses", group: "Management", kunciGroup: "nav.groupManagement", icon: <GraduationCap className="w-5 h-5" /> },
