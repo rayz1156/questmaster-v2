@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireQuizHost } from '@/lib/live-quiz';
+import { canEditQuizTopic, requireQuizHost } from '@/lib/live-quiz';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { kodTopikPendua, normalisasiKodTopik } from '@/lib/kod-topik';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,18 +27,26 @@ export async function GET(req: NextRequest, { params }: { params: { quizId: stri
   return NextResponse.json({ data: { quiz: host.quiz, questions: questions || [] } });
 }
 
-/** PATCH /api/live/quizzes/[quizId], badan: {title?,description?} */
+/** PATCH /api/live/quizzes/[quizId], termasuk kemas kini kod topik. */
 export async function PATCH(req: NextRequest, { params }: { params: { quizId: string } }) {
   const host = await requireQuizHost(req, params.quizId);
   if (host.response) return host.response;
 
-  const body = await req.json().catch(() => ({}));
+  const body = (await req.json().catch(() => ({}))) ?? {};
   const patch: Record<string, unknown> = {};
   if (typeof body.title === 'string') {
     if (!body.title.trim()) return ralatJson('The title cannot be empty.', 400);
     patch.title = body.title.trim();
   }
   if (typeof body.description === 'string') patch.description = body.description;
+  if (body.topic_code !== undefined) {
+    const kod = normalisasiKodTopik(body.topic_code);
+    if (kod === undefined) return ralatJson('Use a topic code such as TEST-T01.', 400);
+    const classId = host.quiz?.class_id;
+    if (!classId) return ralatJson('A topic code requires a class.', 400);
+    if (!(await canEditQuizTopic(host.supa, classId))) return ralatJson('Forbidden', 403);
+    patch.topic_code = kod;
+  }
   if (body.streak_bonus !== undefined) {
     if (typeof body.streak_bonus !== 'boolean') {
       return ralatJson('streak_bonus must be true or false.', 400);
@@ -52,9 +61,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { quizId: st
     .from('qm_live_quizzes')
     .update(patch)
     .eq('id', params.quizId)
-    .select('id, class_id, owner_id, title, description, created_at, streak_bonus')
+    .select('id, class_id, owner_id, title, description, created_at, streak_bonus, topic_code')
     .single();
 
+  if (kodTopikPendua(error)) {
+    return ralatJson('This class already uses that topic code for a quiz.', 409);
+  }
+  if (error?.code === '42501') return ralatJson('Forbidden', 403);
   if (error || !quiz) {
     return ralatJson(error?.message || 'Update failed.', 500);
   }

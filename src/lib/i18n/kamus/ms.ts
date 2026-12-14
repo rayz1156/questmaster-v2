@@ -15,6 +15,14 @@ import type { en } from './en';
 type Kamus = typeof en;
 
 export const ms: Kamus = {
+  kodTopik: {
+    label: 'Kod topik (pilihan)',
+    invalid: 'Gunakan kod topik seperti TEST-T01.',
+    activityDuplicate: 'Kod topik itu sudah digunakan oleh aktiviti dalam kelas ini.',
+    save: 'Simpan kod topik',
+    saved: 'Kod topik disimpan.',
+    saveFailed: 'Kod topik tidak dapat disimpan.',
+  },
   common: {
     unknownError: 'Ralat tidak diketahui',
     loading: 'Memuat…',

@@ -28,6 +28,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useBahasa } from '@/lib/i18n/BahasaProvider';
 import { terjemahBilangan } from '@/lib/i18n';
+import { hurufBesarKodTopik, kodTopikPendua, normalisasiKodTopik, PANJANG_MAKSIMUM_KOD_TOPIK } from '@/lib/kod-topik';
 
 /** Baris kumpulan seperti yang dipulangkan listTeamsByClass (qm_teams). */
 type PasukanKelas = { id: string; name: string | null; score?: number | null };
@@ -50,6 +51,7 @@ function PageInner() {
   const [hunt, setHunt] = useState<Hunt | null>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [kodTopik, setKodTopik] = useState('');
   const [instructions, setInstructions] = useState('');
   const [link1, setLink1] = useState('');
   const [link2, setLink2] = useState('');
@@ -80,6 +82,7 @@ function PageInner() {
     setHunt(h);
     if (h) {
       setTitle(h.title); setDescription(h.description || '');
+      setKodTopik(h.topic_code ?? '');
       setInstructions(h.instructions || '');
       setLink1(h.link1 || ''); setLink2(h.link2 || '');
       setSubmissionLink(h.submission_link || '');
@@ -181,12 +184,24 @@ function PageInner() {
 
   const save = async () => {
     setErr(null); setSaved(false);
+    const kod = normalisasiKodTopik(kodTopik);
+    if (kod === undefined) {
+      setErr(t('kodTopik.invalid'));
+      return;
+    }
     try {
-      await updateQuestDetails(huntId, { title, description, instructions, link1, link2, submission_link: submissionLink.trim() || null, submission_link_label: submissionLinkLabel.trim() || null, submission_link_embed: submissionLinkEmbed, status, points: Number(points) || 0 });
+      await updateQuestDetails(huntId, {
+        title, description, topic_code: kod, instructions, link1, link2,
+        submission_link: submissionLink.trim() || null,
+        submission_link_label: submissionLinkLabel.trim() || null,
+        submission_link_embed: submissionLinkEmbed, status, points: Number(points) || 0,
+      });
       await refresh();
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
-    } catch (e: unknown) { setErr(mesejRalat(e, t('educator.activityDetail.saveFailed'))); }
+    } catch (e: unknown) {
+      setErr(kodTopikPendua(e) ? t('kodTopik.activityDuplicate') : mesejRalat(e, t('educator.activityDetail.saveFailed')));
+    }
   };
 
   if (!hunt) return <Shell tabs={EDU_TABS}><div className="p-10 text-[14px] text-ink-muted">{t('educator.activityDetail.loading')}</div></Shell>;
@@ -215,6 +230,9 @@ function PageInner() {
           </Field>
           <Field label={t('educator.activityNew.descLabel')} htmlFor="sunting-aktiviti-huraian">
             <Input id="sunting-aktiviti-huraian" value={description} onChange={e => setDescription(e.target.value)} />
+          </Field>
+          <Field label={t('kodTopik.label')} htmlFor="aktiviti-kod-topik">
+            <Input id="aktiviti-kod-topik" value={kodTopik} placeholder="TEST-T01" maxLength={PANJANG_MAKSIMUM_KOD_TOPIK} onChange={e => setKodTopik(hurufBesarKodTopik(e.target.value))} />
           </Field>
           <Field label={t('educator.activityNew.instructionsLabel')} htmlFor="sunting-aktiviti-arah">
             <Textarea id="sunting-aktiviti-arah" rows={5} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder={t('educator.activityNew.instructionsPlaceholder')} />
