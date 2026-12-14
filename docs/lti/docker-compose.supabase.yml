@@ -1,0 +1,121 @@
+name: kuizen-lti-i1-supabase
+services:
+  db:
+    image: public.ecr.aws/supabase/postgres:15.8.1.085
+    environment:
+      POSTGRES_PASSWORD: ${KZ_DB_PASSWORD:?}
+      PGPASSWORD: ${KZ_DB_PASSWORD:?}
+      POSTGRES_DB: postgres
+      JWT_SECRET: ${KZ_JWT_SECRET:?}
+      JWT_EXP: 3600
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./supabase-peranan.sql:/docker-entrypoint-initdb.d/init-scripts/99-kuizen-peranan.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 90
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.186.0
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://127.0.0.1:55431
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${KZ_DB_PASSWORD:?}@db:5432/postgres
+      GOTRUE_SITE_URL: http://localhost:13000
+      GOTRUE_JWT_SECRET: ${KZ_JWT_SECRET:?}
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_DISABLE_SIGNUP: "true"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9999/health"]
+      interval: 3s
+      timeout: 4s
+      retries: 60
+  rest:
+    image: public.ecr.aws/supabase/postgrest:v14.3
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${KZ_DB_PASSWORD:?}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${KZ_JWT_SECRET:?}
+  realtime:
+    image: public.ecr.aws/supabase/realtime:v2.73.2
+    container_name: realtime-dev.kuizen-lti-i1
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: supabase_admin
+      DB_PASSWORD: ${KZ_DB_PASSWORD:?}
+      DB_NAME: postgres
+      DB_AFTER_CONNECT_QUERY: SET search_path TO _realtime
+      DB_ENC_KEY: ${KZ_REALTIME_KEY:?}
+      API_JWT_SECRET: ${KZ_JWT_SECRET:?}
+      SECRET_KEY_BASE: ${KZ_REALTIME_BASE:?}
+      APP_NAME: realtime
+      RLIMIT_NOFILE: ""
+      SEED_SELF_HOST: "true"
+      RUN_JANITOR: "true"
+      ERL_AFLAGS: -proto_dist inet_tcp
+      DNS_NODES: "''"
+  storage:
+    image: public.ecr.aws/supabase/storage-api:v1.35.3
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?}
+      SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?}
+      POSTGREST_URL: http://rest:3000
+      PGRST_JWT_SECRET: ${KZ_JWT_SECRET:?}
+      DATABASE_URL: postgres://supabase_storage_admin:${KZ_DB_PASSWORD:?}@db:5432/postgres
+      FILE_SIZE_LIMIT: 52428800
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: stub
+      REGION: local
+      GLOBAL_S3_BUCKET: stub
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - storage:/var/lib/storage
+  gateway:
+    image: public.ecr.aws/supabase/kong:2.8.1
+    depends_on:
+      auth:
+        condition: service_healthy
+      rest:
+        condition: service_started
+      realtime:
+        condition: service_started
+      storage:
+        condition: service_started
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /etc/kong/kuizen.yml
+      KONG_DNS_ORDER: LAST,A,CNAME
+    volumes:
+      - ./supabase-gateway.yml:/etc/kong/kuizen.yml:ro
+    ports:
+      - "127.0.0.1:55431:8000"
+volumes:
+  db:
+  storage:

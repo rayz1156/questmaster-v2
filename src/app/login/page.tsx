@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import { supabase, setRememberMe } from '@/lib/supabase';
 import { pautanDalamanSelamat } from '@/lib/pautan';
+import { mohonEmelAkaun } from '@/lib/emelAkaunKlien';
 import GoogleButton from '@/components/GoogleButton';
 import AuthSplit from '@/components/ui/AuthSplit';
 import PemilihBahasa from '@/components/PemilihBahasa';
@@ -92,11 +93,10 @@ function LoginInner() {
   async function resendVerification() {
     if (!email) { setResendMsg(t('auth.enterEmailFirst')); return; }
     setResending(true); setResendMsg('');
-    const redirectTo = `${window.location.origin}/auth/callback`;
-    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectTo } });
+    const { error } = await mohonEmelAkaun('resend', email);
     setResending(false);
     setResendMsg(error
-      ? (error.message || t('auth.couldNotResend'))
+      ? (error.message === 'reserved_email' ? t('auth.reservedEmail') : error.message || t('auth.couldNotResend'))
       : t('auth.verificationSent'));
   }
 

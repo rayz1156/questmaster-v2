@@ -1,3 +1,4 @@
+import { mohonEmelAkaun } from '@/lib/emelAkaunKlien';
 import { supabase } from './supabase';
 import { kiraKemasKiniNamaIntro } from './namaProfil';
 import type { Hunt, Challenge, Team, Submission, Profile, Membership } from './types';
@@ -474,9 +475,12 @@ export async function deleteStudentScoreAdjustment(id: string): Promise<void> {
 // === QUEST MANAGEMENT (v2 simplified) ===
 export type QuestCompletion = { id: string; hunt_id: string; team_id: string; awarded_points: number; adjustment_id: string|null; marked_by: string|null; created_at: string };
 
-export async function updateQuestDetails(huntId: string, patch: { title?: string; description?: string|null; instructions?: string|null; link1?: string|null; link2?: string|null; submission_link?: string|null; submission_link_label?: string|null; submission_link_embed?: boolean; points?: number; status?: 'draft'|'active'|'archived' }): Promise<void> {
-  const { error } = await supabase.from('qm_hunts').update(patch).eq('id', huntId);
-  if (error) throw error;
+export async function updateQuestDetails(
+  huntId: string,
+  patch: Partial<Pick<Hunt, 'title' | 'description' | 'topic_code' | 'portfolio_individu' | 'instructions' | 'link1' | 'link2'
+    | 'submission_link' | 'submission_link_label' | 'submission_link_embed' | 'points' | 'status'>>,
+): Promise<void> {
+  return updateHunt(huntId, patch);
 }
 
 export async function listQuestCompletions(huntId: string): Promise<QuestCompletion[]> {
@@ -618,7 +622,8 @@ export async function updateMyUsername(username: string): Promise<void> {
   if (error) throw error;
 }
 export async function updateMyEmail(email: string): Promise<void> {
-  const { error } = await supabase.auth.updateUser({ email });
+  const { data: { session } } = await supabase.auth.getSession();
+  const { error } = await mohonEmelAkaun('change', email, session?.access_token);
   if (error) throw error;
 }
 export async function updateMyPassword(password: string): Promise<void> {

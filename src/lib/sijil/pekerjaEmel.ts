@@ -25,6 +25,7 @@
  * laluan email/status (mulaPekerja idempoten).
  */
 import nodemailer, { type Transporter } from 'nodemailer';
+import { adalahEmelSintetik } from '@/lib/emelSintetik';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getServiceSupabase } from '@/lib/supabase-route';
 import { MAKS_LAMPIRAN, pathSelamat } from '@/lib/sijil/emelSijil';
@@ -301,6 +302,7 @@ async function hantarBaris(
   const { data: pengguna, error: penggunaErr } = await svc.auth.admin.getUserById(String(participantId));
   if (penggunaErr && penggunaErr.status !== 404) throw ralatSementara(`User lookup failed: ${penggunaErr.message}`);
   const emel = pengguna?.user?.email ?? '';
+  if (adalahEmelSintetik(emel)) return { hasil: 'cancelled', lampiran: false, sebab: 'synthetic_email' };
   if (!emel || !RE_EMEL.test(emel)) {
     const e = new Error('No valid email address for this participant.') as Error & { responseCode?: number };
     e.responseCode = 550;
@@ -587,7 +589,7 @@ async function gelung(k: KeadaanPekerja): Promise<void> {
           () =>
             svc
               .from('qm_certificate_email_queue')
-              .update({ status: 'cancelled', last_error: `Follow-up cancelled: ${sebab}.`, locked_at: null, updated_at: new Date().toISOString() })
+              .update({ status: 'cancelled', last_error: sebab === 'synthetic_email' ? sebab : `Follow-up cancelled: ${sebab}.`, locked_at: null, updated_at: new Date().toISOString() })
               .eq('id', b.id),
           'tanda susulan dibatalkan',
         );
@@ -608,7 +610,7 @@ async function gelung(k: KeadaanPekerja): Promise<void> {
               .from('qm_certificate_email_queue')
               .update({
                 status: 'cancelled',
-                last_error: b.kind === 'transcript' ? 'Transcript or class membership not found.' : 'Certificate revoked or not found.',
+                last_error: keputusan.sebab ?? (b.kind === 'transcript' ? 'Transcript or class membership not found.' : 'Certificate revoked or not found.'),
                 locked_at: null,
                 updated_at: new Date().toISOString(),
               })

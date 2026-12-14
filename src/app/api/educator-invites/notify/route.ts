@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
+import { tapisPenerimaSmtp } from '@/lib/emelSintetik';
 import { emelJemputanPendidik } from '@/lib/i18n/emel';
 import { bahasaPelayan } from '@/lib/i18n/pelayan';
 import { ralatJson } from '@/lib/i18n/ralatApi';
@@ -9,7 +10,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { classId, email, code } = body || {};
-    if (!classId || !email || !code) {
+    if (!classId || typeof email !== 'string' || !email || !code) {
       return ralatJson('Missing classId, email, or code', 400);
     }
 
@@ -49,6 +50,11 @@ export async function POST(req: NextRequest) {
       return ralatJson('Forbidden', 403);
     }
 
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || `${req.nextUrl.origin}`;
+    const acceptUrl = `${siteUrl}/educator/invites?code=${encodeURIComponent(code)}`;
+    const penerima = tapisPenerimaSmtp(email);
+    if (!penerima) return NextResponse.json({ ok: true, sent: false, link: acceptUrl });
+
     // Inviter display name
     const { data: profile } = await supa
       .from('qm_profiles')
@@ -70,9 +76,6 @@ export async function POST(req: NextRequest) {
       return ralatJson('SMTP not configured', 500);
     }
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || `${req.nextUrl.origin}`;
-    const acceptUrl = `${siteUrl}/educator/invites?code=${encodeURIComponent(code)}`;
-
     const transporter = nodemailer.createTransport({
       host, port, secure: false, auth: { user: smtpUser, pass: smtpPass },
     });
@@ -90,7 +93,7 @@ export async function POST(req: NextRequest) {
 
     await transporter.sendMail({
       from: `"${fromName}" <${fromEmail}>`,
-      to: email,
+      to: penerima,
       subject,
       text,
       html,

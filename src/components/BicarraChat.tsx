@@ -2,7 +2,7 @@
 
 import Script from "next/script";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 // Chatbot "Pembantu Kuizen" di Bicarra (bicarra.com).
 // Borang sebelum sembang: nama + e-mel wajib, No. WhatsApp pilihan (ditetapkan di papan pemuka Bicarra).
@@ -28,12 +28,16 @@ function isAllowed(pathname: string): boolean {
 export default function BicarraChat() {
   const pathname = usePathname() || "/";
   const hidden = !isAllowed(pathname);
+  // Dibaca selepas pasang: pelayan tidak tahu sama ada tab ini datang daripada LTI.
+  const [bolehMuat, setBolehMuat] = useState(false);
+  useEffect(() => setBolehMuat(!window.__kzLti), []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("kz-hide-bicarra", hidden);
   }, [hidden]);
 
   if (pathname.startsWith('/transkrip/')) return null;
+  if (!bolehMuat) return null;
 
   return (
     <Script

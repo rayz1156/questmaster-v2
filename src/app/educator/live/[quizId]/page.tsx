@@ -12,7 +12,7 @@
  * dan dihantar melalui PATCH format lama selepas simpan Arena.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Shell from "@/components/Shell";
@@ -25,6 +25,7 @@ import { BONUS_LALAI_SEC, RACE_DEFAULT_MINUTES, sahMinitLumba, type TahapRaksasa
 import { isLiveCompatible, liveRowToArena, type LiveBankRow } from "@/lib/kuiz-bank";
 import type { ArenaQuestionInput } from "@/lib/arena/types";
 import { useBahasa } from "@/lib/i18n/BahasaProvider";
+import { hurufBesarKodTopik, normalisasiKodTopik, PANJANG_MAKSIMUM_KOD_TOPIK } from "@/lib/kod-topik";
 import {
   Alert,
   Button,
@@ -32,6 +33,8 @@ import {
   CardHead,
   CheckRadio,
   EmptyState,
+  Field,
+  Input,
   PageHead,
   Textarea,
 } from "@/components/ui";
@@ -52,7 +55,7 @@ interface Soalan {
   use_countdown?: boolean;
   double_points?: boolean;
 }
-interface Kuiz { id: string; title: string; description: string | null; streak_bonus?: boolean }
+interface Kuiz { id: string; class_id: string | null; title: string; description: string | null; streak_bonus?: boolean; topic_code?: string | null }
 
 /** Baris Outcome yang dipulangkan laluan outcomes kuiz (KZ-037). */
 interface OutcomeBaris {
@@ -98,6 +101,10 @@ export default function EditorKuizLangsung() {
   const [soalan, setSoalan] = useState<Soalan[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const [kodTopikDraf, setKodTopikDraf] = useState<string | null>(null);
+  const [kodTopikSibuk, setKodTopikSibuk] = useState(false);
+  const [mesejKodTopik, setMesejKodTopik] = useState<{ ok: boolean; text: string } | null>(null);
+  const permintaanKodTopik = useRef<AbortController | null>(null);
 
   // Suntingan soalan: "new" atau id soalan (KZ-046, ikut editor set Arena).
   const [editing, setEditing] = useState<string | null>(null);
@@ -135,7 +142,13 @@ export default function EditorKuizLangsung() {
     }
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (quizId) reload(); }, [quizId]);
+  useEffect(() => {
+    setKodTopikDraf(null);
+    setMesejKodTopik(null);
+    setKodTopikSibuk(false);
+    if (quizId) reload();
+    return () => permintaanKodTopik.current?.abort();
+  }, [quizId]);
 
   // KZ-037: muat senarai Outcome kelas kuiz dan tag semasa kuiz ini.
   const muatOutcome = async () => {
@@ -340,7 +353,7 @@ export default function EditorKuizLangsung() {
   /** Bonus rentetan ialah tetapan seluruh kuiz, dipetik ke sesi bila dimulakan. */
   const onTukarStreak = async (v: boolean) => {
     if (!kuiz) return;
-    const sebelum = kuiz;
+    const sebelum = kuiz.streak_bonus;
     setKuiz({ ...kuiz, streak_bonus: v });
     try {
       await authedFetch("/api/live/quizzes/" + quizId, {
@@ -349,7 +362,40 @@ export default function EditorKuizLangsung() {
       });
     } catch (e) {
       setErr(mesejRalat(e, t("live.educatorEditor.streakSaveFailed")));
-      setKuiz(sebelum);
+      setKuiz((semasa) => semasa?.id === quizId ? { ...semasa, streak_bonus: sebelum } : semasa);
+    }
+  };
+
+  const simpanKodTopik = async () => {
+    if (kodTopikDraf === null || kodTopikSibuk) return;
+    const kod = normalisasiKodTopik(kodTopikDraf);
+    if (kod === undefined) {
+      setMesejKodTopik({ ok: false, text: t("kodTopik.invalid") });
+      return;
+    }
+    setMesejKodTopik(null);
+    setKodTopikSibuk(true);
+    const permintaan = new AbortController();
+    permintaanKodTopik.current = permintaan;
+    try {
+      await authedFetch("/api/live/quizzes/" + quizId, {
+        method: "PATCH",
+        signal: permintaan.signal,
+        body: JSON.stringify({ topic_code: kod }),
+      });
+      if (permintaan.signal.aborted) return;
+      setKuiz((semasa) => semasa?.id === quizId ? { ...semasa, topic_code: kod } : semasa);
+      setKodTopikDraf(null);
+      setMesejKodTopik({ ok: true, text: t("kodTopik.saved") });
+    } catch (e) {
+      if (!permintaan.signal.aborted) {
+        setMesejKodTopik({ ok: false, text: mesejRalat(e, t("kodTopik.saveFailed")) });
+      }
+    } finally {
+      if (permintaanKodTopik.current === permintaan) {
+        permintaanKodTopik.current = null;
+        if (!permintaan.signal.aborted) setKodTopikSibuk(false);
+      }
     }
   };
 
@@ -479,6 +525,30 @@ export default function EditorKuizLangsung() {
       )}
 
       {err && <Alert tone="danger" className="mb-4">{err}</Alert>}
+
+      {kuiz.id === quizId && kuiz.class_id && (
+        <Card className="mb-4">
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void simpanKodTopik(); }}>
+            <Field label={t("kodTopik.label")} htmlFor="kuiz-kod-topik">
+              <Input
+                id="kuiz-kod-topik"
+                value={kodTopikDraf ?? kuiz.topic_code ?? ""}
+                placeholder="TEST-T01"
+                maxLength={PANJANG_MAKSIMUM_KOD_TOPIK}
+                disabled={kodTopikSibuk}
+                onChange={(e) => {
+                  setKodTopikDraf(hurufBesarKodTopik(e.target.value));
+                  setMesejKodTopik(null);
+                }}
+              />
+            </Field>
+            <Button type="submit" disabled={kodTopikSibuk || kodTopikDraf === null}>
+              {kodTopikSibuk ? t("live.educatorEditor.saving") : t("kodTopik.save")}
+            </Button>
+            {mesejKodTopik && <Alert tone={mesejKodTopik.ok ? "success" : "danger"}>{mesejKodTopik.text}</Alert>}
+          </form>
+        </Card>
+      )}
 
       <Card className="mb-4">
         <CheckRadio
