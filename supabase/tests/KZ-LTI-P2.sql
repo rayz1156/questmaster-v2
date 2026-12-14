@@ -8,6 +8,7 @@ declare
   v_member uuid := gen_random_uuid();
   v_class uuid := gen_random_uuid();
   v_hunt uuid := gen_random_uuid();
+  v_status public.qm_hunts.status%type;
   v_old public.qm_portfolio_submissions;
   v_new public.qm_portfolio_submissions;
   v_link text := 'https://example.invalid/' || repeat('a', 2024);
@@ -29,14 +30,25 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_owner)::text, true);
   insert into public.qm_classes (id, owner_id, name) values (v_class, v_owner, 'Portfolio P2');
   insert into public.qm_class_members (class_id, user_id) values (v_class, v_member);
-  insert into public.qm_hunts (id, class_id, owner_id, title, portfolio_individu)
-  values (v_hunt, v_class, v_owner, 'Portfolio', true);
+  insert into public.qm_hunts (id, class_id, owner_id, title, portfolio_individu, status)
+  values (v_hunt, v_class, v_owner, 'Portfolio', true, 'draft');
 
   assert char_length(v_link) = 2048 and char_length(v_file) = 512;
   assert to_regprocedure('public.qm_portfolio_review(uuid,uuid,uuid,uuid,text,int,text)') is null;
   assert not has_function_privilege('authenticated',
     'public.qm_portfolio_review(uuid,uuid,uuid,uuid,text,int,text,int)', 'execute');
 
+  set local role service_role;
+  assert (public.qm_portfolio_list(v_member, v_hunt, v_class) ->> 'can_submit')::boolean is false;
+  begin
+    perform public.qm_portfolio_submit(v_member, v_hunt, v_class, 'Hantaran pertama', null, null);
+    raise exception 'Aktiviti draf menerima hantaran pertama';
+  exception when sqlstate 'PT423' then null;
+  end;
+  assert not exists (select 1 from public.qm_portfolio_submissions where hunt_id = v_hunt);
+
+  reset role;
+  update public.qm_hunts set status = 'active' where id = v_hunt;
   set local role service_role;
   assert (public.qm_portfolio_list(v_member, v_hunt, v_class) ->> 'can_submit')::boolean;
   v_old := public.qm_portfolio_submit(v_member, v_hunt, v_class, 'Versi satu', v_link, v_file);
@@ -68,7 +80,22 @@ begin
   assert (select versi = 2 and status = 'in_review' and score is null
     from public.qm_portfolio_submissions where id = v_new.id);
 
+  foreach v_status in array array['archived', 'draft'] loop
+    reset role;
+    update public.qm_hunts set status = v_status where id = v_hunt;
+    set local role service_role;
+    assert (public.qm_portfolio_list(v_member, v_hunt, v_class) ->> 'can_submit')::boolean is false;
+    assert public.qm_portfolio_list(v_member, v_hunt, v_class) #>> '{submission,teks}' = 'Versi dua';
+    begin
+      perform public.qm_portfolio_submit(v_member, v_hunt, v_class, 'Hantaran semula', null, null);
+      raise exception 'Aktiviti % menerima hantaran semula', v_status;
+    exception when sqlstate 'PT423' then null;
+    end;
+  end loop;
+  assert (select versi = 2 from public.qm_portfolio_submissions where id = v_new.id);
+
   reset role;
+  update public.qm_hunts set status = 'active' where id = v_hunt;
   update public.qm_classes set ended_at = clock_timestamp() where id = v_class;
   set local role service_role;
   assert not (public.qm_portfolio_list(v_member, v_hunt, v_class) ->> 'can_submit')::boolean;

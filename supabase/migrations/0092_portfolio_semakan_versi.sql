@@ -10,8 +10,9 @@ declare
 begin
   if v_role = 'participant' then
     return jsonb_build_object('can_submit', (
-      select c.ended_at is null and not coalesce(c.is_archived, false)
-      from public.qm_classes c where c.id = p_class
+      select c.ended_at is null and not coalesce(c.is_archived, false) and h.status = 'active'
+      from public.qm_classes c cross join public.qm_hunts h
+      where c.id = p_class and h.id = p_hunt
     ), 'submission', (
       select to_jsonb(s) from public.qm_portfolio_submissions s
       where s.hunt_id = p_hunt and s.class_id = p_class and s.user_id = p_actor
@@ -43,7 +44,14 @@ begin
     raise insufficient_privilege using message = 'Forbidden';
   end if;
 
-  -- Selaraskan penutupan kelas dengan hantaran serentak.
+  -- Selaraskan perubahan status aktiviti dan kelas dengan hantaran serentak.
+  perform 1 from public.qm_hunts
+    where id = p_hunt and status = 'active'
+    for share;
+  if not found then
+    raise sqlstate 'PT423' using message = 'Activity is closed';
+  end if;
+
   perform 1 from public.qm_classes
     where id = p_class and ended_at is null and not coalesce(is_archived, false)
     for share;
@@ -125,3 +133,5 @@ revoke all on function public.qm_portfolio_review(uuid, uuid, uuid, uuid, text, 
   from public, anon, authenticated;
 grant execute on function public.qm_portfolio_review(uuid, uuid, uuid, uuid, text, int, text, int)
   to service_role;
+
+notify pgrst, 'reload schema';

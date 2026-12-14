@@ -10,7 +10,7 @@ export function portfolioDbError(code: string) {
   switch (code) {
     case '42501': return portfolioError('Forbidden', 403);
     case 'PT409': return portfolioError('Submission version changed', 409);
-    case 'PT423': return portfolioError('Class is closed', 423);
+    case 'PT423': return portfolioError('Submissions are closed', 423);
     case 'P0002': return portfolioError('Submission not found', 404);
     case '22023':
     case '22P02': return portfolioError('Invalid portfolio request', 400);

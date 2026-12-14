@@ -52,7 +52,7 @@ export default function BorangPortfolio(props: SkopPortfolio) {
               submission={data.submission}
               onSaved={submission => setData({ ...data, submission })}
               onClosed={() => setData({ ...data, can_submit: false })} />
-          ) : <p role="status">{t('portfolio.classClosed')}</p>}
+          ) : <p role="status">{t('portfolio.submissionsClosed')}</p>}
         </>
       )}
     </section>

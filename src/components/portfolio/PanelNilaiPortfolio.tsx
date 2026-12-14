@@ -65,7 +65,7 @@ export default function PanelNilaiPortfolio(props: SkopPortfolio) {
               <li key={p.id}>
                 <button type="button" aria-pressed={p.id === dipilih} onClick={() => setDipilih(p.id)}
                   className="flex w-full flex-wrap items-center justify-between gap-2 break-all rounded-lg border border-violet-200 bg-white px-3 py-2 text-left aria-pressed:bg-violet-100">
-                  <span>{p.nama || p.id}</span>
+                  <span>{p.nama || t('portfolio.unnamedParticipant')}</span>
                   <StatusPortfolio status={p.hantaran?.status} />
                 </button>
               </li>

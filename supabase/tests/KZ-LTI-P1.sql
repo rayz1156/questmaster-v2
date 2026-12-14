@@ -40,9 +40,9 @@ begin
   values (v_class, v_co, 'co_creator', now()), (v_class, v_pending, 'co_creator', null);
   insert into public.qm_class_members (class_id, user_id)
   values (v_class, v_member), (v_class, v_other);
-  insert into public.qm_hunts (id, class_id, owner_id, title, topic_code, portfolio_individu)
-  values (v_hunt, v_class, v_owner, 'Portfolio', v_topik, true),
-         (v_disabled, v_class, v_owner, 'Aktiviti biasa', null, false);
+  insert into public.qm_hunts (id, class_id, owner_id, title, topic_code, portfolio_individu, status)
+  values (v_hunt, v_class, v_owner, 'Portfolio', v_topik, true, 'active'),
+         (v_disabled, v_class, v_owner, 'Aktiviti biasa', null, false, 'active');
 
   insert into public.qm_portfolio_fail_terlindung (file_code) values ('s5__lamauji');
   v_counts := array[(select count(*) from public.qm_boards),
@@ -177,9 +177,9 @@ begin
   values (v_class, v_owner, 'QA satu'), (v_class2, v_owner, 'QA dua');
   insert into public.qm_class_members (class_id, user_id)
   values (v_class, v_member), (v_class2, v_member), (v_class2, v_nonmember);
-  insert into public.qm_hunts (id, class_id, owner_id, title, portfolio_individu)
-  values (v_hunt, v_class, v_owner, 'A', true), (v_hunt_sama, v_class, v_owner, 'B', true),
-         (v_hunt2, v_class2, v_owner, 'C', true);
+  insert into public.qm_hunts (id, class_id, owner_id, title, portfolio_individu, status)
+  values (v_hunt, v_class, v_owner, 'A', true, 'active'), (v_hunt_sama, v_class, v_owner, 'B', true, 'active'),
+         (v_hunt2, v_class2, v_owner, 'C', true, 'active');
 
   set local role service_role;
   -- Peserta berdaftar tetapi bukan ahli kelas ini.
@@ -238,8 +238,8 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_owner)::text, true);
   insert into public.qm_classes (id, owner_id, name) values (v_class, v_owner, 'Kelas X');
   insert into public.qm_class_members (class_id, user_id) values (v_class, v_s1);
-  insert into public.qm_hunts (id, class_id, owner_id, title, topic_code, portfolio_individu)
-  values (v_hunt, v_class, v_owner, 'Portfolio X', v_topik, true);
+  insert into public.qm_hunts (id, class_id, owner_id, title, topic_code, portfolio_individu, status)
+  values (v_hunt, v_class, v_owner, 'Portfolio X', v_topik, true, 'active');
 
   begin
     insert into public.qm_live_quizzes (class_id, owner_id, title, topic_code)
@@ -252,8 +252,8 @@ begin
   values (v_quiz, v_class, v_owner, 'Kuiz X', v_quiz_topik);
 
   begin
-    insert into public.qm_hunts (class_id, owner_id, title, topic_code, portfolio_individu)
-    values (v_class, v_owner, 'Portfolio bercanggah', v_quiz_topik, true);
+    insert into public.qm_hunts (class_id, owner_id, title, topic_code, portfolio_individu, status)
+    values (v_class, v_owner, 'Portfolio bercanggah', v_quiz_topik, true, 'active');
     raise exception 'Portfolio baharu dapat mengambil kod kuiz dalam kelas sama';
   exception when check_violation then null;
   end;
@@ -272,8 +272,8 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_owner_y)::text, true);
   insert into public.qm_classes (id, owner_id, name) values (v_class_y, v_owner_y, 'Kelas Y');
   insert into public.qm_class_members (class_id, user_id) values (v_class_y, v_s1);
-  insert into public.qm_hunts (id, class_id, owner_id, title, topic_code, portfolio_individu)
-  values (v_hunt_y, v_class_y, v_owner_y, 'Portfolio Y', v_topik, true);
+  insert into public.qm_hunts (id, class_id, owner_id, title, topic_code, portfolio_individu, status)
+  values (v_hunt_y, v_class_y, v_owner_y, 'Portfolio Y', v_topik, true, 'active');
 
   set local role service_role;
 
