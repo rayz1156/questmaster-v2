@@ -13,6 +13,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Transporter } from 'nodemailer';
+import { adalahEmelSintetik } from '@/lib/emelSintetik';
 import { janaToken } from '@/lib/sijil/namaPenuh';
 import { bolehEmel, muatPelan, muatPersetujuan } from '@/lib/kajian-solo-api';
 
@@ -24,7 +25,8 @@ export type SebabBatal =
   | 'not_member'
   | 'answered'
   | 'closed'
-  | 'no_link';
+  | 'no_link'
+  | 'synthetic_email';
 
 export type HasilSusulan = { hasil: 'sent' } | { hasil: 'cancelled'; sebab: SebabBatal };
 
@@ -166,6 +168,7 @@ export async function hantarSusulanKajian(
     throw Object.assign(new Error(`User lookup failed: ${uErr.message}`), { code: 'ECONNRESET' });
   }
   const emel = pengguna?.user?.email ?? '';
+  if (adalahEmelSintetik(emel)) return { hasil: 'cancelled', sebab: 'synthetic_email' };
   if (!emel || !RE_EMEL.test(emel)) {
     throw Object.assign(new Error('No valid email address for this participant.'), { responseCode: 550 });
   }

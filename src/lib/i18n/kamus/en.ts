@@ -124,6 +124,7 @@ export const en = {
     loginSubtitle: 'Your next great class starts here.',
     email: 'Email',
     emailPlaceholder: 'you@example.com',
+    reservedEmail: 'This email domain is reserved for LTI accounts.',
     password: 'Password',
     passwordPlaceholder: 'Enter your password',
     showPassword: 'Show password',

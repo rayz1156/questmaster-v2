@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabaseClient';
+import { mohonEmelAkaun } from '@/lib/emelAkaunKlien';
 // Forgot password (KZ-021: dibungkus AuthSplit). Tingkah laku tidak berubah.
 // Semua teks UI melalui useBahasa() (KZ-040).
 import AuthSplit from '@/components/ui/AuthSplit';
@@ -11,8 +11,8 @@ export default function Forgot(){
   const { t } = useBahasa();
   const [email,setEmail]=useState(''); const [busy,setBusy]=useState(false); const [err,setErr]=useState(''); const [done,setDone]=useState(false);
   async function submit(e: React.FormEvent){ e.preventDefault(); setBusy(true); setErr('');
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
-    setBusy(false); if (error){ setErr(error.message); return; } setDone(true);
+    const { error } = await mohonEmelAkaun('reset', email);
+    setBusy(false); if (error){ setErr(error.message === 'reserved_email' ? t('auth.reservedEmail') : error.message); return; } setDone(true);
   }
   return (<AuthSplit penjuru={<PemilihBahasa />}>
     <div className="w-full max-w-[380px]">

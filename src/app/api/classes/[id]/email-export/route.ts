@@ -5,6 +5,7 @@ import { PROVIDERS, classTags, splitName, EmailProviderContact } from "@/lib/ema
 import { pelanBerbayar } from "@/lib/pelan";
 import { ralatJson } from '@/lib/i18n/ralatApi';
 import { emelSudahDihantar } from "@/lib/enchargeSync";
+import { adaEmelBolehHantar } from "@/lib/emelSintetik";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -35,7 +36,7 @@ async function kumpulEmel(
     );
     hasil.forEach((r, j) => {
       const e = r && !r.error ? r.data?.user?.email : null;
-      if (e) map.set(kump[j], e);
+      if (adaEmelBolehHantar(e)) map.set(kump[j], e);
     });
   }
   return map;

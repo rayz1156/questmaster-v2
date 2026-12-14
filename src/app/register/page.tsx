@@ -13,6 +13,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { adalahEmelSintetik } from '@/lib/domainEmelLti';
+import { mohonEmelAkaun } from '@/lib/emelAkaunKlien';
 import GoogleButton from '@/components/GoogleButton';
 import AuthSplit from '@/components/ui/AuthSplit';
 import PemilihBahasa from '@/components/PemilihBahasa';
@@ -33,6 +35,7 @@ export default function Register() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (adalahEmelSintetik(email)) { setErr(t('auth.reservedEmail')); return; }
     setBusy(true); setErr('');
     const redirectTo = `${window.location.origin}/auth/callback`;
     const { data, error } = await supabase.auth.signUp({
@@ -75,11 +78,10 @@ export default function Register() {
   async function resendVerification() {
     if (!email) { setResendMsg(t('auth.enterEmailFirst')); return; }
     setResending(true); setResendMsg('');
-    const redirectTo = `${window.location.origin}/auth/callback`;
-    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectTo } });
+    const { error } = await mohonEmelAkaun('resend', email);
     setResending(false);
     setResendMsg(error
-      ? (error.message || t('auth.couldNotResend'))
+      ? (error.message === 'reserved_email' ? t('auth.reservedEmail') : error.message || t('auth.couldNotResend'))
       : t('auth.verificationSentAgain'));
   }
 
