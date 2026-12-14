@@ -40,6 +40,8 @@ export type Sasaran = {
   /** Kelas setiap konteks yang disentuh. null: konteks belum dipautkan. */
   kelas: (string | null)[];
   akaun_pentadbir: boolean;
+  /** S2, padanan sahaja: calon bukan peserta dan bukan pendidik kelas itu. */
+  calon_terhad?: boolean;
   status: string;
 };
 
@@ -54,6 +56,8 @@ export function dibenarkan(skop: Skop, tindakan: Tindakan, sasaran: Sasaran): bo
   if (tindakan === 'hantar_semula') return dalamSkop(skop, sasaran.kelas);
   const semua = sasaran.kelas.length > 0 && sasaran.kelas.every((k) => k !== null && skop.kelas.includes(k));
   if (!semua) return false;
+  // S2: lulus hanya jika SQL mengesahkan calon tidak terhad (tiada nilai dianggap terhad).
+  if (tindakan === 'lulus' && sasaran.calon_terhad !== false) return false;
   // Akaun admin dan superadmin: hanya pentadbir boleh meluluskan atau membuang pautan.
   // Menolak padanan yang masih menunggu tidak menyentuh akaun, jadi dibenarkan.
   return !sasaran.akaun_pentadbir || (tindakan === 'tolak' && sasaran.status === 'menunggu');

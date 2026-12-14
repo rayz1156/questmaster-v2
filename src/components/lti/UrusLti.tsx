@@ -164,6 +164,8 @@ export function SenaraiUrus({ jenis, classId }: { jenis: JenisUrus; classId?: st
                   }
                 }}>{t('ltiUrus.reject')}</button>}
                 {!b.bolehTolak && <p className="text-xs text-slate-600">{t('ltiUrus.adminOnly')}</p>}
+                {b.bolehTolak && !b.bolehLulus && b.ada_calon
+                  && <p className="text-xs text-slate-600">{t('ltiUrus.approveAdminOnly')}</p>}
               </>}
               {jenis === 'pautan' && <>
                 {b.bolehUrus && <button type="button" className={bahaya} disabled={busy} onClick={async () => {

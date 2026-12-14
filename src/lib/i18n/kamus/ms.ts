@@ -87,6 +87,7 @@ export const ms: Kamus = {
     queued: "Dimasukkan semula ke giliran.",
     done: "Selesai.",
     adminOnly: "Hanya pentadbir Kuizen boleh mengubahnya.",
+    approveAdminOnly: "Hanya pentadbir Kuizen boleh meluluskan padanan ini.",
     missing: "Rekod ini sudah tiada.",
     decided: "Padanan ini sudah diputuskan.",
     noCandidate: "Tiada akaun untuk diluluskan.",
