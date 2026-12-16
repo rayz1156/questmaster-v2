@@ -37,6 +37,32 @@ export async function s5PresignPut(key: string, contentType?: string, expiresInS
 export async function s5PresignGet(key: string, expiresInSec = 3600): Promise<string> {
   return getSignedUrl(s5client(), new GetObjectCommand({ Bucket: BUCKET, Key: key }), { expiresIn: expiresInSec });
 }
+/**
+ * Ambil objek S5 dengan cubaan semula. Pada 16 Dis 2026 FileLu S5 memulangkan
+ * ralat 5xx sementara selama beberapa minit dan setiap bahan papan yang dibuka
+ * peserta ketika itu gagal dengan 502, walaupun fail yang sama terbuka semula
+ * seminit kemudian. Ralat rangkaian dan 5xx/429 dicuba semula dengan URL
+ * presign baharu; 4xx lain (contoh 404) dipulangkan terus.
+ */
+export async function s5FetchWithRetry(key: string, attempts = 3): Promise<Response> {
+  let last: Response | null = null;
+  let lastErr: unknown = null;
+  for (let i = 0; i < attempts; i++) {
+    if (i > 0) await new Promise((r) => setTimeout(r, 400 * 3 ** (i - 1)));
+    try {
+      const signed = await s5PresignGet(key, 3600);
+      const up = await fetch(signed, { cache: 'no-store' });
+      if (up.ok && up.body) return up;
+      last = up;
+      if (up.status < 500 && up.status !== 429) return up;
+      try { await up.body?.cancel(); } catch { /* abaikan */ }
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  if (last) return last;
+  throw lastErr ?? new Error('S5 fetch failed');
+}
 export async function s5DeleteObject(key: string): Promise<void> {
   await s5client().send(new DeleteObjectCommand({ Bucket: BUCKET, Key: key }));
 }

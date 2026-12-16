@@ -3,6 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Save, Image as ImageIcon, Trash2, Loader2 } from 'lucide-react';
 import { getMyProfile, updateMyIntroDisplayName, type Profile } from '@/lib/data';
 import { mampatImej } from '@/lib/mampatImej';
+import { supabase } from '@/lib/supabase';
+
+async function bearer(): Promise<Record<string, string>> {
+  const { data } = await supabase.auth.getSession();
+  const t = data.session?.access_token;
+  return t ? { Authorization: `Bearer ${t}` } : {};
+}
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB
 
@@ -42,7 +49,7 @@ export default function ProfileIntroEditor() {
     setBusy(true); setErr(null); setProgress('Uploading image...');
     try {
       const fd = new FormData(); fd.append('file', await mampatImej(file));
-      const r = await fetch('/api/profile/intro/upload-image', { method: 'POST', body: fd, credentials: 'include' });
+      const r = await fetch('/api/profile/intro/upload-image', { method: 'POST', body: fd, headers: await bearer() });
       if (!r.ok) throw new Error((await r.json().catch(()=>({}))).error || `HTTP ${r.status}`);
       await reload();
       setProgress('Done.');
@@ -54,7 +61,7 @@ export default function ProfileIntroEditor() {
   async function clearMedia() {
     setBusy(true); setErr(null); setProgress('Clearing...');
     try {
-      const r = await fetch('/api/profile/intro/clear-media', { method: 'POST', credentials: 'include' });
+      const r = await fetch('/api/profile/intro/clear-media', { method: 'POST', headers: await bearer() });
       if (!r.ok) throw new Error((await r.json().catch(()=>({}))).error || `HTTP ${r.status}`);
       await reload();
       setProgress(null);

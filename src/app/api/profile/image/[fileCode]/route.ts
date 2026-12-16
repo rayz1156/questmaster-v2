@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fileluDirectLink } from '@/lib/filelu';
-import { s5PresignGet } from '@/lib/s5';
+import { s5FetchWithRetry } from '@/lib/s5';
 import { publicS5Key } from '@/lib/s5-public-route';
 import { ralatJson } from '@/lib/i18n/ralatApi';
 
@@ -26,8 +26,7 @@ export async function GET(
     try {
       const key = await publicS5Key(fileCode);
       if (!key) return ralatJson('File not found', 404);
-      const signed = await s5PresignGet(key, 3600);
-      const up = await fetch(signed, { cache: 'no-store' });
+      const up = await s5FetchWithRetry(key);
       if (!up.ok || !up.body) return ralatJson(`Upstream ${up.status}`, 502);
       const extM: Record<string,string> = { pdf:'application/pdf', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp', svg:'image/svg+xml', mp4:'video/mp4', webm:'video/webm', mp3:'audio/mpeg', txt:'text/plain; charset=utf-8', csv:'text/csv; charset=utf-8', json:'application/json' };
       const kext = (key.split('.').pop() || '').toLowerCase();

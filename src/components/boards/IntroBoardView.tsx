@@ -313,7 +313,7 @@ function IntroUploadModal({ boardId, existing, onClose, onSaved }: {
       if (file) {
         const fd = new FormData();
         fd.append('file', await mampatImej(file));
-        const r = await fetch(`/api/intro-boards/${boardId}/upload-image`, { method: 'POST', body: fd, credentials: 'include' });
+        const r = await authedFetch(`/api/intro-boards/${boardId}/upload-image`, { method: 'POST', body: fd });
         if (!r.ok) {
           const j = await r.json().catch(() => ({}));
           throw new Error(j?.error || t('boards.intro.uploadFailed', { status: r.status }));
