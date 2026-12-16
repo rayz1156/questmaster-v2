@@ -17,6 +17,9 @@ export default function BorangPortfolio(props: SkopPortfolio) {
   const [data, setData] = useState<DataPortfolio | null>(null);
   const [gagal, setGagal] = useState(false);
   const [cubaan, setCubaan] = useState(0);
+  // Hantaran yang sudah diterima tidak membuka borang secara automatik, supaya
+  // butang "Hantar versi baharu" tidak disangka permintaan pembetulan.
+  const [ubah, setUbah] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,12 +50,23 @@ export default function BorangPortfolio(props: SkopPortfolio) {
               {data.submission.file_code && <MuatTurunPortfolio key={data.submission.versi} laluan={`${laluan}/${data.submission.id}`} />}
             </>
           )}
-          {data.can_submit ? (
-            <Hantaran key={data.submission?.versi ?? 0} classId={props.classId} huntId={props.huntId}
-              submission={data.submission}
-              onSaved={submission => setData({ ...data, submission })}
-              onClosed={() => setData({ ...data, can_submit: false })} />
-          ) : <p role="status">{t('portfolio.submissionsClosed')}</p>}
+          {data.submission?.status === 'in_review' && (
+            <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+              {t('portfolio.received', { version: data.submission.versi })}
+            </p>
+          )}
+          {!data.can_submit ? <p role="status">{t('portfolio.submissionsClosed')}</p>
+            : data.submission && data.submission.status !== 'needs_revision' && !ubah ? (
+              <button type="button" className={butangPortfolio} onClick={() => setUbah(true)}>{t('portfolio.editSubmission')}</button>
+            ) : (
+              <>
+                <Hantaran key={data.submission?.versi ?? 0} classId={props.classId} huntId={props.huntId}
+                  submission={data.submission}
+                  onSaved={submission => { setData({ ...data, submission }); setUbah(false); }}
+                  onClosed={() => setData({ ...data, can_submit: false })} />
+                {ubah && <button type="button" className="text-sm text-violet-700 underline" onClick={() => setUbah(false)}>{t('portfolio.cancelEdit')}</button>}
+              </>
+            )}
         </>
       )}
     </section>
