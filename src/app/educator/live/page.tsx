@@ -18,6 +18,7 @@ import { Plus, Search, Trash2, Zap, ArrowRight } from "lucide-react";
 import Shell from "@/components/Shell";
 import ClassShell from "@/components/ClassShell";
 import { EDU_TABS } from "@/lib/eduTabs";
+import { KUNCI_KELAS_PENDIDIK } from "@/lib/kelasNav";
 import { listMyEducatorClasses } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 import { useBahasa } from "@/lib/i18n/BahasaProvider";
@@ -66,10 +67,17 @@ function QuizList() {
   const router = useRouter();
   const sp = useSearchParams();
   const { t, bahasa } = useBahasa();
-  const tapisKelas = sp.get("classId") || "";
+  const kelasDiminta = sp.get("classId");
+  const ambilSemua = sp.get("all") === "1";
+  const [kelasTersimpan, setKelasTersimpan] = useState<string | null>(null);
 
   const [classes, setClasses] = useState<{ id: string; name: string }[]>([]);
-  const [newClassId, setNewClassId] = useState(tapisKelas);
+  const tapisKelas = ambilSemua ? "" : (
+    classes.find(k => k.id === kelasDiminta)?.id ??
+    classes.find(k => k.id === kelasTersimpan)?.id ??
+    classes[0]?.id ?? ""
+  );
+  const [newClassId, setNewClassId] = useState("");
   const [quizzes, setQuizzes] = useState<LiveQuizRow[]>([]);
   const [maxLivePlayers, setMaxLivePlayers] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,6 +88,17 @@ function QuizList() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [halaman, setHalaman] = useState(1);
+
+  useEffect(() => {
+    try { setKelasTersimpan(window.localStorage.getItem(KUNCI_KELAS_PENDIDIK)); } catch { /* abaikan */ }
+  }, []);
+
+  useEffect(() => {
+    setNewClassId(tapisKelas);
+    if (!tapisKelas) return;
+    setKelasTersimpan(tapisKelas);
+    try { window.localStorage.setItem(KUNCI_KELAS_PENDIDIK, tapisKelas); } catch { /* abaikan */ }
+  }, [tapisKelas]);
 
   useEffect(() => {
     authedFetch("/api/live/quizzes")
@@ -275,6 +294,17 @@ function QuizList() {
   );
 
   /* ---------- Di dalam kelas ---------- */
+  function pilihKelas(id: string) {
+    router.push(id ? `/educator/live?classId=${encodeURIComponent(id)}` : "/educator/live?all=1");
+  }
+  const pemilihKelas = (
+    <Select value={tapisKelas} onChange={e => pilihKelas(e.target.value)}
+      aria-label={t("live.educatorList.filterByClass")} className="w-auto">
+      <option value="">{t("live.educatorList.allClasses")}</option>
+      {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+    </Select>
+  );
+
   if (tapisKelas) {
     return (
       <ClassShell classId={tapisKelas} current="quizzes">
@@ -287,6 +317,7 @@ function QuizList() {
               </p>
             )}
           </div>
+          {pemilihKelas}
           {senarai.length > 0 && (
             <Button onClick={() => setShowNew((v) => !v)}>
               <Plus className="w-4 h-4" /> {t("live.educatorList.newQuiz")}
@@ -308,7 +339,7 @@ function QuizList() {
               onAction={() => setShowNew(true)}
             />
             <div className="pb-2">
-              <Link href="/educator/live" className="text-[13px] font-medium text-brand-purple hover:underline">{t("live.educatorList.libraryLink")}</Link>
+              <Link href="/educator/live?all=1" className="text-[13px] font-medium text-brand-purple hover:underline">{t("live.educatorList.libraryLink")}</Link>
             </div>
             <p className="text-xs text-ink-faint pb-5">{t("live.educatorList.maxPlayers", { n: maxLivePlayers ?? 50 })}</p>
           </div>
@@ -339,15 +370,7 @@ function QuizList() {
           <Search className="w-4 h-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input className="input pl-9" placeholder={t("live.educatorList.searchPlaceholder")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("live.educatorList.searchPlaceholder")} />
         </div>
-        <Select
-          value=""
-          onChange={(e) => { if (e.target.value) router.push(`/educator/live?classId=${e.target.value}`); }}
-          aria-label={t("live.educatorList.filterByClass")}
-          className="w-auto"
-        >
-          <option value="">{t("live.educatorList.allClasses")}</option>
-          {classes.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
-        </Select>
+        {pemilihKelas}
       </div>
 
       {showNew && renderCreateForm()}

@@ -9,6 +9,7 @@
  * sebelum KZ-023. Nama ahli lain dipapar seperti sebelum ini: nama
  * paparan sahaja, tiada emel.
  */
+import { KUNCI_KELAS_AKTIF } from "@/lib/kelasNav";
 import ParticipantShell from "@/components/ParticipantShell";
 
 import { useEffect, useState, Suspense, useMemo } from "react";
@@ -88,7 +89,9 @@ function Inner() {
       try {
         const cs = await listEnrolledClasses();
         setClasses(cs);
-        if (cs.length > 0) setActiveClassId(cs[0].id);
+        let tersimpan: string | null = null;
+        try { tersimpan = window.localStorage.getItem(KUNCI_KELAS_AKTIF); } catch { /* abaikan */ }
+        setActiveClassId(cs.find(k => k.id === tersimpan)?.id ?? cs[0]?.id ?? "");
       } catch {}
       finally {
         setLoading(false);
@@ -214,7 +217,14 @@ function Inner() {
       <div className="mb-5">
         <Select
           value={activeClassId}
-          onChange={(e) => setActiveClassId(e.target.value)}
+          onChange={(e) => {
+            const id = e.target.value;
+            setActiveClassId(id);
+            try {
+              window.localStorage.setItem(KUNCI_KELAS_AKTIF, id);
+              window.dispatchEvent(new Event(KUNCI_KELAS_AKTIF));
+            } catch { /* abaikan */ }
+          }}
           disabled={classes.length === 0}
           aria-label={t("participant.selectClass")}
           className="w-auto min-w-[220px]"

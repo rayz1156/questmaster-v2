@@ -149,7 +149,9 @@ export default function Page() {
     // aktif, kelas tamat pertama.
     const urutan = susunKelas(c, ak);
     const lalai = urutan.find(k => statusKelas(k) === "aktif") ?? urutan[0];
-    if (lalai) setActiveClassId(lalai.id);
+    let tersimpan: string | null = null;
+    try { tersimpan = window.localStorage.getItem(KUNCI_KELAS_AKTIF); } catch { /* abaikan */ }
+    setActiveClassId(c.find(k => k.id === tersimpan)?.id ?? lalai?.id ?? "");
     setDataReady(true);
   })(); }, [user]);
 
@@ -321,11 +323,11 @@ export default function Page() {
 
   // Sesi LIVE: yang terkini jadi wira, yang lain pautan "Also live".
   const sesiSusun = useMemo(() => {
-    const sen = (sesiLive || []).filter((s) => sesiBolehMasuk(s.status));
+    const sen = (sesiLive || []).filter((s) => s.class_id === activeClassId && sesiBolehMasuk(s.status));
     const hero = pilihSesiTerkini(sen);
     if (!hero) return [] as SesiLive[];
     return [hero, ...sen.filter((s) => s !== hero)];
-  }, [sesiLive]);
+  }, [sesiLive, activeClassId]);
   const sesiHero = sesiSusun[0] ?? null;
 
   // Baris papan pendahulu ternormalizasi (pasukan dan individu).
