@@ -18,7 +18,7 @@
 import Link from "next/link";
 import { lamanHantarAktiviti, atributLuar } from "@/lib/activityLink";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookOpen, ClipboardList, CopyPlus } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardList } from "lucide-react";
 import ParticipantShell from "@/components/ParticipantShell";
 import PeerReviewBanner from "@/components/PeerReviewBanner";
 import LnaBanner from "@/components/LnaBanner";
@@ -107,7 +107,6 @@ export default function Page() {
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinErr, setJoinErr] = useState<string | null>(null);
   const [joinOk, setJoinOk] = useState<string | null>(null);
-  const [borangJoin, setBorangJoin] = useState(false);
 
   // Pasukan saya merentas kelas: peta class_id -> { team_id, team_name }.
   const [pasukanSaya, setPasukanSaya] = useState<Map<string, { team_id: string; team_name: string | null }>>(new Map());
@@ -398,38 +397,30 @@ export default function Page() {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => setBorangJoin(v => !v)} className="btn-secondary">
-              <CopyPlus className="w-4 h-4" /> {t("participant.enterClassCode")}
-            </button>
+            <div>
+              <form onSubmit={onJoinClass} className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  inputMode="text"
+                  autoComplete="off"
+                  value={joinCode}
+                  onChange={e => { setJoinCode(e.target.value.toUpperCase()); setJoinErr(null); }}
+                  placeholder={t("participant.classCodePlaceholder")}
+                  maxLength={16}
+                  required
+                  aria-label={t("participant.classCode")}
+                  className="input w-[180px] rounded-xl"
+                />
+                <button type="submit" disabled={joinBusy || !joinCode.trim()} className="btn-primary bg-gradient-to-r from-violet-600 to-indigo-600">
+                  {joinBusy ? t("participant.joining") : t("participant.joinButton")}
+                </button>
+              </form>
+              {joinErr && <p className="mt-2 text-sm text-kz-down">{joinErr}</p>}
+              {joinOk && <p className="mt-2 text-sm text-kz-up">{joinOk}</p>}
+            </div>
             <Link href="/live" className="btn-primary">{t("participant.joinLiveQuiz")}</Link>
           </div>
         </div>
-
-        {/* Borang kod kelas, dibuka butang "Enter class code". */}
-        {borangJoin && (
-          <section className="card">
-            <h2 className="section-title">{t("participant.enterClassCode")}</h2>
-            <p className="mt-1 text-[13px] text-ink-faint">{t("participant.enterClassCodeDesc")}</p>
-            <form onSubmit={onJoinClass} className="mt-4 flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                inputMode="text"
-                autoComplete="off"
-                value={joinCode}
-                onChange={e => { setJoinCode(e.target.value.toUpperCase()); setJoinErr(null); }}
-                placeholder={t("participant.classCodePlaceholder")}
-                maxLength={16}
-                aria-label={t("participant.classCode")}
-                className="input w-[180px]"
-              />
-              <button type="submit" disabled={joinBusy || !joinCode.trim()} className="btn-primary">
-                {joinBusy ? t("participant.joining") : t("participant.joinButton")}
-              </button>
-            </form>
-            {joinErr && <p className="mt-2 text-sm text-kz-down">{joinErr}</p>}
-            {joinOk && <p className="mt-2 text-sm text-kz-up">{joinOk}</p>}
-          </section>
-        )}
 
         {/* Banner sedia ada: kelas tamat, nama sijil, semakan rakan, LNA. */}
         {activeClass?.ended_at && (
@@ -448,25 +439,7 @@ export default function Page() {
             <p className="mt-1 text-sm text-ink-muted">
               {t("participant.enterClassCodeDesc")}
             </p>
-            <form onSubmit={onJoinClass} className="mt-4 flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                inputMode="text"
-                autoComplete="off"
-                value={joinCode}
-                onChange={e => { setJoinCode(e.target.value.toUpperCase()); setJoinErr(null); }}
-                placeholder={t("participant.classCodePlaceholder")}
-                maxLength={16}
-                required
-                aria-label={t("participant.classCode")}
-                className="input w-[180px]"
-              />
-              <button type="submit" disabled={joinBusy || !joinCode.trim()} className="btn-primary">
-                {joinBusy ? t("participant.joining") : t("participant.joinButton")}
-              </button>
-            </form>
-            {joinErr && <p className="mt-2 text-sm text-kz-down">{joinErr}</p>}
-            {joinOk && <p className="mt-2 text-sm text-kz-up">{joinOk}</p>}
+
           </section>
         ) : (
           <>
