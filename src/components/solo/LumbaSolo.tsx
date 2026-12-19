@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Volume2, VolumeX } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import type { TitikUkur } from "@/lib/lumba-solo";
 import { useBahasa } from "@/lib/i18n/BahasaProvider";
 import {
   bukaSoalan,
@@ -78,7 +79,7 @@ interface InfoSolo {
   leaderboard: BarisPapanUi[];
   /** KZ-UTT: mod ujian T1, T2, T3. */
   testMode: boolean;
-  measurePoint: string | null;
+  measurePoint: TitikUkur | null;
   testOpen: boolean;
   alreadyDone: boolean;
   /** KZ-UTT Fasa 4: persetujuan kajian (null jika pelan tiada teks). */
@@ -256,7 +257,8 @@ export default function LumbaSolo({ kod }: { kod: string }) {
         needLogin: json.needLogin === true,
         leaderboard: Array.isArray(json.leaderboard) ? (json.leaderboard as BarisPapanUi[]) : [],
         testMode: json.testMode === true,
-        measurePoint: typeof json.measurePoint === "string" ? json.measurePoint : null,
+        measurePoint: json.measurePoint === "T1" || json.measurePoint === "T2" || json.measurePoint === "T3"
+          ? json.measurePoint : null,
         testOpen: json.testOpen !== false,
         alreadyDone: json.alreadyDone === true,
         consent:
@@ -921,7 +923,7 @@ export default function LumbaSolo({ kod }: { kod: string }) {
               {info ? t("solo.questionsCount", { n: info.totalQuestions }) : ""}
               {info?.testMode && info.measurePoint && (
                 <span className="ml-2 inline-block text-[11px] font-bold text-violet-700 bg-violet-50 border border-violet-200 rounded-lg px-2 py-0.5">
-                  {t("solo.testBadge", { p: info.measurePoint })}
+                  {t(`solo.measure${info.measurePoint}`)}
                 </span>
               )}
             </p>

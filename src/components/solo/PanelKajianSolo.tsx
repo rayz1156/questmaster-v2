@@ -249,9 +249,9 @@ export default function PanelKajianSolo({ quizId }: { quizId: string }) {
                     <tr className="text-left text-ink-faint">
                       <th className="py-1 pr-2 font-semibold">{t("solo.nickname")}</th>
                       <th className="py-1 pr-2 font-semibold">{t("solo.statusConsent")}</th>
-                      <th className="py-1 pr-2 font-semibold">T1</th>
-                      <th className="py-1 pr-2 font-semibold">T2</th>
-                      <th className="py-1 pr-2 font-semibold">T3</th>
+                      <th className="py-1 pr-2 font-semibold">{t("solo.measureT1")}</th>
+                      <th className="py-1 pr-2 font-semibold">{t("solo.measureT2")}</th>
+                      <th className="py-1 pr-2 font-semibold">{t("solo.measureT3")}</th>
                       <th className="py-1 font-semibold">{t("solo.statusEmails")}</th>
                     </tr>
                   </thead>

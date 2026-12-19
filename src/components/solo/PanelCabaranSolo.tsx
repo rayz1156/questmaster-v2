@@ -307,7 +307,7 @@ export default function PanelCabaranSolo({ quizId }: { quizId: string }) {
                         : "bg-white text-ink border-violet-200 hover:border-violet-400"
                     }`}
                   >
-                    {titik ?? t("solo.measureClosed")}
+                    {titik ? t(`solo.measure${titik}`) : t("solo.measureClosed")}
                   </button>
                 );
               })}

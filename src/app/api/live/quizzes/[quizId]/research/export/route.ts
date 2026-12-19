@@ -90,7 +90,8 @@ export async function GET(req: NextRequest, { params }: { params: { quizId: stri
   const t2 = tetingkapT2(pelan);
   const m1 = pelan.module1_start_at ? Date.parse(pelan.module1_start_at) : null;
 
-  const baris: string[] = [LAJUR_EKSPORT.join(',')];
+  const labelTitik = { T1: 'Pre-test (T1)', T2: 'Post-test (T2)', T3: 'Follow-up (T3)' };
+  const baris: string[] = [[...LAJUR_EKSPORT, 'point_label'].join(',')];
   const teks = (v: unknown) => petikCsv(lindungFormula(String(v ?? '')));
   const nombor = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '' : String(v));
 
@@ -136,13 +137,14 @@ export async function GET(req: NextRequest, { params }: { params: { quizId: stri
           dijawab(j?.choice, j?.ms) ? '1' : '0',
           nombor(j?.ms),
           '',
+          teks(labelTitik[l.measure_point]),
         ].join(','),
       );
     });
     for (const t of tinjauan.filter((x) => x.run_id === l.id)) {
       const it = petaItem.get(t.item_id);
       baris.push(
-        [...awal, 'survey', teks(it?.code ?? t.item_id), nombor(it?.position), teks(it?.construct ?? ''), '', '1', '', String(t.value)].join(','),
+        [...awal, 'survey', teks(it?.code ?? t.item_id), nombor(it?.position), teks(it?.construct ?? ''), '', '1', '', String(t.value), teks(labelTitik[l.measure_point])].join(','),
       );
     }
   }
