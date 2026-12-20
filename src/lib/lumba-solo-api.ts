@@ -53,6 +53,8 @@ export interface KuizSolo {
   test_mode: boolean;
   /** KZ-UTT: titik pengukuran yang sedang dibuka pendidik, atau null. */
   measure_point: TitikUkur | null;
+  /** KZ-PQ: togol "Ask for phone number" untuk tetamu kuiz tanpa kelas. */
+  collect_phone: boolean;
 }
 
 interface BarisKuizDb {
@@ -64,6 +66,7 @@ interface BarisKuizDb {
   solo_code: string | null;
   solo_test_mode: boolean | null;
   solo_measure_point: string | null;
+  collect_phone?: boolean | null;
 }
 
 /**
@@ -117,7 +120,7 @@ export async function muatKuizSolo(svc: SupaService, kod: unknown): Promise<Kuiz
   if (!sahkanKodSolo(bersih)) return null;
   const { data } = await svc
     .from('qm_live_quizzes')
-    .select('id, class_id, owner_id, title, solo_enabled, solo_code, solo_test_mode, solo_measure_point')
+    .select('id, class_id, owner_id, title, solo_enabled, solo_code, solo_test_mode, solo_measure_point, collect_phone')
     .eq('solo_code', bersih)
     .maybeSingle();
   const r = (data ?? null) as BarisKuizDb | null;
@@ -130,6 +133,7 @@ export async function muatKuizSolo(svc: SupaService, kod: unknown): Promise<Kuiz
     solo_code: r.solo_code,
     test_mode: r.solo_test_mode === true,
     measure_point: sahkanTitikUkur(r.solo_measure_point),
+    collect_phone: r.collect_phone === true,
   };
 }
 
@@ -277,26 +281,26 @@ export async function ciptaLarian(
   userId: string | null,
   ipHash: string | null,
   ujian: { testMode: boolean; measurePoint: TitikUkur | null } = { testMode: false, measurePoint: null },
+  peserta: { full_name: string; email: string; phone: string | null } | null = null,
 ): Promise<{ larian: LarianSolo | null; token: string | null; sebab: 'ok' | 'kurang' | 'gagal' }> {
   const ids = await soalanIdsSerasi(svc, kuiz.id);
   if (ids.length < SOLO_MIN_SOALAN) return { larian: null, token: null, sebab: 'kurang' };
   const dipilih = kocok(ids).slice(0, SOLO_MAX_SOALAN);
 
   const token = tokenLarianBaru();
-  const { data, error } = await svc
-    .from('qm_solo_runs')
-    .insert({
-      quiz_id: kuiz.id,
-      user_id: userId,
-      nickname,
-      token_hash: hashToken(token),
-      question_ids: dipilih,
-      next_idx: 0,
-      status: 'playing',
-      ip_hash: ipHash,
-      test_mode: ujian.testMode,
-      measure_point: ujian.testMode ? ujian.measurePoint : null,
-    })
+  const larian = {
+    quiz_id: kuiz.id,
+    user_id: userId,
+    nickname,
+    token_hash: hashToken(token),
+    question_ids: dipilih,
+    ip_hash: ipHash,
+    test_mode: ujian.testMode,
+    measure_point: ujian.testMode ? ujian.measurePoint : null,
+  };
+  const { data, error } = await (peserta
+    ? svc.rpc('qm_solo_start_public', { p_run: larian, p_participant: peserta })
+    : svc.from('qm_solo_runs').insert(larian))
     .select(LAJUR_LARIAN)
     .single();
 

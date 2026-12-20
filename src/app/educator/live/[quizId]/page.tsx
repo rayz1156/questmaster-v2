@@ -55,7 +55,7 @@ interface Soalan {
   use_countdown?: boolean;
   double_points?: boolean;
 }
-interface Kuiz { id: string; class_id: string | null; title: string; description: string | null; streak_bonus?: boolean; topic_code?: string | null }
+interface Kuiz { id: string; class_id: string | null; title: string; description: string | null; streak_bonus?: boolean; topic_code?: string | null; collect_phone?: boolean }
 
 /** Baris Outcome yang dipulangkan laluan outcomes kuiz (KZ-037). */
 interface OutcomeBaris {
@@ -366,6 +366,55 @@ export default function EditorKuizLangsung() {
     }
   };
 
+  // KZ-PQ: togol "Ask for phone number" (borang masuk tetamu kuiz tanpa kelas).
+  const onTukarCollectPhone = async (v: boolean) => {
+    if (!kuiz) return;
+    const sebelum = kuiz.collect_phone;
+    setKuiz({ ...kuiz, collect_phone: v });
+    try {
+      await authedFetch("/api/live/quizzes/" + quizId, {
+        method: "PATCH",
+        body: JSON.stringify({ collect_phone: v }),
+      });
+    } catch (e) {
+      setErr(mesejRalat(e, t("live.educatorEditor.collectPhoneSaveFailed")));
+      setKuiz((semasa) => semasa?.id === quizId ? { ...semasa, collect_phone: sebelum } : semasa);
+    }
+  };
+
+  // KZ-PQ: muat turun peserta (CSV). Token Bearer, BUKAN kuki dan BUKAN
+  // credentials: 'include' (auth aplikasi ini localStorage).
+  const [muatTurunSibuk, setMuatTurunSibuk] = useState(false);
+  const muatTurunPeserta = async () => {
+    setMuatTurunSibuk(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`/api/live/quizzes/${quizId}/participants?format=csv`, {
+        credentials: "omit",
+        headers: {
+          ...(session ? { Authorization: "Bearer " + session.access_token } : {}),
+        },
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(j.error || t("live.educatorEditor.participantsDownloadFailed"));
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `quiz-participants-${quizId}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setErr(mesejRalat(e, t("live.educatorEditor.participantsDownloadFailed")));
+    } finally {
+      setMuatTurunSibuk(false);
+    }
+  };
+
   const simpanKodTopik = async () => {
     if (kodTopikDraf === null || kodTopikSibuk) return;
     const kod = normalisasiKodTopik(kodTopikDraf);
@@ -559,6 +608,28 @@ export default function EditorKuizLangsung() {
         <p className="text-[12px] text-ink-faint mt-2">
           {t("live.educatorEditor.streakBonusDesc")}
         </p>
+        {/* KZ-PQ: togol telefon untuk borang masuk tetamu kuiz tanpa kelas. */}
+        {!kuiz.class_id && (
+          <div className="mt-4 rounded-[14px] bg-violet-50 border border-violet-200 p-4">
+            <CheckRadio
+              label={t("live.educatorEditor.collectPhoneLabel")}
+              checked={kuiz.collect_phone === true}
+              onChange={(e) => onTukarCollectPhone(e.target.checked)}
+            />
+            <p className="text-[12px] text-ink-faint mt-2">
+              {t("live.educatorEditor.collectPhoneDesc")}
+            </p>
+          </div>
+        )}
+        {/* KZ-PQ: muat turun peserta (CSV) dengan token Bearer. */}
+        <div className="flex items-center justify-end mt-4">
+          <Button disabled={muatTurunSibuk} onClick={() => void muatTurunPeserta()}>
+            <span className="inline-flex items-center gap-2">
+              <Download className="w-4 h-4" />
+              {muatTurunSibuk ? t("live.educatorEditor.participantsDownloading") : t("live.educatorEditor.downloadParticipants")}
+            </span>
+          </Button>
+        </div>
       </Card>
 
       {/* KZ-037: kad Outcome yang dinilai; guru memilih Outcome bagi seluruh kuiz. */}

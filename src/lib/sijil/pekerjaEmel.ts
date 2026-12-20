@@ -267,7 +267,8 @@ async function hantarBaris(
     return h.hasil === 'sent' ? { hasil: 'sent', lampiran: false } : { hasil: 'cancelled', lampiran: false, sebab: h.sebab };
   }
   type Sijil = {
-    id: string; code: string; class_id: string; template_id: string; participant_id: string;
+    id: string; code: string; class_id: string; template_id: string; participant_id: string | null;
+    quiz_participant_id: string | null;
     name_snapshot: string; program_snapshot: string; issued_at: string | null; pdf_path: string | null; revoked_at: string | null;
   };
   let sijil: Sijil | null = null;
@@ -276,7 +277,7 @@ async function hantarBaris(
   if (b.certificate_id) {
     const { data, error: sijilErr } = await svc
       .from('qm_certificates')
-      .select('id, code, class_id, template_id, participant_id, name_snapshot, program_snapshot, issued_at, pdf_path, revoked_at')
+      .select('id, code, class_id, template_id, participant_id, quiz_participant_id, name_snapshot, program_snapshot, issued_at, pdf_path, revoked_at')
       .eq('id', b.certificate_id)
       .maybeSingle();
     if (sijilErr) throw ralatSementara(`Certificate lookup failed: ${sijilErr.message}`);
@@ -285,7 +286,9 @@ async function hantarBaris(
     participantId = sijil.participant_id;
     templateId = sijil.template_id;
   }
-  if (!participantId) return { hasil: 'cancelled', lampiran: false };
+  if (!participantId && !(sijil && sijil.quiz_participant_id)) {
+    return { hasil: 'cancelled', lampiran: false };
+  }
 
   // name_request: peserta mesti masih ahli kelas.
   if (b.kind === 'name_request') {
@@ -299,9 +302,22 @@ async function hantarBaris(
     if (!ahli) return { hasil: 'cancelled', lampiran: false };
   }
 
-  const { data: pengguna, error: penggunaErr } = await svc.auth.admin.getUserById(String(participantId));
-  if (penggunaErr && penggunaErr.status !== 404) throw ralatSementara(`User lookup failed: ${penggunaErr.message}`);
-  const emel = pengguna?.user?.email ?? '';
+  // KZ-PQ: sijil peserta kuiz tanpa kelas tiada profil; e-mel penerima
+  // diambil daripada qm_quiz_participants (baris yang dirujuk sijil).
+  let emel = '';
+  if (participantId) {
+    const { data: pengguna, error: penggunaErr } = await svc.auth.admin.getUserById(String(participantId));
+    if (penggunaErr && penggunaErr.status !== 404) throw ralatSementara(`User lookup failed: ${penggunaErr.message}`);
+    emel = pengguna?.user?.email ?? '';
+  } else if (sijil?.quiz_participant_id) {
+    const { data: qp, error: qpErr } = await svc
+      .from('qm_quiz_participants')
+      .select('email')
+      .eq('id', sijil.quiz_participant_id)
+      .maybeSingle();
+    if (qpErr) throw ralatSementara(`Quiz participant lookup failed: ${qpErr.message}`);
+    emel = qp?.email ?? '';
+  }
   if (adalahEmelSintetik(emel)) return { hasil: 'cancelled', lampiran: false, sebab: 'synthetic_email' };
   if (!emel || !RE_EMEL.test(emel)) {
     const e = new Error('No valid email address for this participant.') as Error & { responseCode?: number };
@@ -317,6 +333,7 @@ async function hantarBaris(
   }
 
   if (b.kind === 'transcript') {
+    if (!participantId) return { hasil: 'cancelled', lampiran: false };
     const trk = await sediaTranskripEmel(svc, b, participantId, 0)
       .catch(e => { throw ralatSementara(e instanceof Error ? e.message : 'Transcript unavailable'); });
     if (!trk) return { hasil: 'cancelled', lampiran: false };
@@ -346,8 +363,10 @@ async function hantarBaris(
     }
   }
 
+  // Transkrip hanya bagi peserta kelas (ada profil); sijil peserta kuiz
+  // tanpa kelas dihantar tanpa transkrip (KZ-PQ).
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kuizen.fun').replace(/\/$/, '');
-  const trk = b.kind === 'certificate' && b.include_transcript
+  const trk = b.kind === 'certificate' && b.include_transcript && participantId
     ? await sediaTranskripEmel(svc, b, participantId, saizSijil, siteUrl + '/participant/certificates')
       .catch(e => {
         if (b.attempts < MAX_CUBAAN) {
@@ -395,12 +414,13 @@ async function hantarBaris(
   isi = isi.replace(/\{hari\}/g, String(b.name_link_days ?? 30));
 
   // Pautan nama: name_request sentiasa; certificate bila diminta atau bila
-  // templat memakai {pautan_kemaskini_nama}. name_updated tidak pernah.
+  // Pautan kemaskini nama memerlukan profil peserta; sijil peserta kuiz
+  // tanpa kelas dihantar tanpa pautan itu (KZ-PQ).
   let pautanNama = '';
-  const perluPautan =
-    b.kind === 'name_request' ||
-    (b.kind === 'certificate' && (b.name_link_purpose === 'after_issue' || gunaPautanNama(subjek, isi)));
-  if (perluPautan) {
+  const perluPautan = (participantId !== null) &&
+    (b.kind === 'name_request' ||
+    (b.kind === 'certificate' && (b.name_link_purpose === 'after_issue' || gunaPautanNama(subjek, isi))));
+  if (perluPautan && participantId !== null) {
     pautanNama = await ciptaTokenNama(svc, { ...b, name_link_purpose: b.kind === 'name_request' ? 'before_issue' : 'after_issue' }, participantId, sijil?.id ?? null, templateId);
     // Templat tanpa pemboleh ubah pautan: tambah perenggan pautan di hujung.
     if (isi && !gunaPautanNama(isi)) {

@@ -9,7 +9,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import type { User } from '@supabase/supabase-js';
-import { requireUser } from '@/lib/supabase-route';
+import { bearerFromReq, getServiceSupabase, requireUser } from '@/lib/supabase-route';
 
 type SupaClient = Awaited<ReturnType<typeof requireUser>>['supa'];
 
@@ -27,6 +27,8 @@ export interface LiveQuizRow {
   title: string; description: string | null; created_at: string;
   streak_bonus?: boolean;
   topic_code?: string | null;
+  /** KZ-PQ: togol "Ask for phone number" untuk tetamu kuiz tanpa kelas. */
+  collect_phone?: boolean;
 }
 export interface LiveQuestionRow {
   id: string; quiz_id: string; order_idx: number; prompt: string;
@@ -270,6 +272,14 @@ export async function namaBerdaftar(
   userId: string,
   emel: string | null | undefined = null,
 ): Promise<string | null> {
+  return potongNama(await namaPenuhBerdaftar(supa, userId, emel));
+}
+
+export async function namaPenuhBerdaftar(
+  supa: SupaClient,
+  userId: string,
+  emel?: string | null,
+): Promise<string | null> {
   const { data: profil } = await supa
     .from('qm_profiles')
     .select('display_name')
@@ -277,10 +287,8 @@ export async function namaBerdaftar(
     .limit(1)
     .maybeSingle();
   const emelSahih = typeof emel === 'string' && emel.includes('@') ? emel : '';
-  return (
-    potongNama(profil?.display_name) ??
-    (emelSahih ? potongNama(emelSahih.split('@')[0]) : null)
-  );
+  const nama = profil?.display_name?.trim() || emelSahih.split('@')[0];
+  return nama.slice(0, 120) || null;
 }
 
 export interface KeahlianKelas {
@@ -381,7 +389,7 @@ export async function requireQuizHost(
 
   const { data: quiz } = (await auth.supa
     .from('qm_live_quizzes')
-    .select('id, class_id, owner_id, title, description, created_at, streak_bonus, topic_code')
+    .select('id, class_id, owner_id, title, description, created_at, streak_bonus, topic_code, collect_phone')
     .eq('id', quizId)
     .maybeSingle()) as { data: LiveQuizRow | null };
   if (!quiz) {
@@ -842,4 +850,26 @@ export function parseQuizCsv(text: string): { questions: ParsedCsvQuestion[]; er
     });
   }
   return { questions: errors.length ? [] : questions, errors };
+}
+
+/** Butiran peserta hanya boleh diakses oleh pemilik kuiz atau admin aktif. */
+export async function requireQuizParticipantOwner(req: NextRequest, quizId: string) {
+  if (!bearerFromReq(req)) {
+    return { response: NextResponse.json({ error: 'Not authed' }, { status: 401 }) } as const;
+  }
+  const auth = await requireUser(req);
+  if (auth.response || !auth.user) {
+    return { response: auth.response ?? NextResponse.json({ error: 'Not authed' }, { status: 401 }) } as const;
+  }
+  const svc = getServiceSupabase();
+  const { data: quiz } = await svc.from('qm_live_quizzes')
+    .select('owner_id').eq('id', quizId).maybeSingle();
+  if (!quiz) {
+    return { response: NextResponse.json({ error: 'Quiz not found.' }, { status: 404 }) } as const;
+  }
+  const admin = await isLiveAdmin(auth.supa, auth.user.id);
+  if (quiz.owner_id !== auth.user.id && !admin) {
+    return { response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) } as const;
+  }
+  return { response: null, user: auth.user, supa: auth.supa, svc, admin } as const;
 }

@@ -8,6 +8,7 @@ import {
   papanSolo,
   semakMasukSolo,
 } from '@/lib/lumba-solo-api';
+import { namaBerdaftar } from '@/lib/live-quiz';
 import { topengPapan, type TitikUkur } from '@/lib/lumba-solo';
 import { muatPelan, muatPersetujuan, perluPersetujuan, titikUntukPeserta } from '@/lib/kajian-solo-api';
 
@@ -42,8 +43,10 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
   // dan teks persetujuan kajian jika belum diputuskan.
   let titik: TitikUkur | null = kuiz.measure_point;
   let consent: { required: boolean; text: string | null; version: number } | null = null;
+  // KZ-PQ: semak masuk sentiasa dijalankan supaya borang masuk tetamu kuiz
+  // tanpa kelas boleh diisi awal dengan nama dan e-mel akaun.
+  const masuk = await semakMasukSolo(req, svc, kuiz);
   if (kuiz.class_id || kuiz.test_mode) {
-    const masuk = await semakMasukSolo(req, svc, kuiz);
     if (kuiz.class_id && masuk.response) papan = topengPapan(papan);
     needLogin = masuk.keputusan === 'perlu_log_masuk' || (kuiz.test_mode && !masuk.user);
     // KZ-UTT: beritahu klien jika pengguna sudah menamatkan titik semasa.
@@ -65,6 +68,11 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
     }
   }
 
+  // KZ-PQ: nama dan e-mel akaun (data sendiri) untuk mengisi awal borang
+  // masuk tetamu kuiz tanpa kelas.
+  const emelSendiri = masuk.user?.email && masuk.user.email.includes('@') ? masuk.user.email : null;
+  const namaSendiri = !kuiz.class_id && masuk.user ? await namaBerdaftar(svc, masuk.user.id, masuk.user.email) : null;
+
   return NextResponse.json({
     title: kuiz.title,
     totalQuestions: ids.length,
@@ -76,5 +84,10 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
     testOpen: !kuiz.test_mode || titik !== null,
     alreadyDone,
     consent,
+    // KZ-PQ: borang masuk tetamu kuiz tanpa kelas.
+    classQuiz: !!kuiz.class_id,
+    collectPhone: kuiz.collect_phone,
+    guestName: namaSendiri,
+    guestEmail: kuiz.class_id ? null : emelSendiri,
   });
 }

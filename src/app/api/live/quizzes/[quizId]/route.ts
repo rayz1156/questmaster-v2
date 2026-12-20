@@ -53,6 +53,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { quizId: st
     }
     patch.streak_bonus = body.streak_bonus;
   }
+  // KZ-PQ: togol "Ask for phone number" (borang masuk tetamu kuiz tanpa kelas).
+  if (body.collect_phone !== undefined) {
+    if (typeof body.collect_phone !== 'boolean') {
+      return ralatJson('collect_phone must be true or false.', 400);
+    }
+    patch.collect_phone = body.collect_phone;
+  }
   if (Object.keys(patch).length === 0) {
     return ralatJson('No fields to update.', 400);
   }
@@ -61,7 +68,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { quizId: st
     .from('qm_live_quizzes')
     .update(patch)
     .eq('id', params.quizId)
-    .select('id, class_id, owner_id, title, description, created_at, streak_bonus, topic_code')
+    .select('id, class_id, owner_id, title, description, created_at, streak_bonus, topic_code, collect_phone')
     .single();
 
   if (kodTopikPendua(error)) {

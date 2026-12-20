@@ -1990,6 +1990,14 @@ export const en = {
       streakBonusLabel: 'Answer streak bonus',
       streakBonusDesc:
         'Extra points for correct answers back to back: +100 on the second in a row, +200 on the third, rising to +500. A wrong answer, a skipped question or running out of time resets the streak. The setting is fixed when a session starts, so changing it mid-game is safe.',
+      // KZ-PQ: butiran peserta kuiz awam (kuiz tanpa kelas).
+      collectPhoneLabel: 'Ask for phone number',
+      collectPhoneDesc:
+        'Guests joining this quiz without a class will be asked for a phone number (required when on). Name and email are always required.',
+      collectPhoneSaveFailed: 'Could not save the phone number setting.',
+      downloadParticipants: 'Download participants (CSV)',
+      participantsDownloading: 'Preparing…',
+      participantsDownloadFailed: 'Could not download the participants list.',
       outcomeTitle: 'Outcomes assessed',
       outcomeShareClass: 'Share this quiz with a class to choose Outcomes.',
       outcomeNone: 'This class has no Outcomes yet. ',
@@ -2125,6 +2133,12 @@ export const en = {
       joiningAs: 'Joining as',
       chooseName: 'Choose your player name.',
       namePlaceholder: 'Player name',
+      // KZ-PQ: borang masuk tetamu kuiz tanpa kelas.
+      fullNamePlaceholder: 'Full name',
+      emailPlaceholder: 'Email address',
+      phonePlaceholder: 'Phone number',
+      emailRequired: 'A valid email address is required.',
+      phoneRequired: 'A valid phone number is required (8 to 20 characters).',
       joining: 'Joining…',
       connecting: 'Connecting to session {kod}…',
       leaveSession: 'Leave session',
@@ -3479,6 +3493,15 @@ export const en = {
     loginButton: 'Sign in',
     nickname: 'Player name',
     nicknamePlaceholder: 'Your name',
+    // KZ-PQ: borang masuk tetamu kuiz tanpa kelas.
+    fullName: 'Full name',
+    fullNamePlaceholder: 'Your full name',
+    email: 'Email address',
+    emailPlaceholder: 'you@example.com',
+    phone: 'Phone number',
+    phonePlaceholder: '+60 12-345 6789',
+    emailRequired: 'A valid email address is required.',
+    phoneRequired: 'A valid phone number is required (8 to 20 characters).',
     starting: 'Starting...',
     startButton: 'Start Race',
     chooseVehicle: 'Choose your game',

@@ -9,6 +9,7 @@ import RacePlayer, { type SoalanLumba } from "@/components/RacePlayer";
 import BossPlayer, { type SoalanRaksasa } from "@/components/BossPlayer";
 import { supabase } from "@/lib/supabase";
 import { useBahasa } from "@/lib/i18n/BahasaProvider";
+import { sahEmel, sahTelefon } from "@/lib/peserta-kuiz";
 
 interface Pilihan { key: string; text: string }
 // Soalan dalam cache klien (daripada laluan /questions, tiada correct_key).
@@ -70,6 +71,12 @@ export default function SkrinMainLangsung() {
   const [adaSesi, setAdaSesi] = useState(false);
   const [ahli, setAhli] = useState(false);
   const [kodRalatMasuk, setKodRalatMasuk] = useState<string | null>(null);
+  // KZ-PQ: borang masuk tetamu kuiz tanpa kelas meminta nama penuh, e-mel
+  // (dan telefon bila togol pendidik "Ask for phone number" dihidupkan).
+  const [collectPhone, setCollectPhone] = useState(false);
+  const [emel, setEmel] = useState("");
+  const [telefon, setTelefon] = useState("");
+  const [emelAkaun, setEmelAkaun] = useState<string | null>(null);
 
   const [keadaan, setKeadaan] = useState<Keadaan | null>(null);
   const [papan, setPapan] = useState<BarisPapan[] | null>(null);
@@ -181,6 +188,11 @@ export default function SkrinMainLangsung() {
           setKuizKelas(j?.classQuiz === true);
           setAhli(j?.member === true);
           setNamaBerdaftar(nama);
+          // KZ-PQ: togol telefon pendidik dan isi awal e-mel daripada akaun.
+          setCollectPhone(j?.collectPhone === true);
+          const emelAkaunBaru = typeof j?.email === "string" && j.email ? j.email : null;
+          setEmelAkaun(emelAkaunBaru);
+          if (emelAkaunBaru && !emel) setEmel(emelAkaunBaru);
           if (nama) setNama(nama);
         }
       } catch {
@@ -265,9 +277,28 @@ export default function SkrinMainLangsung() {
     e.preventDefault();
     setErr(null);
     const bersih = nama.trim();
-    if (bersih.length < 1 || bersih.length > 24) {
+    const tanpaKelas = kuizKelas === false;
+    if (!namaBerdaftar && (bersih.length < 1 || bersih.length > (tanpaKelas ? 120 : 24))) {
       setErr(t("live.play.nameLength"));
       return;
+    }
+    // KZ-PQ: kuiz tanpa kelas, butiran tetamu disemak di pelayan juga; semakan
+    // klien di sini supaya ralat jelas tanpa pusingan ke pelayan.
+    const badan: Record<string, string> = { nickname: bersih };
+    if (tanpaKelas) {
+      if (!namaBerdaftar && !sahEmel(emel)) {
+        setErr(t("live.play.emailRequired"));
+        return;
+      }
+      badan.full_name = bersih;
+      badan.email = emel.trim();
+      if (collectPhone) {
+        if (!sahTelefon(telefon)) {
+          setErr(t("live.play.phoneRequired"));
+          return;
+        }
+        badan.phone = telefon.trim();
+      }
     }
     setBusy(true);
     try {
@@ -278,7 +309,7 @@ export default function SkrinMainLangsung() {
         fetch(`/api/live/play/${kod}/join`, {
           method: "POST",
           headers: { "content-type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ nickname: bersih }),
+          body: JSON.stringify(badan),
         });
       let r = await hantarJoin(ses.data.session?.access_token ?? null);
       // KZ-050: 401 sedangkan pengguna ada sesi log masuk bermakna token
@@ -399,16 +430,42 @@ export default function SkrinMainLangsung() {
               )}
               <form onSubmit={onSertai}>
                 <input
-                  className="input w-full mb-3"
-                  placeholder={t("live.play.namePlaceholder")}
-                  maxLength={24}
+                  className="input w-full mb-3 rounded-xl"
+                  // KZ-PQ: kuiz tanpa kelas, nama itu nama penuh peserta.
+                  placeholder={kuizKelas === false && !berdaftar ? t("live.play.fullNamePlaceholder") : t("live.play.namePlaceholder")}
+                  maxLength={kuizKelas === false ? 120 : 24}
                   value={nama}
                   disabled={berdaftar}
                   onChange={(e) => setNama(e.target.value)}
                   autoFocus
                 />
+                {/* KZ-PQ: e-mel wajib bagi tetamu kuiz tanpa kelas. */}
+                {kuizKelas === false && (
+                  <>
+                    {!berdaftar && <input
+                      className="input w-full mb-3 rounded-xl"
+                      type="email"
+                      inputMode="email"
+                      placeholder={t("live.play.emailPlaceholder")}
+                      maxLength={254}
+                      value={emel}
+                      onChange={(e) => setEmel(e.target.value)}
+                    />}
+                    {collectPhone && (
+                      <input
+                        className="input w-full mb-3 rounded-xl"
+                        type="tel"
+                        inputMode="tel"
+                        placeholder={t("live.play.phonePlaceholder")}
+                        maxLength={20}
+                        value={telefon}
+                        onChange={(e) => setTelefon(e.target.value)}
+                      />
+                    )}
+                  </>
+                )}
                 {err && <div className="text-xs text-red-600 mb-2">{err}</div>}
-                <button type="submit" disabled={busy} className="btn-primary w-full py-2">
+                <button type="submit" disabled={busy} className="btn-primary w-full py-2 bg-gradient-to-r from-violet-600 to-indigo-600">
                   {busy ? t("live.play.joining") : t("common.join")}
                 </button>
               </form>

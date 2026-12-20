@@ -26,8 +26,9 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { getServiceSupabase, getRouteSupabase, bearerFromReq } from '@/lib/supabase-route';
-import { namaBerdaftar, ahliKelas, keputusanMasuk, potongNama } from '@/lib/live-quiz';
+import { namaBerdaftar, namaPenuhBerdaftar, ahliKelas, keputusanMasuk, potongNama } from '@/lib/live-quiz';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { sahEmel, sahTelefon } from '@/lib/peserta-kuiz';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,7 +43,7 @@ interface SessionRow {
   quiz_id: string | null;
 }
 
-interface JoinRpcRow { player_id: string; player_token: string }
+interface JoinRpcRow { player_id: string; player_token: string; nickname?: string }
 
 interface JoinError { code?: string; message: string }
 
@@ -78,10 +79,17 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
     return ralatJson('Request body too large.', 413);
   }
   let nickname = '';
+  // KZ-PQ: butiran tetamu kuiz tanpa kelas (nama penuh, e-mel, telefon).
+  let fullName = '';
+  let emelBadan = '';
+  let telefonBadan = '';
   if (raw.trim() !== '') {
     try {
-      const body = JSON.parse(raw) as { nickname?: unknown };
+      const body = JSON.parse(raw) as { nickname?: unknown; full_name?: unknown; email?: unknown; phone?: unknown };
       if (typeof body?.nickname === 'string') nickname = body.nickname.trim();
+      if (typeof body?.full_name === 'string') fullName = body.full_name.trim().replace(/\s+/g, ' ');
+      if (typeof body?.email === 'string') emelBadan = body.email.trim();
+      if (typeof body?.phone === 'string') telefonBadan = body.phone.trim();
     } catch {
       // Badan bukan JSON: ralat yang jujur, bukan "nama mesti 1 hingga 24".
       return ralatJson('Invalid request body.', 400);
@@ -107,14 +115,17 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   // Kelas kuiz sesi ini dicari SEBELUM sebarang logik nama (V2-012):
   // keahlian kelas menentukan sama ada sesi ini terbuka kepada tetamu.
   let classId: string | null = null;
+  let collectPhone = false;
   if (session.quiz_id) {
-    const { data: quiz } = await supa
+    const { data: quiz, error: quizError } = await supa
       .from('qm_live_quizzes')
-      .select('class_id')
+      .select('class_id, collect_phone')
       .eq('id', session.quiz_id)
       .limit(1)
       .maybeSingle();
+    if (quizError || !quiz) return ralatJson('Could not read quiz settings.', 503);
     classId = (quiz?.class_id as string | null | undefined) || null;
+    collectPhone = (quiz?.collect_phone as boolean | null | undefined) === true;
   }
 
   // Identiti berdaftar daripada Bearer (pilihan). Email datang bersama token
@@ -150,12 +161,42 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
     return ralatJson('Join the class first to play this quiz.', 403, { code: 'NOT_CLASS_MEMBER' });
   }
 
+  // Sahkan butiran peserta kuiz tanpa kelas sebelum memulakan kemasukan.
+  const tanpaKelas = !classId;
+  let emelPeserta: string | null = null;
+  let telefonPeserta: string | null = null;
+  if (tanpaKelas) {
+    // Pengguna log masuk: e-mel daripada akaun (token), bukan daripada badan.
+    emelPeserta = sahEmel(user ? user.email : emelBadan);
+    if (user) fullName = (await namaPenuhBerdaftar(supa, user.id, user.email)) ?? '';
+    if (!emelPeserta) {
+      return ralatJson('A valid email address is required.', 400);
+    }
+    if (!user) {
+      if (!fullName || fullName.length > 120) {
+        return ralatJson('Your full name is required (120 characters or fewer).', 400);
+      }
+    }
+    if (collectPhone) {
+      telefonPeserta = sahTelefon(telefonBadan);
+      if (!telefonPeserta) {
+        return ralatJson(
+          'A valid phone number is required (8 to 20 characters: digits, +, space or hyphen).',
+          400,
+        );
+      }
+    }
+  }
+
   // Kuiz kelas dan ahli: nama berdaftar (V2-007). Jika profil belum ada nama
   // (tiada display_name dan tiada email pada token), guna nickname daripada
   // badan supaya pengguna tetap boleh bermain dan markah tetap dipautkan.
+  // KZ-PQ: pada kuiz tanpa kelas, pengguna log masuk turut dipautkan ke
+  // baris pemain (nama daripada akaun, jatuh ke nama penuh tetamu).
   let daftar: { userId: string; nama: string } | null = null;
-  if (keputusan === 'ahli' && user) {
-    const nama = (await namaBerdaftar(supa, user.id, user.email)) || potongNama(nickname);
+  if (user && (keputusan === 'ahli' || tanpaKelas)) {
+    const nama = (tanpaKelas ? potongNama(fullName) : await namaBerdaftar(supa, user.id, user.email))
+      || potongNama(nickname);
     if (nama) {
       daftar = { userId: user.id, nama };
     } else {
@@ -166,7 +207,7 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   // Sambung semula: baris sedia ada milik pengguna yang sama dalam sesi ini.
   // player_token dipulangkan HANYA kepada pemilik yang sama (sudah disahkan
   // melalui Bearer), jadi tiada token pemain lain terdedah.
-  if (daftar) {
+  if (daftar && !tanpaKelas) {
     const { data: sedia } = await supa
       .from('qm_live_players')
       .select('id, player_token, nickname')
@@ -185,10 +226,10 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
     }
   }
 
-  const namaMain = daftar ? daftar.nama : nickname;
+  const namaMain = daftar ? daftar.nama : (tanpaKelas && fullName ? potongNama(fullName) : null) || nickname;
   // Had 1 hingga 24 aksara hanya untuk nama bebas; nama berdaftar sentiasa
   // sah (dipotong 24) dan badan permintaan boleh kosong sama sekali.
-  if (!daftar && (nickname.length < 1 || nickname.length > 24)) {
+  if (!daftar && (namaMain.length < 1 || namaMain.length > 24)) {
     return ralatJson('A player name must be 1 to 24 characters.', 400);
   }
 
@@ -202,20 +243,23 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
     cubaan = [namaMain];
     for (let i = 2; i <= 9; i++) cubaan.push(namaAkhiran(namaMain, i));
   } else {
-    cubaan = [nickname];
+    cubaan = [namaMain];
   }
 
   let joined: JoinRpcRow[] | null = null;
   let joinError: JoinError | null = null;
   let namaDigunakan = namaMain;
   for (const calon of cubaan) {
-    const r = (await supa.rpc('qm_live_join_player', {
-      p_session_id: session.id,
-      p_nickname: calon,
-    })) as { data: JoinRpcRow[] | null; error: JoinError | null };
+    const args = { p_session_id: session.id, p_nickname: calon };
+    const r = (await (tanpaKelas && emelPeserta
+      ? supa.rpc('qm_live_join_public', {
+          ...args, p_user: user?.id ?? null, p_name: fullName,
+          p_email: emelPeserta, p_phone: telefonPeserta,
+        })
+      : supa.rpc('qm_live_join_player', args))) as { data: JoinRpcRow[] | null; error: JoinError | null };
     joined = r.data;
     joinError = r.error;
-    namaDigunakan = calon;
+    namaDigunakan = r.data?.[0]?.nickname ?? calon;
     if (!joinError) break;
     // Cuma nama diambil: pengguna berdaftar boleh cuba akhiran seterusnya.
     if (joinError.code === 'LV009' && daftar) continue;
@@ -240,7 +284,7 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
 
   // Kaitkan baris pemain yang BARU dicipta dengan pengguna berdaftar
   // (user_id masih null, lihat syarat .is). Service role, baris ini sahaja.
-  if (daftar) {
+  if (daftar && !tanpaKelas) {
     const upd = await supa
       .from('qm_live_players')
       .update({ user_id: daftar.userId })

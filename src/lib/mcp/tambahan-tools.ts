@@ -1950,4 +1950,85 @@ export const TOOLS_TAMBAHAN: ToolDef[] = [
       return callApi(s.accessToken, `/api/peer-rounds/${roundId}/ratings`, { method: "POST", body: { ratings: args.ratings } });
     },
   },
+
+  // === Peserta kuiz awam (KZ-PQ): butiran tetamu kuiz tanpa kelas ===
+  {
+    name: "list_quiz_participants",
+    title: "Senarai peserta kuiz",
+    description:
+      "Senarai peserta satu kuiz live/solo yang direkod daripada borang masuk tetamu " +
+      "(qm_quiz_participants): nama penuh, e-mel, telefon, mod (live/solo), kod sesi, " +
+      "markah dan masa kemasukan. Kebenaran disemak oleh laluan aplikasi: hanya pemilik " +
+      "kuiz, pendidik kelas kuiz atau admin.",
+    roles: STAFF,
+    write: false,
+    inputSchema: {
+      type: "object",
+      properties: { quiz_id: { type: "string", description: "UUID kuiz" } },
+      required: ["quiz_id"],
+    },
+    handler: async (args, s) =>
+      callApi(s.accessToken, `/api/live/quizzes/${wajib(args, "quiz_id")}/participants`),
+  },
+  {
+    name: "export_quiz_participants_csv",
+    title: "Eksport peserta kuiz (CSV)",
+    description:
+      "Eksport senarai peserta kuiz (qm_quiz_participants) sebagai teks CSV dengan " +
+      "pengepala Name, Email, Phone, Mode, Session, Score, Joined at. Sel diloloskan " +
+      "selamat untuk Excel (petikan, koma, baris baharu, awalan ' bagi sel yang mungkin " +
+      "ditafsir formula). Kebenaran: pemilik kuiz, pendidik kelas kuiz atau admin.",
+    roles: STAFF,
+    write: false,
+    inputSchema: {
+      type: "object",
+      properties: { quiz_id: { type: "string", description: "UUID kuiz" } },
+      required: ["quiz_id"],
+    },
+    handler: async (args, s) => {
+      const r = await callApiText(
+        s.accessToken,
+        `/api/live/quizzes/${wajib(args, "quiz_id")}/participants?format=csv`,
+      );
+      return { filename: r.filename, csv: r.text };
+    },
+  },
+  {
+    name: "issue_quiz_certificates",
+    title: "Keluarkan sijil peserta kuiz",
+    description:
+      "Keluarkan sijil kepada peserta kuiz tanpa kelas (penerima ialah baris " +
+      "qm_quiz_participants; nama dan e-mel dari situ). Tanpa confirm: pratonton " +
+      "(nama, e-mel, already_issued, amaran nama) dengan summary_only untuk ringkasan. " +
+      "Dengan confirm: true, sijil dikeluarkan kepada participant_ids yang diberi (atau " +
+      "semua yang belum menerima) dan PDF dijana. Templat mesti milik kelas yang " +
+      "pemanggil pendidiknya; class_id templat dipulangkan sebagai email_class_id, " +
+      "guna ia dengan email_certificates untuk menghantar e-mel sijil.",
+    roles: STAFF,
+    write: true,
+    inputSchema: {
+      type: "object",
+      properties: {
+        quiz_id: { type: "string", description: "UUID kuiz" },
+        template_id: { type: "string", description: "UUID templat sijil" },
+        participant_ids: { type: "array", items: { type: "string" }, description: "Pilihan; id baris qm_quiz_participants (maksimum 50)" },
+        summary_only: { type: "boolean", description: "Pratonton ringkas: kiraan sahaja" },
+        confirm: { type: "boolean", description: "Wajib true untuk mengeluarkan sebenar" },
+      },
+      required: ["quiz_id", "template_id"],
+    },
+    handler: async (args, s) => {
+      const body: Record<string, unknown> = {
+        template_id: wajib(args, "template_id"),
+        confirm: args.confirm === true,
+      };
+      if (Array.isArray(args.participant_ids)) body.participant_ids = args.participant_ids;
+      if (args.summary_only === true) body.summary_only = true;
+      return callApi(
+        s.accessToken,
+        `/api/live/quizzes/${wajib(args, "quiz_id")}/certificates/issue`,
+        { method: "POST", body },
+      );
+    },
+  },
 ];

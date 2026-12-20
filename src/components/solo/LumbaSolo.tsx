@@ -17,6 +17,7 @@ import { Volume2, VolumeX } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { TitikUkur } from "@/lib/lumba-solo";
 import { useBahasa } from "@/lib/i18n/BahasaProvider";
+import { sahEmel, sahTelefon } from "@/lib/peserta-kuiz";
 import {
   bukaSoalan,
   ciptaKeadaanLumba,
@@ -84,6 +85,11 @@ interface InfoSolo {
   alreadyDone: boolean;
   /** KZ-UTT Fasa 4: persetujuan kajian (null jika pelan tiada teks). */
   consent: { required: boolean; text: string | null; version: number } | null;
+  /** KZ-PQ: borang masuk tetamu kuiz tanpa kelas. */
+  classQuiz: boolean;
+  collectPhone: boolean;
+  guestName: string | null;
+  guestEmail: string | null;
 }
 
 /** KZ-UTT Fasa 4: titik daripada pautan e-mel susulan (?titik=T2 atau T3). */
@@ -170,6 +176,10 @@ export default function LumbaSolo({ kod }: { kod: string }) {
   const [ditanda, setDitanda] = useState(false);
   const [ralat, setRalat] = useState<string | null>(null);
   const [nickname, setNickname] = useState("");
+  // KZ-PQ: borang masuk tetamu kuiz tanpa kelas meminta e-mel (dan telefon
+  // bila togol pendidik dihidupkan).
+  const [emel, setEmel] = useState("");
+  const [telefon, setTelefon] = useState("");
   const [bisu, setBisu] = useState(false);
   const [sibuk, setSibuk] = useState(false);
   const [keputusan, setKeputusan] = useState<KeputusanLarian | null>(null);
@@ -269,6 +279,20 @@ export default function LumbaSolo({ kod }: { kod: string }) {
                 version: Number(json.consent.version) || 1,
               }
             : null,
+        // KZ-PQ: borang masuk tetamu kuiz tanpa kelas.
+        classQuiz: json.classQuiz === true,
+        collectPhone: json.collectPhone === true,
+        guestName: typeof json.guestName === "string" && json.guestName ? json.guestName : null,
+        guestEmail: typeof json.guestEmail === "string" && json.guestEmail ? json.guestEmail : null,
+      });
+      // KZ-PQ: isi awal nama dan e-mel daripada akaun (pengguna log masuk).
+      setNickname((n) => {
+        if (!n && json.guestName) return json.guestName;
+        return n;
+      });
+      setEmel((e) => {
+        if (!e && json.guestEmail) return json.guestEmail;
+        return e;
       });
       setPapanSegar(Array.isArray(json.leaderboard) ? (json.leaderboard as BarisPapanUi[]) : []);
       setFasa("maklumat");
@@ -284,6 +308,18 @@ export default function LumbaSolo({ kod }: { kod: string }) {
 
   /** Mula larian baharu (atau main semula). */
   const mulaLumba = useCallback(async (): Promise<void> => {
+    // KZ-PQ: semakan klien butiran tetamu kuiz tanpa kelas; pelayan menyemak
+    // semula. Nama penuh ialah medan nama itu sendiri.
+    if (info?.classQuiz === false) {
+      if (!info.guestName && (!nickname.trim() || !sahEmel(emel))) {
+        setRalat(t("solo.emailRequired"));
+        return;
+      }
+      if (info.collectPhone && !sahTelefon(telefon)) {
+        setRalat(t("solo.phoneRequired"));
+        return;
+      }
+    }
     setSibuk(true);
     setRalat(null);
     setBalasan(null);
@@ -293,7 +329,18 @@ export default function LumbaSolo({ kod }: { kod: string }) {
       const res = await fetch(`/api/solo/${encodeURIComponent(kod)}/start`, {
         method: "POST",
         headers: { ...h, "content-type": "application/json" },
-        body: JSON.stringify({ nickname, titik: titikDariUrl() }),
+        body: JSON.stringify({
+          nickname,
+          titik: titikDariUrl(),
+          // KZ-PQ: butiran tetamu kuiz tanpa kelas.
+          ...(info?.classQuiz === false
+            ? {
+                full_name: nickname,
+                email: emel.trim(),
+                ...(info.collectPhone ? { phone: telefon.trim() } : {}),
+              }
+            : {}),
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -333,7 +380,7 @@ export default function LumbaSolo({ kod }: { kod: string }) {
     } finally {
       setSibuk(false);
     }
-  }, [kod, nickname, pengepala, t, muatInfo]);
+  }, [kod, nickname, pengepala, t, muatInfo, info, emel, telefon]);
 
   /** KZ-UTT Fasa 4: rekod keputusan persetujuan kajian, kemudian muat semula maklumat. */
   const putuskanPersetujuan = useCallback(
@@ -998,17 +1045,51 @@ export default function LumbaSolo({ kod }: { kod: string }) {
                     ))}
                   </div>
                 </div>
-                {!info?.testMode && (
+                {!info?.testMode && (info?.classQuiz !== false || !info.guestName) && (
                 <label className="block">
-                  <span className="text-[12px] font-semibold text-ink">{t("solo.nickname")}</span>
+                  <span className="text-[12px] font-semibold text-ink">
+                    {/* KZ-PQ: kuiz tanpa kelas, nama itu nama penuh peserta. */}
+                    {info?.classQuiz === false ? t("solo.fullName") : t("solo.nickname")}
+                  </span>
                   <input
                     value={nickname}
                     onChange={(e) => setNickname(e.target.value)}
-                    maxLength={24}
-                    placeholder={t("solo.nicknamePlaceholder")}
+                    maxLength={info?.classQuiz === false ? 120 : 24}
+                    placeholder={info?.classQuiz === false ? t("solo.fullNamePlaceholder") : t("solo.nicknamePlaceholder")}
                     className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[14px] text-ink outline-none focus:border-violet-500"
                   />
                 </label>
+                )}
+                {/* KZ-PQ: e-mel wajib bagi tetamu kuiz tanpa kelas. */}
+                {info?.classQuiz === false && (
+                  <>
+                    {!info.guestName && !info.testMode && <label className="block">
+                      <span className="text-[12px] font-semibold text-ink">{t("solo.email")}</span>
+                      <input
+                        value={emel}
+                        onChange={(e) => setEmel(e.target.value)}
+                        type="email"
+                        inputMode="email"
+                        maxLength={254}
+                        placeholder={t("solo.emailPlaceholder")}
+                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[14px] text-ink outline-none focus:border-violet-500"
+                      />
+                    </label>}
+                    {info.collectPhone && (
+                      <label className="block">
+                        <span className="text-[12px] font-semibold text-ink">{t("solo.phone")}</span>
+                        <input
+                          value={telefon}
+                          onChange={(e) => setTelefon(e.target.value)}
+                          type="tel"
+                          inputMode="tel"
+                          maxLength={20}
+                          placeholder={t("solo.phonePlaceholder")}
+                          className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[14px] text-ink outline-none focus:border-violet-500"
+                        />
+                      </label>
+                    )}
+                  </>
                 )}
                 <button
                   type="button"

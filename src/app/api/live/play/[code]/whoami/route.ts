@@ -68,21 +68,28 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
 
   const { data: quiz } = await supa
     .from('qm_live_quizzes')
-    .select('class_id')
+    .select('class_id, collect_phone')
     .eq('id', session?.quiz_id ?? '')
     .limit(1)
     .maybeSingle();
   const classId = (quiz?.class_id as string | null | undefined) || null;
   const classQuiz = !!classId && !!session?.quiz_id;
+  // KZ-PQ: togol "Ask for phone number" pendidik; skrin masuk tetamu kuiz
+  // tanpa kelas menggunakannya untuk memaparkan medan telefon wajib.
+  const collectPhone = (quiz?.collect_phone as boolean | null | undefined) === true;
 
   const token = bearerFromReq(req);
-  if (!token) return NextResponse.json({ registeredName: null, classQuiz, member: false });
+  if (!token) {
+    return NextResponse.json({ registeredName: null, classQuiz, member: false, collectPhone, email: null });
+  }
 
   // Sahkan token (corak sedia ada: auth.getUser, bukan kuki).
   const routeSupa = getRouteSupabase(req);
   const { data: gu } = await routeSupa.auth.getUser(token);
   const user = gu.user;
-  if (!user) return NextResponse.json({ registeredName: null, classQuiz, member: false });
+  if (!user) {
+    return NextResponse.json({ registeredName: null, classQuiz, member: false, collectPhone, email: null });
+  }
 
   // Temuan R2 (V2-007-sec): SEMUA pertanyaan pengguna dijalankan dahulu,
   // keputusan dibuat selepas itu, supaya bilangan pertanyaan (dan masa
@@ -121,9 +128,15 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
   const nama = await namaBerdaftar(supa, user.id, user.email);
 
   const berkeahlian = !!classId && !!(member || educator || owner);
+  // KZ-PQ: nama dan e-mel akaun dipulangkan kepada pemanggil disahkan tanpa
+  // mengira keahlian (data sendiri), supaya borang masuk tetamu kuiz tanpa
+  // kelas boleh diisi awal daripada akaun.
+  const emelSendiri = typeof user.email === 'string' && user.email.includes('@') ? user.email : null;
   return NextResponse.json({
-    registeredName: berkeahlian ? nama : null,
+    registeredName: !classQuiz || berkeahlian ? nama : null,
     classQuiz,
     member: berkeahlian,
+    collectPhone,
+    email: classQuiz ? null : emelSendiri,
   });
 }

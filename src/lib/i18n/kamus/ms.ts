@@ -1953,6 +1953,14 @@ export const ms: Kamus = {
       streakBonusLabel: 'Bonus rentak jawapan',
       streakBonusDesc:
         'Mata tambahan untuk jawapan betul berturut-turut: +100 pada yang kedua, +200 pada yang ketiga, naik ke +500. Jawapan salah, soalan dilangkau atau masa tamat menetapkan semula rentak. Tetapan ini ditetap apabila sesi bermula, jadi menukarnya ketika permainan selamat.',
+      // KZ-PQ: butiran peserta kuiz awam (kuiz tanpa kelas).
+      collectPhoneLabel: 'Minta nombor telefon',
+      collectPhoneDesc:
+        'Tetamu yang menyertai kuiz ini tanpa kelas akan diminta nombor telefon (wajib bila dihidupkan). Nama dan e-mel sentiasa wajib.',
+      collectPhoneSaveFailed: 'Tetapan nombor telefon tidak dapat disimpan.',
+      downloadParticipants: 'Muat turun peserta (CSV)',
+      participantsDownloading: 'Menyediakan…',
+      participantsDownloadFailed: 'Senarai peserta tidak dapat dimuat turun.',
       outcomeTitle: 'Outcome yang dinilai',
       outcomeShareClass: 'Kongsi kuiz ini dengan kelas untuk memilih Outcome.',
       outcomeNone: 'Kelas ini tiada Outcome lagi. ',
@@ -2088,6 +2096,12 @@ export const ms: Kamus = {
       joiningAs: 'Menyertai sebagai',
       chooseName: 'Pilih nama pemain anda.',
       namePlaceholder: 'Nama pemain',
+      // KZ-PQ: borang masuk tetamu kuiz tanpa kelas.
+      fullNamePlaceholder: 'Nama penuh',
+      emailPlaceholder: 'Alamat e-mel',
+      phonePlaceholder: 'Nombor telefon',
+      emailRequired: 'Alamat e-mel yang sah diperlukan.',
+      phoneRequired: 'Nombor telefon yang sah diperlukan (8 hingga 20 aksara).',
       joining: 'Menyertai…',
       connecting: 'Menyambung ke sesi {kod}…',
       leaveSession: 'Keluar sesi',
@@ -3442,6 +3456,15 @@ export const ms: Kamus = {
     loginButton: 'Log masuk',
     nickname: 'Nama pemain',
     nicknamePlaceholder: 'Nama anda',
+    // KZ-PQ: borang masuk tetamu kuiz tanpa kelas.
+    fullName: 'Nama penuh',
+    fullNamePlaceholder: 'Nama penuh anda',
+    email: 'Alamat e-mel',
+    emailPlaceholder: 'anda@contoh.com',
+    phone: 'Nombor telefon',
+    phonePlaceholder: '+60 12-345 6789',
+    emailRequired: 'Alamat e-mel yang sah diperlukan.',
+    phoneRequired: 'Nombor telefon yang sah diperlukan (8 hingga 20 aksara).',
     starting: 'Memulakan...',
     startButton: 'Mula Lumba',
     chooseVehicle: 'Pilih permainan',

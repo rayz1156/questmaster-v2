@@ -14,6 +14,8 @@ import {
 } from '@/lib/lumba-solo-api';
 import { hashIp, type TitikUkur } from '@/lib/lumba-solo';
 import { muatPelan, muatPersetujuan, perluPersetujuan, titikUntukPeserta } from '@/lib/kajian-solo-api';
+import { namaPenuhBerdaftar, potongNama } from '@/lib/live-quiz';
+import { sahEmel, sahTelefon } from '@/lib/peserta-kuiz';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,10 +45,52 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   const kuiz = await muatKuizSolo(svc, params.code);
   if (!kuiz) return ralatJson('Challenge not found.', 404);
 
-  const body = await req.json().catch(() => ({}) as Record<string, unknown>);
+  const body = (await req.json().catch(() => null)) ?? {};
 
   const masuk = await semakMasukSolo(req, svc, kuiz);
   if (masuk.response) return masuk.response;
+
+  // KZ-PQ: kuiz tanpa kelas menerima tetamu, jadi butiran peserta disemak
+  // DI PELAYAN (nama penuh dan e-mel wajib; telefon wajib bila togol
+  // "Ask for phone number" pendidik dihidupkan). Disimpan ke
+  // qm_quiz_participants selepas larian berjaya dicipta.
+  const tanpaKelas = !kuiz.class_id;
+  let emelPeserta: string | null = null;
+  let telefonPeserta: string | null = null;
+  let fullName = '';
+  if (typeof body.full_name === 'string') {
+    fullName = body.full_name.trim().replace(/\s+/g, ' ');
+  }
+  let emelBadan = '';
+  if (typeof body.email === 'string') emelBadan = body.email.trim();
+  let telefonBadan = '';
+  if (typeof body.phone === 'string') telefonBadan = body.phone.trim();
+  if (tanpaKelas) {
+    // Pengguna log masuk: e-mel daripada akaun (token), bukan daripada badan.
+    emelPeserta = sahEmel(masuk.user ? masuk.user.email : emelBadan);
+    if (masuk.user) fullName = (await namaPenuhBerdaftar(svc, masuk.user.id, masuk.user.email)) ?? '';
+    if (!emelPeserta) {
+      return ralatJson('A valid email address is required.', 400);
+    }
+    if (!masuk.user) {
+      if (!fullName || fullName.length > 120) {
+        return ralatJson('Your full name is required (120 characters or fewer).', 400);
+      }
+    }
+    if (kuiz.collect_phone) {
+      telefonPeserta = sahTelefon(telefonBadan);
+      if (!telefonPeserta) {
+        return ralatJson(
+          'A valid phone number is required (8 to 20 characters: digits, +, space or hyphen).',
+          400,
+        );
+      }
+    }
+  }
+
+  const peserta = tanpaKelas && emelPeserta
+    ? { full_name: fullName, email: emelPeserta, phone: telefonPeserta }
+    : null;
 
   // KZ-UTT: titik bagi larian ini (Fasa 4: boleh berbeza bagi setiap peserta).
   let titik: TitikUkur | null = kuiz.measure_point;
@@ -67,6 +111,12 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
       if (sedia.status === 'finished') {
         return ralatJson('You have already completed this test.', 409, { code: 'TEST_DONE' });
       }
+      if (peserta) {
+        const { error } = await svc.from('qm_quiz_participants').upsert({
+          ...peserta, quiz_id: kuiz.id, solo_run_id: sedia.id, user_id: masuk.user.id,
+        }, { onConflict: 'solo_run_id', ignoreDuplicates: true });
+        if (error) return ralatJson('Could not save participation details.', 503);
+      }
       const sambung = await sambungLarianUjian(svc, sedia);
       if (!sambung.larian || !sambung.token) {
         return ralatJson('Could not resume the test.', 503);
@@ -83,7 +133,7 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   }
 
   // KZ-UTT: mod ujian sentiasa memakai nama berdaftar pengguna (log masuk wajib).
-  const nickname = await namaPemainSolo(
+  const nickname = tanpaKelas ? potongNama(fullName) : await namaPemainSolo(
     svc,
     masuk.keputusan === 'ahli' || (kuiz.test_mode && masuk.user) ? 'ahli' : 'tetamu',
     masuk.user,
@@ -105,7 +155,7 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   const cipta = await ciptaLarian(svc, kuiz, nickname, masuk.user?.id ?? null, ipHash, {
     testMode: kuiz.test_mode,
     measurePoint: titik,
-  });
+  }, peserta);
   if (cipta.sebab === 'kurang') {
     return ralatJson('This quiz needs at least 3 multiple-choice questions.', 409);
   }

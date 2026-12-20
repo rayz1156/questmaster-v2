@@ -51,7 +51,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   }
 
   const ok = await semakPendidikKelas(auth.supa, classId, userId);
-  if (!ok) return ralatJson('Forbidden', 403);
+  const admin = !ok && (await auth.supa.rpc('qm_admin_aktif')).data === true;
+  if (!ok && !admin) return ralatJson('Forbidden', 403);
 
   let certificateIds: string[] = [];
   let resend = false;
@@ -114,7 +115,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const transkripSijil = new Map<string, string>();
   if (gabung && baris.length) {
     const { data: certs, error: errSijil } = await svc.from('qm_certificates').select('id,participant_id')
-      .eq('class_id', classId).in('id', baris.map(b => b.certificate_id));
+      .eq('class_id', classId).in('id', baris.map(b => b.certificate_id)).not('participant_id', 'is', null);
     if (errSijil) return ralatJson('Could not look up transcripts.', 500);
     if (certs?.length) {
       const { data: trks, error: errTrk } = await svc.from('qm_transcripts').select('id,participant_id')
@@ -131,7 +132,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   let alreadySent = 0;
   if (certificateIds.length > 0 && !resend) {
     const sasaranIds = new Set(baris.map((b) => b.certificate_id));
-    const { data: sudah } = await svc
+    const { data: sudah } = await auth.supa
       .from('qm_certificates')
       .select('id, emailed_at')
       .eq('class_id', classId)
