@@ -65,6 +65,31 @@ alter table public.qm_certificates
   add column if not exists quiz_participant_id uuid
     references public.qm_quiz_participants(id) on delete cascade;
 
+-- Sijil lama mempunyai participant_id NOT NULL sebelum migrasi ini.
+alter table public.qm_certificates
+  drop constraint if exists qm_certificates_satu_penerima_chk,
+  add constraint qm_certificates_satu_penerima_chk
+    check (num_nonnulls(participant_id, quiz_participant_id) = 1);
+
+create or replace function public.qm_kekalkan_penerima_sijil()
+returns trigger
+language plpgsql
+set search_path = public
+as $fn$
+begin
+  if row(new.participant_id, new.quiz_participant_id, new.class_id)
+    is distinct from row(old.participant_id, old.quiz_participant_id, old.class_id) then
+    raise check_violation using message = 'Certificate recipient and class cannot be changed.';
+  end if;
+  return new;
+end;
+$fn$;
+
+revoke all on function public.qm_kekalkan_penerima_sijil() from public, anon, authenticated;
+drop trigger if exists qm_kekalkan_penerima_sijil on public.qm_certificates;
+create trigger qm_kekalkan_penerima_sijil before update on public.qm_certificates
+  for each row execute function public.qm_kekalkan_penerima_sijil();
+
 -- Satu sijil aktif bagi setiap peserta kuiz bagi setiap templat (selari
 -- dengan unique (template_id, participant_id) baris kelas).
 create unique index if not exists qm_certificates_quiz_participant_uniq
@@ -77,10 +102,50 @@ create policy qm_quiz_certificates_server_only on public.qm_certificates
   as restrictive for all to anon, authenticated
   using (quiz_participant_id is null) with check (quiz_participant_id is null);
 
+create or replace function public.qm_revoke_certificate(p_id uuid, p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_class_id uuid;
+  v_quiz_participant_id uuid;
+begin
+  select c.class_id, c.quiz_participant_id into v_class_id, v_quiz_participant_id
+    from public.qm_certificates c where c.id = p_id;
+  if v_class_id is null then
+    raise exception 'Certificate not found.';
+  end if;
+  if v_quiz_participant_id is not null then
+    if not (public.qm_admin_aktif() or exists (
+      select 1 from public.qm_quiz_participants qp
+      join public.qm_live_quizzes q on q.id = qp.quiz_id
+      join public.qm_profiles p on p.id = q.owner_id
+      where qp.id = v_quiz_participant_id and q.owner_id = auth.uid()
+        and not coalesce(p.suspended, false)
+    )) then
+      raise exception 'Only the quiz owner or an active admin can revoke this certificate.';
+    end if;
+  elsif not public.qm_certificate_is_educator(v_class_id) then
+    raise exception 'Only the class educator can revoke a certificate.';
+  end if;
+  update public.qm_certificates
+     set revoked_at = now(), revoked_reason = p_reason
+   where id = p_id and revoked_at is null;
+  if not found then
+    raise exception 'Certificate is already revoked.';
+  end if;
+end;
+$fn$;
+
+revoke all on function public.qm_revoke_certificate(uuid, text) from public, anon, authenticated;
+grant execute on function public.qm_revoke_certificate(uuid, text) to authenticated, service_role;
+
 -- ---------------------------------------------------------------------
 -- 4. qm_certificate_email_targets: sijil peserta kuiz mengambil e-mel
 --    daripada qm_quiz_participants. Tandatangan dan semakan kebenaran
---    (qm_certificate_is_educator) KEKAL; hanya join dan e-mel berubah.
+--    pendidik kelas kekal, dengan semakan profil aktif dan pemilik kuiz.
 --    Salinan 0055:216-277.
 -- ---------------------------------------------------------------------
 create or replace function public.qm_certificate_email_targets(
@@ -107,7 +172,10 @@ declare
 begin
   -- Semakan kebenaran: pendidik kelas sahaja (pemilik atau co-educator
   -- yang jemputannya sudah diterima), selari dengan laluan API.
-  if not (v_class_educator or v_admin) then
+  if not (v_class_educator or v_admin) or not exists (
+    select 1 from public.qm_profiles p
+    where p.id = auth.uid() and not coalesce(p.suspended, false)
+  ) then
     raise exception 'Only the class educator can send certificate emails.';
   end if;
 

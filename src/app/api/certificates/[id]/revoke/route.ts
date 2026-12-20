@@ -1,11 +1,12 @@
 /**
  * POST /api/certificates/[id]/revoke
  *
- * Pembatalan sijil (tiada DELETE). Hanya pendidik kelas. Badan: {reason}.
+ * Pembatalan sijil (tiada DELETE). Pendidik kelas, atau pemilik kuiz dan admin untuk sijil kuiz. Badan: {reason}.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/supabase-route';
 import { semakPendidikKelas } from '@/lib/peer-server';
+import { bacaSijilKuiz } from '@/lib/sijil/aksesKuiz';
 import { ralatJson } from '@/lib/i18n/ralatApi';
 
 export const dynamic = 'force-dynamic';
@@ -21,17 +22,17 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   }
 
   // Baris sijil dibaca melalui klien Bearer supaya RLS peserta tidak bocor.
-  const { data: cert } = await auth.supa
+  const { data: sijilKelas } = await auth.supa
     .from('qm_certificates')
     .select('id, class_id')
     .eq('id', params.id)
     .maybeSingle();
+  const cert = sijilKelas ?? (await bacaSijilKuiz(auth.supa, auth.user!.id, [params.id]))[0];
   if (!cert) {
     return ralatJson('Certificate not found.', 404);
   }
 
-  const ok = await semakPendidikKelas(auth.supa, cert.class_id, auth.user!.id);
-  if (!ok) {
+  if (sijilKelas && !(await semakPendidikKelas(auth.supa, sijilKelas.class_id, auth.user!.id))) {
     return ralatJson('Forbidden', 403);
   }
 

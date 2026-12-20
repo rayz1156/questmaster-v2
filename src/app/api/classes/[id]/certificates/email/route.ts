@@ -27,6 +27,7 @@ import { randomUUID } from 'node:crypto';
 import { requireUser, getServiceSupabase } from '@/lib/supabase-route';
 import { semakPendidikKelas } from '@/lib/peer-server';
 import { dalamHad } from '@/lib/hadKadar';
+import { bacaSijilKuiz } from '@/lib/sijil/aksesKuiz';
 import { tapiskanIdSijil } from '@/lib/sijil/keluarkan';
 import { kadarSesaat, mulaPekerja, tungguSelesai } from '@/lib/sijil/pekerjaEmel';
 import { ralatJson } from '@/lib/i18n/ralatApi';
@@ -132,12 +133,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   let alreadySent = 0;
   if (certificateIds.length > 0 && !resend) {
     const sasaranIds = new Set(baris.map((b) => b.certificate_id));
-    const { data: sudah } = await auth.supa
-      .from('qm_certificates')
-      .select('id, emailed_at')
-      .eq('class_id', classId)
-      .in('id', certificateIds.filter((id) => !sasaranIds.has(id)));
-    alreadySent = (sudah ?? []).filter((r) => r.emailed_at).length;
+    const bakiIds = certificateIds.filter((id) => !sasaranIds.has(id));
+    if (bakiIds.length) {
+      const [{ data: sijilKelas }, sijilKuiz] = await Promise.all([
+        auth.supa.from('qm_certificates').select('id, emailed_at')
+          .eq('class_id', classId).is('quiz_participant_id', null).in('id', bakiIds),
+        bacaSijilKuiz(auth.supa, userId, bakiIds, classId),
+      ]);
+      alreadySent = [...(sijilKelas ?? []), ...sijilKuiz].filter((r) => r.emailed_at).length;
+    }
   }
 
   const skipped: { certificate_id: string; reason: string }[] = [];

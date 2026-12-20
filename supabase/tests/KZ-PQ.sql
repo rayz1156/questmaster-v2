@@ -9,10 +9,14 @@ declare
   v_quiz uuid := gen_random_uuid();
   v_session uuid := gen_random_uuid();
   v_class uuid := gen_random_uuid();
+  v_class_lain uuid := gen_random_uuid();
   v_template uuid := gen_random_uuid();
   v_player uuid;
   v_run uuid;
   v_certificate uuid;
+  v_sijil_kelas uuid;
+  v_peserta_kuiz uuid;
+  v_peserta_live uuid;
   v_input jsonb;
 begin
   if has_table_privilege('authenticated', 'public.qm_quiz_participants', 'SELECT')
@@ -23,11 +27,20 @@ begin
     raise exception 'Akses terus kepada butiran peserta mesti ditolak.';
   end if;
 
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.qm_certificates'::regclass
+      and conname = 'qm_certificates_satu_penerima_chk' and convalidated
+  ) or exists (select 1 from public.qm_certificates where num_nonnulls(participant_id, quiz_participant_id) <> 1) then
+    raise exception 'Kekangan penerima mesti disahkan pada semua baris, termasuk sijil lama.';
+  end if;
+
   insert into auth.users (id, email, aud, role) values
     (v_owner, 'owner-kz-pq@example.invalid', 'authenticated', 'authenticated'),
     (v_other, 'other-kz-pq@example.invalid', 'authenticated', 'authenticated');
   insert into public.qm_classes (id, owner_id, name, color, join_code)
-    values (v_class, v_other, 'Kelas KZ-PQ', '#6366f1', 'KZPQ2345');
+    values (v_class, v_other, 'Kelas KZ-PQ', '#6366f1', 'KZPQ2345'),
+      (v_class_lain, v_other, 'Kelas lain', '#6366f1', 'KZPQ2346');
   insert into public.qm_live_quizzes (id, owner_id, title, solo_enabled, solo_code)
     values (v_quiz, v_owner, 'Kuiz KZ-PQ', true, 'KZPQ23');
   insert into public.qm_live_sessions (id, quiz_id, host_id, code, status)
@@ -66,6 +79,12 @@ begin
   select id into strict v_run from public.qm_solo_start_public(v_input,
     '{"full_name":"Tetamu Nama Panjang Solo","email":"guest@example.invalid"}');
 
+  insert into public.qm_quiz_participants (quiz_id, solo_run_id, mode, full_name, email)
+    values (v_quiz, v_run, 'solo', 'Nama Pengganti', 'resume@example.invalid')
+    on conflict (solo_run_id) do nothing;
+  select id into strict v_peserta_kuiz from public.qm_quiz_participants
+    where solo_run_id = v_run and mode = 'solo' and email = 'guest@example.invalid';
+
   reset role;
 
   insert into public.qm_certificate_templates (id, class_id, title)
@@ -77,10 +96,59 @@ begin
       and full_name = 'Tetamu Nama Panjang Solo' and mode = 'solo'
     returning id into strict v_certificate;
 
+  insert into public.qm_certificates (template_id, class_id, participant_id,
+    name_snapshot, program_snapshot, code)
+    values (v_template, v_class, v_owner, 'Nama Akaun', 'Kelas KZ-PQ', 'KZPQ234568')
+    returning id into v_sijil_kelas;
+
+  begin
+    insert into public.qm_certificates (template_id, class_id, name_snapshot, program_snapshot, code)
+      values (v_template, v_class, 'Nama', 'Kuiz KZ-PQ', 'KZPQ234569');
+    raise exception 'Sijil tanpa penerima mesti ditolak.';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.qm_certificates (template_id, class_id, participant_id,
+      quiz_participant_id, name_snapshot, program_snapshot, code)
+      values (v_template, v_class, v_other, v_peserta_kuiz, 'Nama', 'Kuiz KZ-PQ', 'KZPQ234569');
+    raise exception 'Sijil dengan dua penerima mesti ditolak.';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.qm_certificates set participant_id = v_other where id = v_sijil_kelas;
+    raise exception 'Pertukaran peserta kelas mesti ditolak.';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.qm_certificates set quiz_participant_id = v_peserta_kuiz, participant_id = null
+      where id = v_sijil_kelas;
+    raise exception 'Pertukaran penerima kelas kepada peserta kuiz mesti ditolak.';
+  exception when check_violation then null;
+  end;
+  select id into strict v_peserta_live from public.qm_quiz_participants where player_id = v_player;
+  begin
+    update public.qm_certificates set quiz_participant_id = v_peserta_live where id = v_certificate;
+    raise exception 'Pertukaran peserta kuiz mesti ditolak.';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.qm_certificates set class_id = v_class_lain where id = v_certificate;
+    raise exception 'Pertukaran kelas sijil mesti ditolak.';
+  exception when check_violation then null;
+  end;
+
   perform set_config('request.jwt.claim.sub', v_other::text, true);
   if exists (select 1 from public.qm_certificate_email_targets(v_class, 200, array[v_certificate])) then
     raise exception 'Pemilik templat tidak boleh memperoleh e-mel peserta kuiz orang lain.';
   end if;
+
+  begin
+    perform public.qm_revoke_certificate(v_certificate, 'Cubaan pendidik kelas templat');
+    raise exception 'Pembatalan oleh bukan pemilik kuiz mesti ditolak.';
+  exception when raise_exception then
+    if sqlerrm <> 'Only the quiz owner or an active admin can revoke this certificate.' then raise; end if;
+  end;
+  perform public.qm_revoke_certificate(v_sijil_kelas, 'Pembatalan sijil kelas');
 
   update public.qm_classes set owner_id = v_owner where id = v_class;
   perform set_config('request.jwt.claim.sub', v_owner::text, true);
@@ -90,6 +158,28 @@ begin
   ) then
     raise exception 'E-mel sijil kuiz memerlukan pemilik dan ID sijil.';
   end if;
+  update public.qm_profiles set suspended = true where id = v_owner;
+  begin
+    perform public.qm_certificate_email_targets(v_class, 200, array[v_certificate]);
+    raise exception 'Pemilik yang digantung tidak boleh membaca sasaran e-mel.';
+  exception when raise_exception then
+    if sqlerrm <> 'Only the class educator can send certificate emails.' then raise; end if;
+  end;
+  update public.qm_profiles set suspended = false where id = v_owner;
+
+  -- Kebenaran membatalkan sijil kuiz tidak bergantung pada kelas templat.
+  update public.qm_classes set owner_id = v_other where id = v_class;
+  perform public.qm_revoke_certificate(v_certificate, 'Pembatalan pemilik kuiz');
+  if not exists (select 1 from public.qm_certificates where id = v_certificate and revoked_at is not null) then
+    raise exception 'Pembatalan sijil kuiz tidak disimpan.';
+  end if;
+  insert into public.qm_certificates (template_id, class_id, quiz_participant_id,
+    name_snapshot, program_snapshot, code)
+    values (v_template, v_class, v_peserta_kuiz, 'Tetamu', 'Kuiz KZ-PQ', 'KZPQ234570')
+    returning id into v_certificate;
+  update public.qm_profiles set role = 'admin' where id = v_other;
+  perform set_config('request.jwt.claim.sub', v_other::text, true);
+  perform public.qm_revoke_certificate(v_certificate, 'Pembatalan admin aktif');
 end $$;
 
 rollback;

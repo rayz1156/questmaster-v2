@@ -33,6 +33,8 @@ export const fetchCache = 'force-no-store';
 
 const MAX_ID_PERMINTAAN = 50;
 const HAD_ISSUE = 20;
+const HAD_KELOMPOK = 100;
+const SAIZ_HALAMAN = 500;
 
 /** Alfabet dan panjang kod yang SAMA dengan qm_certificate_code (0042). */
 const ALFABET_KOD = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -76,7 +78,7 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
     return ralatJson('Provide valid participant IDs within the request limit.', 400);
   }
   if (!templateId) return ralatJson('template_id is required.', 400);
-  if (confirm && !dalamHad(`cert-quiz-issue:${userId}`, HAD_ISSUE)) {
+  if (!dalamHad(`cert-quiz-issue:${userId}`, HAD_ISSUE)) {
     return ralatJson('Too many requests. Please wait a minute and try again.', 429);
   }
 
@@ -94,44 +96,61 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
   const ok = host.admin || await semakPendidikKelas(host.supa, template.class_id, userId);
   if (!ok) return ralatJson('Forbidden', 403);
 
-  // Peserta kuiz: yang diminta, atau semua apabila tiada senarai diberi.
-  let q = svc
-    .from('qm_quiz_participants')
-    .select('id, full_name, email')
-    .eq('quiz_id', params.quizId)
-    .order('created_at', { ascending: true })
-    .limit(500);
-  if (diminta.length > 0) q = q.in('id', diminta);
-  const { data: peserta, error: pesertaErr } = await q;
-  if (pesertaErr) return ralatJson(pesertaErr.message, 500);
-  const baris = (peserta ?? []) as { id: string; full_name: string; email: string }[];
+  type Peserta = { id: string; full_name: string; email: string };
+  type SijilAktif = { id: string; pdf_path: string | null };
+  const kelompok: { peserta: Peserta; sijil?: SijilAktif }[] = [];
+  let jumlahBelumSiap = 0;
+  let baris: Peserta[] = [];
+  let sijilIkutPeserta = new Map<string, SijilAktif>();
+  let selepas: string | undefined;
 
-  // Sijil aktif sedia ada (satu bagi setiap peserta kuiz bagi templat ini).
-  const { data: sedia, error: sediaErr } = await svc
-    .from('qm_certificates')
-    .select('id, quiz_participant_id, pdf_path')
-    .eq('template_id', templateId)
-    .not('quiz_participant_id', 'is', null)
-    .is('revoked_at', null);
-  if (sediaErr) return ralatJson('Could not load certificates.', 500);
-  const belumPdf = (sedia ?? []).filter((s) => !s.pdf_path);
-  const sudahAda = new Set(
-    ((sedia ?? []) as { quiz_participant_id: string | null }[])
-      .map((r) => r.quiz_participant_id)
-      .filter((x): x is string => !!x),
-  );
+  // Pengeluaran mengimbas semua halaman supaya sijil siap tidak menghalang
+  // kelompok seterusnya. Pratonton kekal terhad kepada 500 peserta.
+  for (;;) {
+    let q = svc.from('qm_quiz_participants').select('id, full_name, email')
+      .eq('quiz_id', params.quizId).limit(SAIZ_HALAMAN);
+    if (!confirm) q = q.order('created_at', { ascending: true });
+    q = q.order('id', { ascending: true });
+    if (diminta.length) q = q.in('id', diminta);
+    if (selepas) q = q.gt('id', selepas);
+    const { data: peserta, error: pesertaErr } = await q;
+    if (pesertaErr) return ralatJson(pesertaErr.message, 500);
+    baris = peserta ?? [];
+    if (!baris.length) break;
 
-  const amaran = amaranSenarai(
-    baris.map((p) => ({ participant_id: p.id, nama: p.full_name, disahkan: false, email: p.email })),
-  );
+    sijilIkutPeserta = new Map();
+    for (let mula = 0; mula < baris.length; mula += HAD_KELOMPOK) {
+      const ids = baris.slice(mula, mula + HAD_KELOMPOK).map((p) => p.id);
+      const { data: sedia, error: sediaErr } = await svc.from('qm_certificates')
+        .select('id, quiz_participant_id, pdf_path')
+        .eq('template_id', templateId)
+        .in('quiz_participant_id', ids)
+        .is('revoked_at', null);
+      if (sediaErr) return ralatJson('Could not load certificates.', 500);
+      for (const sijil of sedia ?? []) sijilIkutPeserta.set(sijil.quiz_participant_id, sijil);
+    }
+    if (!confirm) break;
+
+    for (const p of baris) {
+      const sijil = sijilIkutPeserta.get(p.id);
+      if (sijil?.pdf_path) continue;
+      jumlahBelumSiap++;
+      if (kelompok.length < HAD_KELOMPOK) kelompok.push({ peserta: p, sijil });
+    }
+    if (baris.length < SAIZ_HALAMAN) break;
+    selepas = baris[baris.length - 1].id;
+  }
 
   if (!confirm) {
+    const amaran = amaranSenarai(
+      baris.map((p) => ({ participant_id: p.id, nama: p.full_name, disahkan: false, email: p.email })),
+    );
     const preview = baris.map((p) => ({
       participant_id: p.id,
       full_name: p.full_name,
       email: p.email,
       eligible: true,
-      already_issued: sudahAda.has(p.id),
+      already_issued: sijilIkutPeserta.has(p.id),
       warnings: (amaran.get(p.id) ?? []).map((w) => w.code),
     }));
     if (ringkas) {
@@ -147,15 +166,12 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
     return NextResponse.json({ preview, name_warnings_count: preview.filter((p) => p.warnings.length > 0).length });
   }
 
-  // Pengeluaran: langkau yang sudah ada sijil aktif (tiada pendua).
-  const sasaran = baris.filter((p) => !sudahAda.has(p.id));
-  if (sasaran.length === 0 && !belumPdf.some((s) => baris.some((p) => p.id === s.quiz_participant_id))) {
-    return NextResponse.json({ issued: 0, certificates: [], skipped: true });
-  }
-
-  const idsBaharu: string[] = belumPdf
-    .filter((s) => baris.some((p) => p.id === s.quiz_participant_id)).map((s) => s.id);
-  for (const p of sasaran) {
+  const idsBaharu: string[] = [];
+  for (const { peserta: p, sijil: sedia } of kelompok) {
+    if (sedia) {
+      idsBaharu.push(sedia.id);
+      continue;
+    }
     const kod = janaKod();
     const { data: sijil, error: insErr } = await svc
       .from('qm_certificates')
@@ -173,21 +189,22 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
       .single();
     if (insErr) {
       // 23505: pendua dalam gelung yang sama atau permintaan serentak.
-      if (/23505|duplicate key/i.test(String(insErr.message || ''))) continue;
+      if (insErr.code === '23505') continue;
       return ralatJson(insErr.message, 500);
     }
     if (sijil) idsBaharu.push((sijil as { id: string }).id);
   }
 
   if (idsBaharu.length === 0) {
-    return NextResponse.json({ issued: 0, certificates: [], skipped: true });
+    return NextResponse.json({ issued: 0, certificates: [], skipped: true, remaining: jumlahBelumSiap });
   }
 
   // Baca baris baharu dan jana PDF (fungsi yang sama dengan laluan kelas).
-  const { data: barisPdfRaw } = await svc
+  const { data: barisPdfRaw, error: pdfErr } = await svc
     .from('qm_certificates')
     .select('id, code, name_snapshot, program_snapshot, issued_at')
     .in('id', idsBaharu);
+  if (pdfErr) return ralatJson('Could not load certificates for PDF generation.', 500);
   const barisPdf = ((barisPdfRaw ?? []) as {
     id: string; code: string; name_snapshot: string; program_snapshot: string; issued_at: string | null;
   }[]).map((s) => ({
@@ -199,6 +216,7 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
   return NextResponse.json({
     issued: certificates.length,
     certificates,
+    remaining: jumlahBelumSiap - certificates.filter((c) => c.pdf_path).length,
     // Kelas templat: alat email_certificates dipanggil dengan class_id ini.
     email_class_id: template.class_id,
   });

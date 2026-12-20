@@ -232,14 +232,18 @@ export async function requireLiveHost(
  *  sekali-kali semak qm_class_members; itu jadual PESERTA dan menyemaknya
  *  memberi setiap pelajar hak mengawal sesi kuiz.
  */
-export async function isLiveAdmin(supa: SupaClient, userId: string): Promise<boolean> {
+export async function profilAktifKuiz(supa: SupaClient, userId: string) {
   const { data: profile } = await supa
     .from('qm_profiles')
     .select('role, suspended')
     .eq('id', userId)
     .maybeSingle();
   const me = profile as ProfileRef | null;
-  return !!(me && !me.suspended && ADMIN_ROLES.includes(me.role));
+  return me && !me.suspended ? { admin: ADMIN_ROLES.includes(me.role) } : null;
+}
+
+export async function isLiveAdmin(supa: SupaClient, userId: string): Promise<boolean> {
+  return (await profilAktifKuiz(supa, userId))?.admin === true;
 }
 
 /* ============================================================
@@ -861,13 +865,17 @@ export async function requireQuizParticipantOwner(req: NextRequest, quizId: stri
   if (auth.response || !auth.user) {
     return { response: auth.response ?? NextResponse.json({ error: 'Not authed' }, { status: 401 }) } as const;
   }
+  const me = await profilAktifKuiz(auth.supa, auth.user.id);
+  if (!me) {
+    return { response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) } as const;
+  }
   const svc = getServiceSupabase();
   const { data: quiz } = await svc.from('qm_live_quizzes')
     .select('owner_id').eq('id', quizId).maybeSingle();
   if (!quiz) {
     return { response: NextResponse.json({ error: 'Quiz not found.' }, { status: 404 }) } as const;
   }
-  const admin = await isLiveAdmin(auth.supa, auth.user.id);
+  const { admin } = me;
   if (quiz.owner_id !== auth.user.id && !admin) {
     return { response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) } as const;
   }

@@ -113,7 +113,7 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
       }
       if (peserta) {
         const { error } = await svc.from('qm_quiz_participants').upsert({
-          ...peserta, quiz_id: kuiz.id, solo_run_id: sedia.id, user_id: masuk.user.id,
+          ...peserta, quiz_id: kuiz.id, mode: 'solo', solo_run_id: sedia.id, user_id: masuk.user.id,
         }, { onConflict: 'solo_run_id', ignoreDuplicates: true });
         if (error) return ralatJson('Could not save participation details.', 503);
       }

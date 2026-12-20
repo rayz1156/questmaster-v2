@@ -425,7 +425,8 @@ export default function PanelCabaranSolo({ quizId }: { quizId: string }) {
                 <span className="flex-1 truncate font-medium text-ink">{r.nickname}</span>
                 {r.test_mode && r.measure_point && (
                   <span className="text-[11px] font-bold text-violet-700 bg-violet-50 border border-violet-200 rounded px-1.5">
-                    {t("solo.runPoint")} {r.measure_point}
+                    {r.measure_point === "T1" || r.measure_point === "T2" || r.measure_point === "T3"
+                      ? t(`solo.measure${r.measure_point}`) : t("solo.runPoint")}
                   </span>
                 )}
                 <span className="text-ink-faint tabular-nums">{t("solo.score")} {r.score}</span>

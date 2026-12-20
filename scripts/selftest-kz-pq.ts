@@ -14,6 +14,8 @@
  */
 import { sahEmel, sahTelefon, escapeCsvSel, barisCsv } from '../src/lib/peserta-kuiz';
 
+import { wajibUuid } from '../src/lib/mcp/tambahan-tools';
+
 let pass = 0;
 let fail = 0;
 function check(name: string, cond: boolean, extra?: unknown) {
@@ -23,6 +25,19 @@ function check(name: string, cond: boolean, extra?: unknown) {
   } else {
     fail++;
     console.log('FAIL ' + name + ' :: ' + JSON.stringify(extra));
+  }
+}
+
+const uuid = 'aabbccdd-0000-4000-8000-001122334455';
+for (const kunci of ['quiz_id', 'template_id']) {
+  check(`MCP: ${kunci} UUID diterima`, wajibUuid({ [kunci]: ` ${uuid} ` }, kunci) === uuid);
+  for (const tidakSah of ['bukan-uuid', `${uuid}/tambahan`, `${uuid}?tambahan=1`]) {
+    try {
+      wajibUuid({ [kunci]: tidakSah }, kunci);
+      check(`MCP: ${kunci} laluan tidak sah ditolak`, false);
+    } catch (e) {
+      check(`MCP: ${kunci} laluan tidak sah ditolak`, e instanceof Error && e.message.includes(kunci));
+    }
   }
 }
 

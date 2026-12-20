@@ -274,7 +274,8 @@ export default function PanelKajianSolo({ quizId }: { quizId: string }) {
                             ? "-"
                             : p.emails.map((e) => (
                                 <span key={`${e.point}-${e.seq}`} className="block">
-                                  {e.point}#{e.seq}: {labelEmel[e.status]}
+                                  {e.point === "T1" || e.point === "T2" || e.point === "T3"
+                                    ? t(`solo.measure${e.point}`) : t("solo.runPoint")} #{e.seq}: {labelEmel[e.status]}
                                   {e.reason ? ` (${e.reason})` : ""}
                                 </span>
                               ))}

@@ -3585,7 +3585,7 @@ export const en = {
     planCourseEnd: 'Course end (last module)',
     planConsentText: 'Research consent text',
     planConsentHint: 'Optional. If empty, a default sentence is shown with a tick box before the first test. Changing the text asks every participant to tick again.',
-    planEmails: 'Send Post-test and Follow-up follow-up emails automatically',
+    planEmails: 'Send Post-test and Follow-up reminder emails automatically',
     planEmailsDesc: 'On by default. Sent to every class member except those who declined, withdrew or unsubscribed. Every email has an unsubscribe link.',
     planDayLength: 'Day length (seconds, testing only)',
     planDayLengthHint: 'Leave at 86400. A smaller value shortens every window for acceptance testing.',
