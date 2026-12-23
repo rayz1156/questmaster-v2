@@ -333,6 +333,7 @@ export const RALAT_MS: Record<string, string> = {
   'Speed bonus must be 15, 30, 45 or 60 seconds.': 'Bonus kelajuan mesti 15, 30, 45 atau 60 saat.',
   'Could not generate a session code. Please try again.': 'Kod sesi tidak dapat dijana. Cuba lagi.',
   'Invalid status.': 'Status tidak sah.',
+  'Failed to load quizzes.': 'Kuiz tidak dapat dimuatkan.',
   'Failed to load sessions.': 'Sesi tidak dapat dimuatkan.',
   'Could not update the session.': 'Sesi tidak dapat dikemas kini.',
   'Failed to load live sessions.': 'Sesi langsung tidak dapat dimuatkan.',

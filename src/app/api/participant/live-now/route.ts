@@ -3,6 +3,7 @@ import { requireUser, getServiceSupabase } from '@/lib/supabase-route';
 import { dalamHad } from '@/lib/hadKadar';
 import { SESI_BOLEH_MASUK } from '@/lib/papanPemukaPeserta';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { bacaIkutId, gabungTerbaru } from '@/lib/kelompokId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -77,10 +78,10 @@ export async function GET(req: NextRequest) {
   const svc = getServiceSupabase();
 
   // 2. Kuiz langsung bagi kelas-kelas itu sahaja.
-  const { data: kuizData, error: errKuiz } = await svc
+  const { data: kuizData, error: errKuiz } = await bacaIkutId<BarisKuiz>(idsKelas, (k) => svc
     .from('qm_live_quizzes')
     .select('id, title, class_id')
-    .in('class_id', idsKelas);
+    .in('class_id', k));
   if (errKuiz) {
     console.error('live-now quiz read failed', errKuiz.message);
     return ralatJson('Failed to load live sessions.', 500);
@@ -95,30 +96,29 @@ export async function GET(req: NextRequest) {
   // 3. Sesi yang belum tamat untuk kuiz-kuiz itu. Id sesi diambil untuk
   //    kiraan pemain di pelayan tetapi tidak pernah dipulangkan; tiada
   //    host_id, tiada question_started_at dalam pertanyaan.
-  const { data: sesiData, error: errSesi } = await svc
+  const { data: sesiData, error: errSesi } = await bacaIkutId<BarisSesi>(Array.from(petaKuiz.keys()), (k) => svc
     .from('qm_live_sessions')
     .select('id, quiz_id, code, status, created_at')
-    .in('quiz_id', Array.from(petaKuiz.keys()))
+    .in('quiz_id', k)
     .in('status', SESI_BOLEH_MASUK as unknown as string[])
     // Sesi lobi yang tidak pernah ditutup tidak dianggap LIVE selepas 6 jam
     // (pembetulan CTO KZ-018b), supaya kad "LIVE NOW" tidak basi.
-    .gte('created_at', new Date(Date.now() - UMUR_MAKS_SESI_MS).toISOString())
-    .order('created_at', { ascending: false });
+    .gte('created_at', new Date(Date.now() - UMUR_MAKS_SESI_MS).toISOString()));
   if (errSesi) {
     console.error('live-now session read failed', errSesi.message);
     return ralatJson('Failed to load live sessions.', 500);
   }
-  const sesi = (sesiData || []) as BarisSesi[];
+  const sesi = gabungTerbaru(sesiData || []);
   if (sesi.length === 0) {
     return NextResponse.json({ data: [] });
   }
 
   // 4. Kiraan pemain setiap sesi (lajur session_id sahaja; tiada token,
   //    tiada nama panggilan diperlukan).
-  const { data: pemainData, error: errPemain } = await svc
+  const { data: pemainData, error: errPemain } = await bacaIkutId<{ session_id: string }>(sesi.map((s) => s.id), (k) => svc
     .from('qm_live_players')
     .select('session_id')
-    .in('session_id', sesi.map((s) => s.id));
+    .in('session_id', k));
   if (errPemain) {
     console.error('live-now player read failed', errPemain.message);
     return ralatJson('Failed to load live sessions.', 500);
@@ -134,10 +134,10 @@ export async function GET(req: NextRequest) {
   );
   const petaNamaKelas = new Map<string, string>();
   if (idsNamaKelas.length > 0) {
-    const { data: kelasData, error: errKelas } = await svc
+    const { data: kelasData, error: errKelas } = await bacaIkutId<{ id: string; name: string | null }>(idsNamaKelas, (k) => svc
       .from('qm_classes')
       .select('id, name')
-      .in('id', idsNamaKelas);
+      .in('id', k));
     if (errKelas) {
       console.error('live-now class name read failed', errKelas.message);
       return ralatJson('Failed to load live sessions.', 500);

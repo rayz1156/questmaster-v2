@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/supabase-route';
 import { requireLiveHost } from '@/lib/live-quiz';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { bacaIkutId, gabungTerbaru } from '@/lib/kelompokId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -77,20 +78,35 @@ export async function GET(req: NextRequest) {
   }
 
   // Tiada classId: kuiz milik sendiri + kuiz kelas yang dijadikan pendidik.
-  const { data: eduClasses } = await auth.supa
+  const { data: eduClasses, error: errKelas } = await auth.supa
     .from('qm_class_educators')
     .select('class_id')
     .eq('educator_id', auth.user!.id)
     .not('accepted_at', 'is', null);
+  if (errKelas) {
+    console.error('live quizzes class list failed', errKelas.message);
+    return ralatJson('Failed to load quizzes.', 500);
+  }
   const classIds = (eduClasses || []).map((c: { class_id: string }) => c.class_id);
 
-  const query = auth.supa
-    .from('qm_live_quizzes')
-    .select('id, class_id, owner_id, title, description, created_at, class:qm_classes(name)')
-    .or(`owner_id.eq.${auth.user!.id}${classIds.length ? `,class_id.in.(${classIds.join(',')})` : ''}`)
-    .order('created_at', { ascending: false });
-
-  const { data: quizzes, error } = await query;
-  if (error) return ralatJson(error.message, 500);
-  return NextResponse.json({ data: quizzes || [] });
+  // Dibaca berkelompok: satu penapis dengan semua id kelas memberi 502 apabila
+  // pendidik mempunyai banyak kelas (lihat src/lib/kelompokId.ts).
+  type BarisKuiz = { id: string; created_at: string };
+  const lajur = 'id, class_id, owner_id, title, description, created_at, class:qm_classes(name)';
+  const [milik, kelas] = await Promise.all([
+    auth.supa.from('qm_live_quizzes').select(lajur).eq('owner_id', auth.user!.id),
+    bacaIkutId<BarisKuiz>(classIds, (k) =>
+      auth.supa.from('qm_live_quizzes').select(lajur).in('class_id', k)),
+  ]);
+  const error = milik.error || kelas.error;
+  if (error) {
+    // Mesej mentah boleh jadi HTML nginx; jangan hantar kepada pengguna.
+    console.error('live quizzes list failed', error.message);
+    return ralatJson('Failed to load quizzes.', 500);
+  }
+  const quizzes = gabungTerbaru([
+    ...((milik.data || []) as unknown as BarisKuiz[]),
+    ...(kelas.data || []),
+  ]);
+  return NextResponse.json({ data: quizzes });
 }

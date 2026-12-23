@@ -45,6 +45,7 @@ import {
 } from "./peer-tools";
 import { inviteEducator } from "./invite-tools";
 import { TOOLS_TAMBAHAN } from "./tambahan-tools";
+import { bacaIkutId } from "../kelompokId";
 import { TOOLS_KAJIAN } from "./kajian-tools";
 import { TOOLS_TRANSKRIP } from "./transkrip-tools";
 import { failVideo, MESEJ_SEKAT_VIDEO } from "../sekatVideo";
@@ -1439,15 +1440,16 @@ export const TOOLS: ToolDef[] = [
       const all = (Array.isArray(res) ? res : res.data ?? []) as Array<Record<string, any>>;
       const quizzes = all.slice(0, limit);
 
-      // Kiraan soalan: satu pertanyaan berpagar RLS untuk semua kuiz dalam
-      // senarai, bukan satu pertanyaan setiap kuiz.
+      // Kiraan soalan: pertanyaan berpagar RLS mengikut kelompok kuiz,
+      // bukan satu pertanyaan setiap kuiz.
       const ids = quizzes.map((q) => q.id).filter(Boolean);
       const counts: Record<string, number> = {};
       if (ids.length > 0) {
         const rows = unwrapList(
-          await s.db.from(TABLES.liveQuestions).select("quiz_id").in("quiz_id", ids),
+          await bacaIkutId<{ quiz_id: string }>(ids, (k) =>
+            s.db.from(TABLES.liveQuestions).select("quiz_id").in("quiz_id", k)),
           "Kiraan soalan kuiz langsung"
-        ) as Array<{ quiz_id: string }>;
+        );
         for (const r of rows) counts[r.quiz_id] = (counts[r.quiz_id] ?? 0) + 1;
       }
 

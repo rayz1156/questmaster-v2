@@ -4,6 +4,7 @@ import { semakPendidikKelas } from '@/lib/peer-server';
 import { dalamHad } from '@/lib/hadKadar';
 import { tigaTeratas, type PemainTeratas } from '@/lib/laporanMarkah';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { bacaIkutId, gabungTerbaru } from '@/lib/kelompokId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,7 +33,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUS_SESI = ['lobby', 'asking', 'revealed', 'ended'] as const;
 const LIMIT_LALAI = 20;
 const LIMIT_MAKS = 100;
-const TIADA_UUID = '00000000-0000-0000-0000-000000000000';
 
 interface BarisSesi {
   id: string;
@@ -172,10 +172,10 @@ export async function GET(req: NextRequest) {
     }
     const senaraiId = new Set<string>((kuizSendiri || []).map((k: { id: string }) => String(k.id)));
     if (idsKelas.size > 0) {
-      const { data: kuizKelas, error: errKelas } = await svc
+      const { data: kuizKelas, error: errKelas } = await bacaIkutId<{ id: string }>(Array.from(idsKelas), (k) => svc
         .from('qm_live_quizzes')
         .select('id')
-        .in('class_id', Array.from(idsKelas));
+        .in('class_id', k));
       if (errKelas) {
         console.error('live sessions class quiz list failed');
         return ralatJson('Failed to load sessions.', 500);
@@ -190,29 +190,35 @@ export async function GET(req: NextRequest) {
   }
 
   // Baca limit+1 untuk mengesan pemotongan tanpa pertanyaan kiraan tambahan.
-  let pertanyaan = svc
-    .from('qm_live_sessions')
-    .select('id, quiz_id, code, status, created_at, ended_at')
-    .order('created_at', { ascending: false })
-    .limit(limit + 1);
-  if (idKuizTapis !== null) pertanyaan = pertanyaan.in('quiz_id', idKuizTapis);
-  if (status) pertanyaan = pertanyaan.eq('status', status);
-  const { data: sesiData, error: errSesi } = await pertanyaan;
+  // Setiap kelompok kuiz membaca limit+1 terbaru; gabungannya disusun semula.
+  const bacaSesi = (idKuiz: string[] | null) => {
+    let pertanyaan = svc
+      .from('qm_live_sessions')
+      .select('id, quiz_id, code, status, created_at, ended_at')
+      .order('created_at', { ascending: false })
+      .limit(limit + 1);
+    if (idKuiz !== null) pertanyaan = pertanyaan.in('quiz_id', idKuiz);
+    if (status) pertanyaan = pertanyaan.eq('status', status);
+    return pertanyaan;
+  };
+  const { data: sesiData, error: errSesi } = idKuizTapis === null
+    ? await bacaSesi(null)
+    : await bacaIkutId<BarisSesi>(idKuizTapis, bacaSesi);
   if (errSesi) {
     console.error('live sessions list failed');
     return ralatJson('Failed to load sessions.', 500);
   }
-  const semuaSesi = (sesiData || []) as BarisSesi[];
+  const semuaSesi = gabungTerbaru((sesiData || []) as BarisSesi[]);
   const truncated = semuaSesi.length > limit;
   const sesi = semuaSesi.slice(0, limit);
 
   const idsSesi = sesi.map((s) => s.id);
   const idsKuiz = Array.from(new Set(sesi.map((s) => s.quiz_id)));
 
-  const { data: kuizBaris, error: errKuizBaris } = await svc
+  const { data: kuizBaris, error: errKuizBaris } = await bacaIkutId<{ id: string; title: string | null; class_id: string | null }>(idsKuiz, (k) => svc
     .from('qm_live_quizzes')
     .select('id, title, class_id')
-    .in('id', idsKuiz.length > 0 ? idsKuiz : [TIADA_UUID]);
+    .in('id', k));
   if (errKuizBaris) {
     console.error('live sessions quiz read failed');
     return ralatJson('Failed to load sessions.', 500);
@@ -231,30 +237,30 @@ export async function GET(req: NextRequest) {
   );
   const petaKelas = new Map<string, string>();
   if (idsKelas.length > 0) {
-    const { data: kelasBaris } = await svc
+    const { data: kelasBaris } = await bacaIkutId<{ id: string; name: string }>(idsKelas, (k) => svc
       .from('qm_classes')
       .select('id, name')
-      .in('id', idsKelas);
+      .in('id', k));
     for (const k of (kelasBaris || []) as Array<{ id: string; name: string }>) {
       petaKelas.set(String(k.id), String(k.name ?? ''));
     }
   }
 
   // Pemain dan jawapan bagi semua sesi dalam satu pertanyaan setiap satu.
-  const { data: pemainData, error: errPemain } = await svc
+  const { data: pemainData, error: errPemain } = await bacaIkutId<BarisPemain>(idsSesi, (k) => svc
     .from('qm_live_players')
     .select('id, session_id, nickname, user_id, score, total_ms')
-    .in('session_id', idsSesi.length > 0 ? idsSesi : [TIADA_UUID]);
+    .in('session_id', k));
   if (errPemain) {
     console.error('live sessions players read failed');
     return ralatJson('Failed to load sessions.', 500);
   }
   const pemain = (pemainData || []) as BarisPemain[];
 
-  const { data: jawapanData, error: errJawapan } = await svc
+  const { data: jawapanData, error: errJawapan } = await bacaIkutId<BarisJawapanRingkas>(idsSesi, (k) => svc
     .from('qm_live_answers')
     .select('session_id, player_id')
-    .in('session_id', idsSesi.length > 0 ? idsSesi : [TIADA_UUID]);
+    .in('session_id', k));
   if (errJawapan) {
     console.error('live sessions answers read failed');
     return ralatJson('Failed to load sessions.', 500);
@@ -267,10 +273,10 @@ export async function GET(req: NextRequest) {
   );
   const petaNama = new Map<string, string>();
   if (idsProfil.length > 0) {
-    const { data: profilBaris } = await svc
+    const { data: profilBaris } = await bacaIkutId<{ id: string; display_name: string | null }>(idsProfil, (k) => svc
       .from('qm_profiles')
       .select('id, display_name')
-      .in('id', idsProfil);
+      .in('id', k));
     for (const p of (profilBaris || []) as Array<{ id: string; display_name: string | null }>) {
       petaNama.set(String(p.id), String(p.display_name ?? ''));
     }

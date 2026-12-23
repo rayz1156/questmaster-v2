@@ -1,5 +1,6 @@
 import { mohonEmelAkaun } from '@/lib/emelAkaunKlien';
 import { supabase } from './supabase';
+import { bacaIkutId, gabungTerbaru } from './kelompokId';
 import { kiraKemasKiniNamaIntro } from './namaProfil';
 import type { Hunt, Challenge, Team, Submission, Profile, Membership } from './types';
 import type { KunciKamus } from './i18n';
@@ -21,11 +22,14 @@ export async function listMyHunts(): Promise<Hunt[]> {
   const { data: cs, error: cErr } = await supabase.rpc('qm_list_my_educator_classes');
   if (cErr) throw cErr;
   const classIds = ((cs || []) as Array<{ id: string }>).map(c => c.id);
-  // Build OR filter: owner-of-hunt OR hunt in any of my classes
-  const filters: string[] = [`owner_id.eq.${id}`];
-  if (classIds.length > 0) filters.push(`class_id.in.(${classIds.join(',')})`);
-  const { data, error } = await supabase.from('qm_hunts').select('*').or(filters.join(',')).order('created_at', { ascending: false });
-  if (error) throw error; return (data || []) as Hunt[];
+  // Owner-of-hunt OR hunt in any of my classes, read in batches of class ids
+  const [milik, kelas] = await Promise.all([
+    supabase.from('qm_hunts').select('*').eq('owner_id', id),
+    bacaIkutId<Hunt>(classIds, (k) => supabase.from('qm_hunts').select('*').in('class_id', k)),
+  ]);
+  const error = milik.error || kelas.error;
+  if (error) throw error;
+  return gabungTerbaru([...((milik.data || []) as Hunt[]), ...(kelas.data || [])]);
 }
 export async function createHunt(title: string, description = ''): Promise<Hunt> {
   const id = await uid(); if (!id) throw new Error('not authed');
@@ -526,9 +530,9 @@ export async function listQuestsForParticipant(): Promise<Hunt[]> {
   if (e1) throw e1;
   const classIds = (cm || []).map((r: any) => r.class_id).filter(Boolean);
   if (classIds.length === 0) return [];
-  const { data, error } = await supabase.from('qm_hunts').select('*').in('class_id', classIds).order('created_at', { ascending: false });
+  const { data, error } = await bacaIkutId<Hunt>(classIds, (k) => supabase.from('qm_hunts').select('*').in('class_id', k));
   if (error) throw error;
-  return (data || []) as Hunt[];
+  return gabungTerbaru(data || []);
 }
 
 // === TEAM JOIN CODES ===

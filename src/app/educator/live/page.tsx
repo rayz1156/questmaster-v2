@@ -47,6 +47,9 @@ interface LiveQuizRow {
   class?: { name: string } | null;
 }
 
+/** Nilai pilihan "kuiz awam" dalam penapis kelas. */
+const PILIH_AWAM = "__awam";
+
 /** Permintaan dengan token Bearer pendidik. */
 async function authedFetch(url: string, init?: RequestInit) {
   const { data: { session } } = await supabase.auth.getSession();
@@ -68,7 +71,9 @@ function QuizList() {
   const sp = useSearchParams();
   const { t, bahasa } = useBahasa();
   const kelasDiminta = sp.get("classId");
-  const ambilSemua = sp.get("all") === "1";
+  // Kuiz awam = kuiz tanpa kelas; tetamu boleh menyertainya.
+  const awamSahaja = sp.get("public") === "1";
+  const ambilSemua = awamSahaja || sp.get("all") === "1";
   const [kelasTersimpan, setKelasTersimpan] = useState<string | null>(null);
 
   const [classes, setClasses] = useState<{ id: string; name: string }[]>([]);
@@ -154,6 +159,10 @@ function QuizList() {
       });
       setTitle(""); setDesc(""); setShowNew(false);
       await reload();
+      // Tunjuk senarai yang mengandungi kuiz baharu itu, jika penapis semasa menyembunyikannya.
+      if (tapisKelas ? newClassId !== tapisKelas : awamSahaja && newClassId) {
+        pilihKelas(newClassId || PILIH_AWAM);
+      }
     } catch (e) {
       setErr((e instanceof Error ? e.message : null) || t("live.educatorList.createFailed"));
     } finally { setBusy(false); }
@@ -170,11 +179,12 @@ function QuizList() {
   };
 
   const senarai = useMemo(() => {
-    let arr = tapisKelas ? quizzes.filter((x) => x.class_id === tapisKelas) : quizzes;
+    let arr = tapisKelas ? quizzes.filter((x) => x.class_id === tapisKelas)
+      : awamSahaja ? quizzes.filter((x) => !x.class_id) : quizzes;
     const needle = q.trim().toLowerCase();
     if (needle) arr = arr.filter((x) => x.title.toLowerCase().includes(needle));
     return arr;
-  }, [quizzes, tapisKelas, q]);
+  }, [quizzes, tapisKelas, awamSahaja, q]);
 
   // V2-012: kuiz tanpa kelas terbuka kepada tetamu; label "No class" jelas
   // berbanding "Personal" yang membayangkan kuiz itu milik peribadi sahaja.
@@ -190,18 +200,16 @@ function QuizList() {
         <Field label={t("live.educatorList.descLabel")} note={t("live.educatorList.optional")} htmlFor="kuiz-desc">
           <Input id="kuiz-desc" placeholder={t("live.educatorList.descPlaceholder")} value={desc} onChange={(e) => setDesc(e.target.value)} />
         </Field>
-        {!tapisKelas && (
-          <Field label={t("live.educatorList.classLabel")} note={t("live.educatorList.classNote")} htmlFor="kuiz-kelas">
-            <Select id="kuiz-kelas" value={newClassId} onChange={(e) => setNewClassId(e.target.value)} className="max-w-sm">
-              <option value="">{t("live.educatorList.noClassOption")}</option>
-              {classes.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
-            </Select>
-          </Field>
-        )}
+        <Field label={t("live.educatorList.classLabel")} note={t("live.educatorList.classNote")} htmlFor="kuiz-kelas">
+          <Select id="kuiz-kelas" value={newClassId} onChange={(e) => setNewClassId(e.target.value)} className="max-w-sm">
+            <option value="">{t("live.educatorList.noClassOption")}</option>
+            {classes.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+          </Select>
+        </Field>
         {/* V2-012: kuiz kelas menutup sesi kepada tetamu; nyatakan kesannya
             kepada pendidik sebelum mereka mencipta kuiz. Berlaku sama ada
             kuiz dicipta dalam Library (kelas dipilih) atau di dalam kelas. */}
-        {(tapisKelas || newClassId) && (
+        {newClassId && (
           <p className="text-xs text-ink-faint max-w-sm">
             {t("live.educatorList.playersSignIn")}
           </p>
@@ -295,12 +303,15 @@ function QuizList() {
 
   /* ---------- Di dalam kelas ---------- */
   function pilihKelas(id: string) {
-    router.push(id ? `/educator/live?classId=${encodeURIComponent(id)}` : "/educator/live?all=1");
+    setHalaman(1);
+    if (id === PILIH_AWAM) router.push("/educator/live?public=1");
+    else router.push(id ? `/educator/live?classId=${encodeURIComponent(id)}` : "/educator/live?all=1");
   }
   const pemilihKelas = (
-    <Select value={tapisKelas} onChange={e => pilihKelas(e.target.value)}
+    <Select value={awamSahaja ? PILIH_AWAM : tapisKelas} onChange={e => pilihKelas(e.target.value)}
       aria-label={t("live.educatorList.filterByClass")} className="w-auto">
       <option value="">{t("live.educatorList.allClasses")}</option>
+      <option value={PILIH_AWAM}>{t("live.educatorList.publicFilter")}</option>
       {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
     </Select>
   );
