@@ -31,13 +31,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (ids && ids.length === 0) return ralatJson('participant_ids is empty.', 400);
 
   const svc = getServiceSupabase();
-  let qToken = svc.from('qm_name_update_tokens').select('id', { count: 'exact', head: true }).eq('class_id', classId).eq('status', 'pending');
-  if (ids) qToken = qToken.in('participant_id', ids);
+  // Token peserta kuiz terbuka hanya boleh dibatalkan oleh penghantarnya.
+  const skop = ids
+    ? `participant_id.in.(${ids.join(',')}),and(quiz_participant_id.in.(${ids.join(',')}),created_by.eq.${user!.id})`
+    : `quiz_participant_id.is.null,created_by.eq.${user!.id}`;
+  const qToken = svc.from('qm_name_update_tokens').select('id', { count: 'exact', head: true }).eq('class_id', classId).eq('status', 'pending').or(skop);
   const { count } = await qToken;
   if (body.confirm !== true) return NextResponse.json({ dry_run: true, pending_tokens: count ?? 0 });
 
-  let uToken = svc.from('qm_name_update_tokens').update({ status: 'revoked' }).eq('class_id', classId).eq('status', 'pending');
-  if (ids) uToken = uToken.in('participant_id', ids);
+  const uToken = svc.from('qm_name_update_tokens').update({ status: 'revoked' }).eq('class_id', classId).eq('status', 'pending').or(skop);
   const { data: dibatal, error } = await uToken.select('id');
   if (error) return ralatJson(error.message, 500);
 

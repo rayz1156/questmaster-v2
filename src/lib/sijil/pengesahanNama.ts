@@ -12,7 +12,8 @@ import { mulaPekerja } from '@/lib/sijil/pekerjaEmel';
 
 export type BarisToken = {
   id: string;
-  participant_id: string;
+  /** Null bagi peserta kuiz terbuka (0108). */
+  participant_id: string | null;
   class_id: string;
   certificate_id: string | null;
   template_id: string | null;
@@ -80,18 +81,21 @@ export async function maklumatHalaman(svc: SupabaseClient, t: BarisToken) {
     tpl = (data as TplRingkas | null) ?? null;
   }
   const f = (tpl?.fields ?? {}) as Record<string, string>;
-  const { data: kn } = await svc
-    .from('qm_class_certificate_names')
-    .select('certificate_name')
-    .eq('class_id', t.class_id)
-    .eq('user_id', t.participant_id)
-    .maybeSingle();
-  const { data: pr } = await svc
-    .from('qm_profiles')
-    .select('certificate_name, display_name')
-    .eq('id', t.participant_id)
-    .maybeSingle();
-  const namaSemasa = sijil?.name_snapshot ?? kn?.certificate_name ?? pr?.certificate_name ?? pr?.display_name ?? '';
+  let namaSemasa = sijil?.name_snapshot ?? '';
+  if (!sijil && t.participant_id) {
+    const { data: kn } = await svc
+      .from('qm_class_certificate_names')
+      .select('certificate_name')
+      .eq('class_id', t.class_id)
+      .eq('user_id', t.participant_id)
+      .maybeSingle();
+    const { data: pr } = await svc
+      .from('qm_profiles')
+      .select('certificate_name, display_name')
+      .eq('id', t.participant_id)
+      .maybeSingle();
+    namaSemasa = kn?.certificate_name ?? pr?.certificate_name ?? pr?.display_name ?? '';
+  }
 
   let latarUrl: string | null = null;
   if (tpl?.background_path) {
@@ -123,7 +127,7 @@ export async function maklumatHalaman(svc: SupabaseClient, t: BarisToken) {
 
 type HasilRpc = {
   token_id: string;
-  participant_id: string;
+  participant_id: string | null;
   class_id: string;
   purpose: 'after_issue' | 'before_issue';
   template_id: string | null;

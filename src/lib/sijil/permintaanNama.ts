@@ -107,6 +107,7 @@ export async function pesertaSedangAktif(svc: SupabaseClient, classId: string): 
     .from('qm_name_update_tokens')
     .select('participant_id, expires_at')
     .eq('class_id', classId)
+    .not('participant_id', 'is', null)
     .eq('status', 'pending');
   for (const t of token ?? []) {
     if (new Date(String(t.expires_at)).getTime() > Date.now()) hasil.add(String(t.participant_id));

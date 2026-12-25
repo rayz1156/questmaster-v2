@@ -227,7 +227,7 @@ function tarikhKursus(f: Record<string, string>, sandaran: string | null): strin
 async function ciptaTokenNama(
   svc: SupabaseClient,
   b: BarisGilir,
-  participantId: string,
+  penerima: { participant_id: string } | { quiz_participant_id: string },
   certificateId: string | null,
   templateId: string | null,
 ): Promise<string> {
@@ -236,13 +236,13 @@ async function ciptaTokenNama(
     await svc
       .from('qm_name_update_tokens')
       .update({ status: 'revoked', superseded: true })
-      .eq('participant_id', participantId)
+      .match(penerima)
       .eq('class_id', b.class_id)
       .eq('status', 'pending');
     const { token, hash } = janaToken();
     const { error } = await svc.from('qm_name_update_tokens').insert({
       token_hash: hash,
-      participant_id: participantId,
+      ...penerima,
       class_id: b.class_id,
       certificate_id: certificateId,
       template_id: templateId,
@@ -414,18 +414,30 @@ async function hantarBaris(
   isi = isi.replace(/\{hari\}/g, String(b.name_link_days ?? 30));
 
   // Pautan nama: name_request sentiasa; certificate bila diminta atau bila
-  // Pautan kemaskini nama memerlukan profil peserta; sijil peserta kuiz
-  // tanpa kelas dihantar tanpa pautan itu (KZ-PQ).
+  // templat menggunakannya. Peserta kuiz terbuka (tiada profil) mendapat
+  // token yang merujuk quiz_participant_id (0108).
   let pautanNama = '';
-  const perluPautan = (participantId !== null) &&
-    (b.kind === 'name_request' ||
-    (b.kind === 'certificate' && (b.name_link_purpose === 'after_issue' || gunaPautanNama(subjek, isi))));
-  if (perluPautan && participantId !== null) {
-    pautanNama = await ciptaTokenNama(svc, { ...b, name_link_purpose: b.kind === 'name_request' ? 'before_issue' : 'after_issue' }, participantId, sijil?.id ?? null, templateId);
+  const penerima = participantId
+    ? { participant_id: participantId }
+    : sijil?.quiz_participant_id
+      ? { quiz_participant_id: sijil.quiz_participant_id }
+      : null;
+  const perluPautan =
+    b.kind === 'name_request' ||
+    (b.kind === 'certificate' && (b.name_link_purpose === 'after_issue' || gunaPautanNama(subjek, isi)));
+  if (perluPautan && penerima) {
+    pautanNama = await ciptaTokenNama(svc, { ...b, name_link_purpose: b.kind === 'name_request' ? 'before_issue' : 'after_issue' }, penerima, sijil?.id ?? null, templateId);
     // Templat tanpa pemboleh ubah pautan: tambah perenggan pautan di hujung.
     if (isi && !gunaPautanNama(isi)) {
       isi += '\n\nJika nama pada sijil bukan nama penuh anda seperti dalam kad pengenalan, sila kemas kini di pautan berikut. Sijil baharu akan dihantar secara automatik:\n{pautan_kemaskini_nama}';
     }
+  }
+
+  // Jangan hantar e-mel yang menjanjikan pautan tetapi pautannya kosong.
+  if (!pautanNama && gunaPautanNama(subjek, isi)) {
+    const e = new Error('Name update link could not be created, so the email was not sent.') as Error & { responseCode?: number };
+    e.responseCode = 550;
+    throw e;
   }
 
   let kandungan: { subject: string; text: string; html: string };

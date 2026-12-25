@@ -41,13 +41,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const svc = getServiceSupabase();
   const { data: token, error } = await svc
     .from('qm_name_update_tokens')
-    .select('participant_id, certificate_id, template_id, purpose, status, created_at, expires_at, failed_attempts, superseded')
+    .select('participant_id, quiz_participant_id, certificate_id, template_id, purpose, status, created_at, expires_at, failed_attempts, superseded')
     .eq('class_id', classId)
+    .or(`quiz_participant_id.is.null,created_by.eq.${user!.id}`)
     .order('created_at', { ascending: false });
   if (error) return ralatJson(error.message, 500);
   // Token terkini bagi setiap peserta.
+  const idPeserta = (t: Record<string, unknown>) => String(t.participant_id ?? t.quiz_participant_id);
   const terkini = new Map<string, Record<string, string | number | boolean | null>>();
-  for (const t of token ?? []) if (!terkini.has(String(t.participant_id))) terkini.set(String(t.participant_id), t);
+  for (const t of token ?? []) if (!terkini.has(idPeserta(t))) terkini.set(idPeserta(t), t);
   const sempadan = Date.now() - lebihHari * 86_400_000;
   const calon = Array.from(terkini.values()).filter(
     (t) =>
@@ -56,11 +58,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       (t.status === 'pending' || t.status === 'expired' ||
         (t.status === 'revoked' && !t.superseded && Number(t.failed_attempts) >= 5)) &&
       new Date(String(t.created_at)).getTime() <= sempadan &&
-      (!hadPeserta || hadPeserta.has(String(t.participant_id))),
+      (!hadPeserta || hadPeserta.has(idPeserta(t))),
   );
 
   if (body.confirm !== true) {
-    return NextResponse.json({ dry_run: true, older_than_days: lebihHari, reminders: calon.length, participant_ids: calon.map((t) => t.participant_id) });
+    return NextResponse.json({ dry_run: true, older_than_days: lebihHari, reminders: calon.length, participant_ids: calon.map(idPeserta) });
   }
   if (!(await pelanEmelKelas(supa, classId))) return ralatJson('Bulk certificate email is available on Pro and Institution plans.', 403);
 
@@ -69,6 +71,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   let alreadyQueued = 0;
   for (const t of calon) {
     const selepas = t.purpose === 'after_issue' && t.certificate_id;
+    if (!selepas && !t.participant_id) continue;
     const { error: e } = await svc.from('qm_certificate_email_queue').insert({
       certificate_id: selepas ? String(t.certificate_id) : null,
       class_id: classId,
@@ -78,7 +81,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       kind: selepas ? 'certificate' : 'name_request',
       name_link_purpose: selepas ? 'after_issue' : 'before_issue',
       name_link_days: hari,
-      idempotency_key: `${t.participant_id}:${classId}:name-reminder:${batch}`,
+      idempotency_key: `${idPeserta(t)}:${classId}:name-reminder:${batch}`,
     });
     if (e) {
       if ((e as { code?: string }).code === '23505') alreadyQueued += 1;
