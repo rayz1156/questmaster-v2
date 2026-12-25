@@ -87,20 +87,28 @@ export async function loadSessionByCode(svc: Svc, code: string): Promise<ArenaSe
 export async function loadPlaySession(
   svc: Svc,
   code: string,
-): Promise<{ session: ArenaSession; set: ArenaSet; quizId: string | null } | null> {
+): Promise<{
+  session: ArenaSession;
+  set: ArenaSet;
+  quizId: string | null;
+  classId: string | null;
+  collectPhone: boolean;
+} | null> {
   const session = await loadSessionByCode(svc, code);
   if (!session) return null;
 
   // Sesi bank Kuiz: set maya.
   if (session.quiz_id) {
-    const { data: kuiz } = await svc
+    const { data: kuiz, error } = await svc
       .from('qm_live_quizzes')
-      .select('id, owner_id, title, description, created_at')
+      .select('id, owner_id, title, description, created_at, class_id, collect_phone')
       .eq('id', session.quiz_id)
       .maybeSingle();
+    if (error) throw new Error('arena quiz lookup failed');
     if (!kuiz) return null;
     const k = kuiz as unknown as {
       id: string; owner_id: string; title: string; description: string | null; created_at: string;
+      class_id: string | null; collect_phone: boolean;
     };
     const set: ArenaSet = {
       id: k.id,
@@ -111,14 +119,14 @@ export async function loadPlaySession(
       created_at: k.created_at,
       updated_at: k.created_at,
     };
-    return { session, set, quizId: session.quiz_id };
+    return { session, set, quizId: session.quiz_id, classId: k.class_id, collectPhone: k.collect_phone };
   }
 
   const { data } = await svc.from('qm_arena_sets').select('*').eq('id', session.set_id).maybeSingle();
   if (!data) return null;
   const raw = data as unknown as ArenaSet & { settings: unknown };
   const set: ArenaSet = { ...raw, settings: normalizeSettings(raw.settings) };
-  return { session, set, quizId: null };
+  return { session, set, quizId: null, classId: null, collectPhone: false };
 }
 
 /** Pemain mengikut token dalam sesi ini; null jika tiada/tidak sah. */
@@ -258,7 +266,7 @@ export async function buildPlayState(
   session: ArenaSession,
   set: ArenaSet,
   me: PlayerRow | null,
-): Promise<PlayStateResponse> {
+): Promise<Omit<PlayStateResponse, 'publicQuiz' | 'collectPhone'>> {
   const now = Date.now();
   const [qs, playersRes, answersRes, myRes] = await Promise.all([
     soalanSesi(svc, session.quiz_id, session.set_id),

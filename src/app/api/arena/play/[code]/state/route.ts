@@ -12,7 +12,7 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
   const svc = getServiceSupabase();
   const loaded = await loadPlaySession(svc, params.code);
   if (!loaded) return ralatJson('Session not found', 404);
-  const { session, set } = loaded;
+  const { session, set, quizId, classId, collectPhone } = loaded;
 
   const me = await loadPlayerByToken(svc, session.id, playerTokenOf(req));
   if (me) {
@@ -22,5 +22,5 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
   }
 
   const state = await buildPlayState(svc, session, set, me);
-  return NextResponse.json(state);
+  return NextResponse.json({ ...state, publicQuiz: Boolean(quizId && !classId), collectPhone });
 }

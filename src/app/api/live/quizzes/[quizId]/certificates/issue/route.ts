@@ -18,6 +18,7 @@
  *   1. Pemilik kuiz atau admin aktif, melalui Bearer.
  *   2. Akses pendidik bagi kelas templat, atau admin aktif.
  */
+import { markahPeserta, PILIH_MARKAH_PESERTA, type MarkahPeserta } from '@/lib/peserta-kuiz';
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireQuizParticipantOwner } from '@/lib/live-quiz';
@@ -96,7 +97,7 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
   const ok = host.admin || await semakPendidikKelas(host.supa, template.class_id, userId);
   if (!ok) return ralatJson('Forbidden', 403);
 
-  type Peserta = { id: string; full_name: string; email: string };
+  type Peserta = MarkahPeserta & { id: string; full_name: string; email: string; mode: string };
   type SijilAktif = { id: string; pdf_path: string | null };
   const kelompok: { peserta: Peserta; sijil?: SijilAktif }[] = [];
   let jumlahBelumSiap = 0;
@@ -107,7 +108,7 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
   // Pengeluaran mengimbas semua halaman supaya sijil siap tidak menghalang
   // kelompok seterusnya. Pratonton kekal terhad kepada 500 peserta.
   for (;;) {
-    let q = svc.from('qm_quiz_participants').select('id, full_name, email')
+    let q = svc.from('qm_quiz_participants').select(`id, full_name, email, mode, ${PILIH_MARKAH_PESERTA}`)
       .eq('quiz_id', params.quizId).limit(SAIZ_HALAMAN);
     if (!confirm) q = q.order('created_at', { ascending: true });
     q = q.order('id', { ascending: true });
@@ -115,7 +116,7 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
     if (selepas) q = q.gt('id', selepas);
     const { data: peserta, error: pesertaErr } = await q;
     if (pesertaErr) return ralatJson(pesertaErr.message, 500);
-    baris = peserta ?? [];
+    baris = (peserta ?? []) as unknown as Peserta[];
     if (!baris.length) break;
 
     sijilIkutPeserta = new Map();
@@ -149,6 +150,8 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
       participant_id: p.id,
       full_name: p.full_name,
       email: p.email,
+      mode: p.mode,
+      score: markahPeserta(p),
       eligible: true,
       already_issued: sijilIkutPeserta.has(p.id),
       warnings: (amaran.get(p.id) ?? []).map((w) => w.code),
@@ -167,9 +170,11 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
   }
 
   const idsBaharu: string[] = [];
+  const pesertaIkutSijil = new Map<string, Peserta>();
   for (const { peserta: p, sijil: sedia } of kelompok) {
     if (sedia) {
       idsBaharu.push(sedia.id);
+      pesertaIkutSijil.set(sedia.id, p);
       continue;
     }
     const kod = janaKod();
@@ -192,7 +197,10 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
       if (insErr.code === '23505') continue;
       return ralatJson(insErr.message, 500);
     }
-    if (sijil) idsBaharu.push((sijil as { id: string }).id);
+    if (sijil) {
+      idsBaharu.push(sijil.id);
+      pesertaIkutSijil.set(sijil.id, p);
+    }
   }
 
   if (idsBaharu.length === 0) {
@@ -215,7 +223,10 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
 
   return NextResponse.json({
     issued: certificates.length,
-    certificates,
+    certificates: certificates.map((sijil) => {
+      const peserta = pesertaIkutSijil.get(sijil.id);
+      return peserta ? { ...sijil, mode: peserta.mode, score: markahPeserta(peserta) } : sijil;
+    }),
     remaining: jumlahBelumSiap - certificates.filter((c) => c.pdf_path).length,
     // Kelas templat: alat email_certificates dipanggil dengan class_id ini.
     email_class_id: template.class_id,

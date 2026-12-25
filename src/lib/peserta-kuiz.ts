@@ -50,3 +50,15 @@ export function escapeCsvSel(nilai: unknown): string {
 export function barisCsv(nilai: unknown[]): string {
   return nilai.map(escapeCsvSel).join(',');
 }
+
+export const PILIH_MARKAH_PESERTA = 'qm_live_players(score), qm_solo_runs(score), qm_arena_players(score, qm_arena_sessions(code))';
+
+export interface MarkahPeserta {
+  qm_live_players: { score: number } | null;
+  qm_solo_runs: { score: number } | null;
+  qm_arena_players: { score: number; qm_arena_sessions: { code: string } | null } | null;
+}
+
+export function markahPeserta(r: MarkahPeserta): number | null {
+  return r.qm_live_players?.score ?? r.qm_solo_runs?.score ?? r.qm_arena_players?.score ?? null;
+}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireQuizParticipantOwner } from '@/lib/live-quiz';
-import { barisCsv } from '@/lib/peserta-kuiz';
+import { barisCsv, markahPeserta, PILIH_MARKAH_PESERTA, type MarkahPeserta } from '@/lib/peserta-kuiz';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest, { params }: { params: { quizId: stri
   const saiz = 500;
   for (let mula = 0; ; mula += saiz) {
     const { data, error } = await svc.from('qm_quiz_participants')
-      .select('id, full_name, email, phone, mode, created_at, qm_live_sessions(code), qm_live_players(score), qm_solo_runs(score)')
+      .select(`id, full_name, email, phone, mode, created_at, qm_live_sessions(code), ${PILIH_MARKAH_PESERTA}`)
       .eq('quiz_id', params.quizId)
       .order('created_at').order('id')
       .range(mula, mula + saiz - 1);
@@ -23,17 +23,15 @@ export async function GET(req: NextRequest, { params }: { params: { quizId: stri
       return NextResponse.json({ error: 'Could not load quiz participants.' }, { status: 500 });
     }
     for (const row of data) {
-      const r = row as unknown as {
+      const r = row as unknown as MarkahPeserta & {
         id: string; full_name: string; email: string; phone: string | null;
-        mode: 'live' | 'solo'; created_at: string;
+        mode: 'live' | 'solo' | 'arena'; created_at: string;
         qm_live_sessions: { code: string } | null;
-        qm_live_players: { score: number } | null;
-        qm_solo_runs: { score: number } | null;
       };
       senarai.push({
         id: r.id, name: r.full_name, email: r.email, phone: r.phone, mode: r.mode,
-        session: r.qm_live_sessions?.code ?? null,
-        score: r.qm_live_players?.score ?? r.qm_solo_runs?.score ?? null,
+        session: r.qm_live_sessions?.code ?? r.qm_arena_players?.qm_arena_sessions?.code ?? null,
+        score: markahPeserta(r),
         joinedAt: r.created_at,
       });
     }

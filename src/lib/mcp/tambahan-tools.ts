@@ -1965,7 +1965,7 @@ export const TOOLS_TAMBAHAN: ToolDef[] = [
     title: "Senarai peserta kuiz",
     description:
       "Senarai peserta satu kuiz live/solo yang direkod daripada borang masuk tetamu " +
-      "(qm_quiz_participants): nama penuh, e-mel, telefon, mod (live/solo), kod sesi, " +
+      "(qm_quiz_participants): nama penuh, e-mel, telefon, mod (live/solo/arena), kod sesi, " +
       "markah dan masa kemasukan. Kebenaran disemak oleh laluan aplikasi: hanya pemilik " +
       "kuiz atau admin.",
     roles: STAFF,

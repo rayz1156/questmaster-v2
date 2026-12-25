@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServiceSupabase, getRouteSupabase, bearerFromReq } from '@/lib/supabase-route';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { sahEmel, sahTelefon } from '@/lib/peserta-kuiz';
 import { makePlayerToken } from '@/lib/arena/public';
-import { namaBerdaftar, ahliKelas, keputusanMasuk, potongNama } from '@/lib/live-quiz';
+import { namaBerdaftar, namaPenuhBerdaftar, ahliKelas, keputusanMasuk, potongNama, profilAktifKuiz } from '@/lib/live-quiz';
 import { loadPlaySession, loadPlayerByToken, playerTokenOf, readJsonBody } from '@/lib/arena/play-server';
 
 export const runtime = 'nodejs';
@@ -21,32 +22,21 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   const svc = getServiceSupabase();
   const loaded = await loadPlaySession(svc, params.code);
   if (!loaded) return ralatJson('Session not found', 404);
-  const { session } = loaded;
-
-  // KZ-045: sesi yang memakan kuiz BERKELAS mengikut peraturan Live yang
-  // sama (keputusanMasuk, ahliKelas, namaBerdaftar dalam src/lib/live-quiz.ts):
-  // tetamu 401 LOGIN_REQUIRED, bukan ahli 403 NOT_CLASS_MEMBER, ahli guna
-  // nama berdaftar dan markah dipautkan melalui qm_arena_players.user_id.
-  let classId: string | null = null;
-  if (session.quiz_id) {
-    const { data: kuiz } = await svc
-      .from('qm_live_quizzes')
-      .select('class_id')
-      .eq('id', session.quiz_id)
-      .limit(1)
-      .maybeSingle();
-    classId = (kuiz as { class_id?: string | null } | null)?.class_id || null;
-  }
+  const { session, quizId, classId, collectPhone } = loaded;
+  const kuizAwam = Boolean(quizId && !classId);
 
   let user: { id: string; email: string | null } | null = null;
   const token = bearerFromReq(req);
   if (token) {
     const routeSupa = getRouteSupabase(req);
     const { data: gu } = await routeSupa.auth.getUser(token);
+    if (!gu.user && kuizAwam) return ralatJson('Invalid session', 401);
     if (gu.user) {
       user = { id: gu.user.id, email: typeof gu.user.email === 'string' ? gu.user.email : null };
     }
   }
+
+  if (user && quizId && !(await profilAktifKuiz(svc, user.id))) return ralatJson('Forbidden', 403);
 
   let ahli = false;
   if (classId && user) {
@@ -65,7 +55,14 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   // Kuiz kelas dan ahli: nama berdaftar; jika profil tiada nama, guna
   // nickname badan supaya pengguna tetap boleh bermain.
   let daftar: { userId: string; nama: string } | null = null;
-  if (keputusan === 'ahli' && user) {
+  let namaPenuh = '';
+  if (kuizAwam) {
+    namaPenuh = user
+      ? (await namaPenuhBerdaftar(svc, user.id, user.email)) ?? ''
+      : typeof body.full_name === 'string' ? body.full_name.trim().replace(/\s+/g, ' ') : '';
+    const nama = potongNama(namaPenuh);
+    if (user && nama) daftar = { userId: user.id, nama };
+  } else if (keputusan === 'ahli' && user) {
     const nama = (await namaBerdaftar(svc, user.id, user.email)) || potongNama(body.nickname);
     if (nama) {
       daftar = { userId: user.id, nama };
@@ -117,7 +114,21 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
 
   if (session.status === 'ended') return ralatJson('Session ended', 409);
 
-  const nickname = typeof body.nickname === 'string' ? body.nickname.trim().replace(/\s+/g, ' ') : '';
+  const emel = kuizAwam ? sahEmel(user ? user.email : body.email) : null;
+  const telefon = kuizAwam && collectPhone ? sahTelefon(body.phone) : null;
+  if (kuizAwam) {
+    if (!namaPenuh || namaPenuh.length > 120) {
+      return ralatJson('Your full name is required (120 characters or fewer).', 400);
+    }
+    if (!emel) return ralatJson('A valid email address is required.', 400);
+    const isiTelefon = body.phone != null && (typeof body.phone !== 'string' || Boolean(body.phone.trim()));
+    if (collectPhone && isiTelefon && !telefon) {
+      return ralatJson('Enter a valid WhatsApp number (8 to 20 characters).', 400);
+    }
+  }
+
+  const nickname = kuizAwam ? potongNama(namaPenuh) ?? ''
+    : typeof body.nickname === 'string' ? body.nickname.trim().replace(/\s+/g, ' ') : '';
   // Nama bebas (tetamu) mesti 1-24 aksara; nama berdaftar sudah dipotong 24.
   if (!daftar && (nickname.length < 1 || nickname.length > 24)) {
     return ralatJson('Nickname must be 1-24 characters', 400);
@@ -148,7 +159,7 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   // Sisipan pemain baharu. Nama berdaftar mencuba nama asas, kemudian
   // akhiran 2 hingga 9 (corak join Live); tetamu hanya sekali.
   const namaMain = daftar ? daftar.nama : nickname;
-  const cubaan: string[] = daftar
+  const cubaan: string[] = daftar || kuizAwam
     ? [namaMain, ...Array.from({ length: 8 }, (_, i) => namaAkhiran(namaMain, i + 2))]
     : [namaMain];
 
@@ -157,6 +168,23 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   let ralatAkhir: { code?: string; message?: string } | null = null;
   let namaDigunakan = namaMain;
   for (const calon of cubaan) {
+    if (kuizAwam) {
+      const { data, error } = await svc.rpc('qm_arena_join_public', {
+        p_session_id: session.id, p_nickname: calon, p_token: playerToken,
+        p_avatar: avatar, p_team: team, p_user: user?.id ?? null,
+        p_name: namaPenuh, p_email: emel, p_phone: telefon,
+      }).single();
+      if (!error && data) {
+        const p = data as { player_id: string; player_token: string; nickname: string };
+        return NextResponse.json({ playerId: p.player_id, playerToken: p.player_token, nickname: p.nickname });
+      }
+      if (error?.code === 'LV004') return ralatJson('Session ended', 409);
+      if (error?.code === '42501') return ralatJson('Forbidden', 403);
+      ralatAkhir = error;
+      if (error?.code === '23505') continue;
+      break;
+    }
+
     const { data: ins, error } = await svc
       .from('qm_arena_players')
       .insert({

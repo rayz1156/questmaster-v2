@@ -12,7 +12,7 @@
  * pengesahan e-mel/telefon yang longgar membenarkan sampah masuk ke
  * qm_quiz_participants; kedua-duanya senyap salah.
  */
-import { sahEmel, sahTelefon, escapeCsvSel, barisCsv } from '../src/lib/peserta-kuiz';
+import { sahEmel, sahTelefon, escapeCsvSel, barisCsv, markahPeserta } from '../src/lib/peserta-kuiz';
 
 import { wajibUuid } from '../src/lib/mcp/tambahan-tools';
 
@@ -86,6 +86,15 @@ check('csv: null jadi kosong', escapeCsvSel(null) === '');
 check('csv: nombor kekal nombor', escapeCsvSel(1000) === '1000');
 check('baris: gabungan sel dengan koma', barisCsv(['Ali', 'a@b.com', null, 'live', 'ABC234', 1000]) === 'Ali,a@b.com,,live,ABC234,1000');
 check('baris: sel formula tidak merosakkan baris', barisCsv(['=cmd', 'x']) === '\'=cmd,x');
+
+const tanpaMarkah = { qm_live_players: null, qm_solo_runs: null, qm_arena_players: null };
+check('markah: tiada pemain', markahPeserta(tanpaMarkah) === null);
+check('markah: Live sifar kekal sifar', markahPeserta({ ...tanpaMarkah, qm_live_players: { score: 0 } }) === 0);
+check('markah: Solo', markahPeserta({ ...tanpaMarkah, qm_solo_runs: { score: 17 } }) === 17);
+const pemainArena = { score: 75, qm_arena_sessions: { code: 'PQARE2' } };
+const skorArena = markahPeserta({ ...tanpaMarkah, qm_arena_players: pemainArena });
+check('csv: butiran dan markah Arena', barisCsv(['Nama Arena', 'arena@example.invalid', null, 'arena',
+  pemainArena.qm_arena_sessions.code, skorArena]) === 'Nama Arena,arena@example.invalid,,arena,PQARE2,75');
 
 /* ===== Ringkasan ===== */
 

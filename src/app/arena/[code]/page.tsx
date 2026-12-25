@@ -7,6 +7,8 @@ import dynamic from 'next/dynamic';
 import clsx from 'clsx';
 import { Lock, Snowflake, Trophy, WifiOff } from 'lucide-react';
 import ArenaMap from '@/components/arena/ArenaMap';
+import { useBahasa } from '@/lib/i18n/BahasaProvider';
+import { sahEmel, sahTelefon } from '@/lib/peserta-kuiz';
 import { supabase } from '@/lib/supabase';
 import QuestionPopup, { LABEL_JENIS, WARNA_AVATAR, bacaRalat, ralatBM } from '@/components/arena/QuestionPopup';
 import type { PemainPulau } from '@/components/arena/games/PulauHartaKarun';
@@ -77,14 +79,23 @@ function BorangMasuk({
   code,
   mode,
   teamCount,
+  kuizAwam,
+  collectPhone,
+  logMasuk,
   onMasuk,
 }: {
   code: string;
   mode: string;
   teamCount: number;
+  kuizAwam: boolean;
+  collectPhone: boolean;
+  logMasuk: boolean;
   onMasuk: (s: Simpanan) => void;
 }) {
+  const { t } = useBahasa();
   const [nama, setNama] = useState('');
+  const [emel, setEmel] = useState('');
+  const [telefon, setTelefon] = useState('');
   const [avatar, setAvatar] = useState(0);
   const [pasukan, setPasukan] = useState(0);
   const [sibuk, setSibuk] = useState(false);
@@ -96,14 +107,27 @@ function BorangMasuk({
   async function hantar(e: FormEvent) {
     e.preventDefault();
     const n = nama.trim();
-    if (!n) {
+    if (!kuizAwam && !n) {
       setRalat('Sila isi nama samaran.');
+      return;
+    }
+    if (kuizAwam && !logMasuk && !sahEmel(emel)) {
+      setRalat(t('live.play.emailRequired'));
+      return;
+    }
+    if (kuizAwam && collectPhone && telefon.trim() && !sahTelefon(telefon)) {
+      setRalat(t('live.play.phoneRequired'));
       return;
     }
     setSibuk(true);
     setRalat(null);
     try {
       const body: Record<string, unknown> = { nickname: n, avatar };
+      if (kuizAwam && !logMasuk) {
+        body.full_name = n;
+        body.email = emel;
+      }
+      if (kuizAwam && collectPhone) body.phone = telefon;
       if (mode === 'team') body.team = pasukan;
       // KZ-049: hantar Bearer jika pengguna log masuk (sama seperti Live),
       // supaya pelayan boleh mengesahkan keahlian kelas.
@@ -171,13 +195,30 @@ function BorangMasuk({
     <main className="min-h-screen bg-gradient-to-b from-indigo-600 to-violet-700 px-4 py-10">
       <form onSubmit={hantar} className="mx-auto w-full max-w-md space-y-5 rounded-2xl bg-white p-5 shadow-xl">
         <h1 className="text-center text-2xl font-black text-slate-900">Masuk ke {code}</h1>
-        <input
+        {(!kuizAwam || !logMasuk) && <input
           value={nama}
-          onChange={(e) => setNama(e.target.value.slice(0, 20))}
-          maxLength={20}
-          placeholder="Nama samaran"
+          onChange={(e) => setNama(e.target.value)}
+          maxLength={kuizAwam ? 120 : 20}
+          required
+          autoComplete={kuizAwam ? 'name' : 'nickname'}
+          aria-label={kuizAwam ? t('live.play.fullNamePlaceholder') : 'Nama samaran'}
+          placeholder={kuizAwam ? t('live.play.fullNamePlaceholder') : 'Nama samaran'}
           className="w-full rounded-xl border-2 border-slate-200 px-4 py-3 text-lg focus:border-indigo-600 focus:outline-none"
-        />
+        />}
+        {kuizAwam && !logMasuk && (
+          <input type="email" required maxLength={254} autoComplete="email" value={emel}
+            onChange={(e) => setEmel(e.target.value)}
+            aria-label={t('live.play.emailPlaceholder')} placeholder={t('live.play.emailPlaceholder')}
+            className="w-full rounded-xl border-2 border-slate-200 px-4 py-3 text-lg focus:border-indigo-600 focus:outline-none"
+          />
+        )}
+        {kuizAwam && collectPhone && (
+          <input type="tel" maxLength={20} autoComplete="tel" value={telefon}
+            onChange={(e) => setTelefon(e.target.value)}
+            aria-label={t('live.play.phonePlaceholder')} placeholder={t('live.play.phonePlaceholder')}
+            className="w-full rounded-xl border-2 border-slate-200 px-4 py-3 text-lg focus:border-indigo-600 focus:outline-none"
+          />
+        )}
         <div>
           <div className="text-sm font-semibold text-slate-700">Pilih avatar</div>
           <div className="mt-2 grid grid-cols-4 gap-3">
@@ -305,6 +346,7 @@ export default function ArenaPlayPage({ params }: { params: { code: string } }) 
   const tiadaSayaRef = useRef(0);
   const cubaSambungRef = useRef(false);
   const [menyambung, setMenyambung] = useState(false);
+  const [logMasuk, setLogMasuk] = useState(false);
 
   useEffect(() => {
     bukaRef.current = buka;
@@ -436,6 +478,7 @@ export default function ArenaPlayPage({ params }: { params: { code: string } }) 
       try {
         const ses = await supabase.auth.getSession();
         if (!ses.data.session) return;
+        if (hidup) setLogMasuk(true);
         const hantar = async (token: string) =>
           fetch(`/api/arena/play/${code}/join`, {
             method: 'POST',
@@ -608,6 +651,9 @@ export default function ArenaPlayPage({ params }: { params: { code: string } }) 
         code={code}
         mode={s.mode}
         teamCount={s.team_count}
+        kuizAwam={st.publicQuiz}
+        collectPhone={st.collectPhone}
+        logMasuk={logMasuk}
         onMasuk={(x) => {
           tetapSimpanan(x);
           void muatState();

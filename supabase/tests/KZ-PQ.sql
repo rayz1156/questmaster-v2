@@ -1,5 +1,5 @@
 
--- Jalankan pada pangkalan data ujian selepas migrasi 0106.
+-- Jalankan pada pangkalan data ujian selepas migrasi 0107.
 begin;
 
 do $$
@@ -12,6 +12,11 @@ declare
   v_class_lain uuid := gen_random_uuid();
   v_template uuid := gen_random_uuid();
   v_player uuid;
+  v_arena uuid := gen_random_uuid();
+  v_arena_player uuid;
+  v_arena_resume uuid;
+  v_view text;
+  v_bil integer := 0;
   v_run uuid;
   v_certificate uuid;
   v_sijil_kelas uuid;
@@ -19,6 +24,12 @@ declare
   v_peserta_live uuid;
   v_input jsonb;
 begin
+  if not has_function_privilege('service_role', 'public.qm_arena_join_public(uuid,text,text,integer,integer,uuid,text,text,text)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.qm_arena_join_public(uuid,text,text,integer,integer,uuid,text,text,text)', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.qm_arena_join_public(uuid,text,text,integer,integer,uuid,text,text,text)', 'EXECUTE') then
+    raise exception 'RPC masuk Arena mesti terhad kepada service_role.';
+  end if;
+
   if has_table_privilege('authenticated', 'public.qm_quiz_participants', 'SELECT')
     or has_table_privilege('anon', 'public.qm_quiz_participants', 'SELECT')
     or has_function_privilege('anon', 'public.qm_live_join_player(uuid,text)', 'EXECUTE')
@@ -46,7 +57,50 @@ begin
   insert into public.qm_live_sessions (id, quiz_id, host_id, code, status)
     values (v_session, v_quiz, v_owner, 'KZPQ24', 'asking');
 
+  foreach v_view in array array['list', 'map', 'pulau', 'hantu'] loop
+    v_bil := v_bil + 1;
+    insert into public.qm_arena_sessions (id, quiz_id, host_id, code, mode, view)
+    values (gen_random_uuid(), v_quiz, v_owner, 'PQARE' || (v_bil + 1), 'freestyle', v_view);
+  end loop;
+  select id into strict v_arena from public.qm_arena_sessions where quiz_id = v_quiz and view = 'pulau';
+
   set local role service_role;
+
+  begin
+    perform public.qm_arena_join_public(v_arena, 'Rosak', 'gagal', 0, null, null, 'Rosak', 'invalid', null);
+    raise exception 'Kemasukan Arena dengan e-mel rosak mesti gagal.';
+  exception when check_violation then
+    if exists (select 1 from public.qm_arena_players where session_id = v_arena) then
+      raise exception 'Pemain Arena tidak digulung semula.';
+    end if;
+  end;
+
+  for v_arena in select id from public.qm_arena_sessions where quiz_id = v_quiz loop
+    select player_id into strict v_arena_player from public.qm_arena_join_public(
+      v_arena, 'Tetamu Arena', v_arena::text, 2, null, null,
+      'Tetamu Arena Nama Panjang', 'arena@example.invalid', '+60123456789');
+    update public.qm_arena_players set score = 75 where id = v_arena_player;
+  end loop;
+
+  if (select count(*) from public.qm_quiz_participants qp
+      join public.qm_arena_players p on p.id = qp.arena_player_id
+      where qp.quiz_id = v_quiz and qp.mode = 'arena' and p.score = 75
+        and qp.full_name = 'Tetamu Arena Nama Panjang' and qp.phone = '+60123456789') <> 4 then
+    raise exception 'Butiran dan markah empat paparan Arena mesti dipautkan.';
+  end if;
+
+  select id into strict v_arena from public.qm_arena_sessions where quiz_id = v_quiz and view = 'pulau';
+  select player_id into strict v_arena_player from public.qm_arena_join_public(
+    v_arena, 'Akaun Arena', 'akaun-arena', 0, null, v_owner, 'Nama Akaun', 'owner-kz-pq@example.invalid', null);
+  select player_id into strict v_arena_resume from public.qm_arena_join_public(
+    v_arena, 'Nama Lain', 'token-lain', 0, null, v_owner, 'Nama Lain', 'owner-kz-pq@example.invalid', null);
+  if v_arena_player <> v_arena_resume or not exists (
+    select 1 from public.qm_quiz_participants
+    where arena_player_id = v_arena_player and user_id = v_owner and full_name = 'Nama Akaun' and phone is null
+  ) then
+    raise exception 'Kemasukan semula Arena mesti kekalkan butiran asal.';
+  end if;
+
 
   begin
     perform public.qm_live_join_public(v_session, 'Rosak', null, 'Rosak', 'invalid', null);
