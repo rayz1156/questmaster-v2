@@ -33,6 +33,12 @@ export function sahTelefon(nilai: unknown): string | null {
   return RE_TELEFON.test(v) ? v : null;
 }
 
+/** Null jika kosong, false jika diisi tetapi formatnya salah. */
+export function whatsappPilihan(nilai: unknown): string | null | false {
+  if (nilai == null || (typeof nilai === 'string' && !nilai.trim())) return null;
+  return sahTelefon(nilai) ?? false;
+}
+
 /**
  * Pelolosan sel CSV (RFC 4180) + cegah suntikan formula (tiket KZ-PQ):
  * sel yang bermula dengan = + - @ atau TAB/CR diawali petikan tunggal

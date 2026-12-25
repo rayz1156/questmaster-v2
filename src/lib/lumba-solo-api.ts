@@ -53,7 +53,7 @@ export interface KuizSolo {
   test_mode: boolean;
   /** KZ-UTT: titik pengukuran yang sedang dibuka pendidik, atau null. */
   measure_point: TitikUkur | null;
-  /** KZ-PQ: togol "Ask for phone number" untuk tetamu kuiz tanpa kelas. */
+  /** KZ-PQ: togol "Ask for WhatsApp number" untuk tetamu kuiz tanpa kelas. */
   collect_phone: boolean;
 }
 

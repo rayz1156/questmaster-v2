@@ -74,7 +74,7 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
     .maybeSingle();
   const classId = (quiz?.class_id as string | null | undefined) || null;
   const classQuiz = !!classId && !!session?.quiz_id;
-  // KZ-PQ: togol "Ask for phone number" pendidik; skrin masuk tetamu kuiz
+  // KZ-PQ: togol "Ask for WhatsApp number" pendidik; skrin masuk tetamu kuiz
   // tanpa kelas menggunakannya untuk memaparkan medan telefon wajib.
   const collectPhone = (quiz?.collect_phone as boolean | null | undefined) === true;
 

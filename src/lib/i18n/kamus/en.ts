@@ -1896,6 +1896,8 @@ export const en = {
       deltaMastery: 'Pre/post mastery delta:',
     },
   },
+  arena: { joinCode: 'Game code' },
+
   live: {
     // Senarai penuh Lumba Laju (src/components/RaceHostPanel.tsx).
     raceStandings: {
@@ -1992,10 +1994,10 @@ export const en = {
       streakBonusDesc:
         'Extra points for correct answers back to back: +100 on the second in a row, +200 on the third, rising to +500. A wrong answer, a skipped question or running out of time resets the streak. The setting is fixed when a session starts, so changing it mid-game is safe.',
       // KZ-PQ: butiran peserta kuiz awam (kuiz tanpa kelas).
-      collectPhoneLabel: 'Ask for phone number',
+      collectPhoneLabel: 'Ask for WhatsApp number',
       collectPhoneDesc:
-        'Guests joining this quiz without a class will be asked for a phone number (required when on). Name and email are always required.',
-      collectPhoneSaveFailed: 'Could not save the phone number setting.',
+        'Show the optional WhatsApp field to guests joining this public quiz. Full name and email are required.',
+      collectPhoneSaveFailed: 'Could not save the WhatsApp setting.',
       downloadParticipants: 'Download participants (CSV)',
       participantsDownloading: 'Preparing…',
       participantsDownloadFailed: 'Could not download the participants list.',
@@ -2137,9 +2139,9 @@ export const en = {
       // KZ-PQ: borang masuk tetamu kuiz tanpa kelas.
       fullNamePlaceholder: 'Full name',
       emailPlaceholder: 'Email address',
-      phonePlaceholder: 'Phone number',
+      phonePlaceholder: 'WhatsApp number (optional)',
       emailRequired: 'A valid email address is required.',
-      phoneRequired: 'A valid phone number is required (8 to 20 characters).',
+      phoneRequired: 'Enter a valid WhatsApp number (8 to 20 characters).',
       joining: 'Joining…',
       connecting: 'Connecting to session {kod}…',
       leaveSession: 'Leave session',
@@ -3499,10 +3501,10 @@ export const en = {
     fullNamePlaceholder: 'Your full name',
     email: 'Email address',
     emailPlaceholder: 'you@example.com',
-    phone: 'Phone number',
+    phone: 'WhatsApp number (optional)',
     phonePlaceholder: '+60 12-345 6789',
     emailRequired: 'A valid email address is required.',
-    phoneRequired: 'A valid phone number is required (8 to 20 characters).',
+    phoneRequired: 'Enter a valid WhatsApp number (8 to 20 characters).',
     starting: 'Starting...',
     startButton: 'Start Race',
     chooseVehicle: 'Choose your game',

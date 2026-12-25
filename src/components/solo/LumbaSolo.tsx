@@ -317,7 +317,7 @@ export default function LumbaSolo({ kod }: { kod: string }) {
         setRalat(t("solo.emailRequired"));
         return;
       }
-      if (info.collectPhone && !sahTelefon(telefon)) {
+      if (info.collectPhone && telefon.trim() && !sahTelefon(telefon)) {
         setRalat(t("solo.phoneRequired"));
         return;
       }

@@ -72,7 +72,7 @@ export default function SkrinMainLangsung() {
   const [ahli, setAhli] = useState(false);
   const [kodRalatMasuk, setKodRalatMasuk] = useState<string | null>(null);
   // KZ-PQ: borang masuk tetamu kuiz tanpa kelas meminta nama penuh, e-mel
-  // (dan telefon bila togol pendidik "Ask for phone number" dihidupkan).
+  // (dan telefon bila togol pendidik "Ask for WhatsApp number" dihidupkan).
   const [collectPhone, setCollectPhone] = useState(false);
   const [emel, setEmel] = useState("");
   const [telefon, setTelefon] = useState("");
@@ -292,7 +292,7 @@ export default function SkrinMainLangsung() {
       }
       badan.full_name = bersih;
       badan.email = emel.trim();
-      if (collectPhone) {
+      if (collectPhone && telefon.trim()) {
         if (!sahTelefon(telefon)) {
           setErr(t("live.play.phoneRequired"));
           return;
@@ -456,6 +456,7 @@ export default function SkrinMainLangsung() {
                         className="input w-full mb-3 rounded-xl"
                         type="tel"
                         inputMode="tel"
+                        aria-label={t("live.play.phonePlaceholder")}
                         placeholder={t("live.play.phonePlaceholder")}
                         maxLength={20}
                         value={telefon}

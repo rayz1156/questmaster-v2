@@ -28,7 +28,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServiceSupabase, getRouteSupabase, bearerFromReq } from '@/lib/supabase-route';
 import { namaBerdaftar, namaPenuhBerdaftar, ahliKelas, keputusanMasuk, potongNama } from '@/lib/live-quiz';
 import { ralatJson } from '@/lib/i18n/ralatApi';
-import { sahEmel, sahTelefon } from '@/lib/peserta-kuiz';
+import { sahEmel, whatsappPilihan } from '@/lib/peserta-kuiz';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -82,14 +82,14 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   // KZ-PQ: butiran tetamu kuiz tanpa kelas (nama penuh, e-mel, telefon).
   let fullName = '';
   let emelBadan = '';
-  let telefonBadan = '';
+  let telefonBadan: unknown;
   if (raw.trim() !== '') {
     try {
       const body = JSON.parse(raw) as { nickname?: unknown; full_name?: unknown; email?: unknown; phone?: unknown };
       if (typeof body?.nickname === 'string') nickname = body.nickname.trim();
       if (typeof body?.full_name === 'string') fullName = body.full_name.trim().replace(/\s+/g, ' ');
       if (typeof body?.email === 'string') emelBadan = body.email.trim();
-      if (typeof body?.phone === 'string') telefonBadan = body.phone.trim();
+      telefonBadan = body?.phone;
     } catch {
       // Badan bukan JSON: ralat yang jujur, bukan "nama mesti 1 hingga 24".
       return ralatJson('Invalid request body.', 400);
@@ -177,15 +177,9 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
         return ralatJson('Your full name is required (120 characters or fewer).', 400);
       }
     }
-    if (collectPhone) {
-      telefonPeserta = sahTelefon(telefonBadan);
-      if (!telefonPeserta) {
-        return ralatJson(
-          'A valid phone number is required (8 to 20 characters: digits, +, space or hyphen).',
-          400,
-        );
-      }
-    }
+    const telefon = collectPhone ? whatsappPilihan(telefonBadan) : null;
+    if (telefon === false) return ralatJson('Enter a valid WhatsApp number (8 to 20 characters).', 400);
+    telefonPeserta = telefon;
   }
 
   // Kuiz kelas dan ahli: nama berdaftar (V2-007). Jika profil belum ada nama

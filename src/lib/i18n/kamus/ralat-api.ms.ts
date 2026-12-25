@@ -251,6 +251,9 @@ export const RALAT_MS: Record<string, string> = {
   /* ===== Papan pembelajaran ===== */
   'Board has no class': 'Papan tiada kelas.',
   'fileCode required': 'fileCode diperlukan',
+  'Enter a valid WhatsApp number (8 to 20 characters).': 'Masukkan nombor WhatsApp yang sah (8 hingga 20 aksara).',
+  'A valid email address is required.': 'Alamat e-mel yang sah diperlukan.',
+  'Your full name is required (120 characters or fewer).': 'Nama penuh diperlukan (maksimum 120 aksara).',
   'Answer all questions before finishing.': 'Jawab semua soalan sebelum menamatkan larian.',
   'Could not load the survey.': 'Tinjauan tidak dapat dimuatkan.',
   'Submit the survey before finishing.': 'Hantar tinjauan sebelum menamatkan larian.',

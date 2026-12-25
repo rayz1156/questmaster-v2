@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServiceSupabase, getRouteSupabase, bearerFromReq } from '@/lib/supabase-route';
 import { ralatJson } from '@/lib/i18n/ralatApi';
-import { sahEmel, sahTelefon } from '@/lib/peserta-kuiz';
+import { sahEmel, whatsappPilihan } from '@/lib/peserta-kuiz';
 import { makePlayerToken } from '@/lib/arena/public';
 import { namaBerdaftar, namaPenuhBerdaftar, ahliKelas, keputusanMasuk, potongNama, profilAktifKuiz } from '@/lib/live-quiz';
 import { loadPlaySession, loadPlayerByToken, playerTokenOf, readJsonBody } from '@/lib/arena/play-server';
@@ -115,14 +115,13 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   if (session.status === 'ended') return ralatJson('Session ended', 409);
 
   const emel = kuizAwam ? sahEmel(user ? user.email : body.email) : null;
-  const telefon = kuizAwam && collectPhone ? sahTelefon(body.phone) : null;
+  const telefon = kuizAwam && collectPhone ? whatsappPilihan(body.phone) : null;
   if (kuizAwam) {
     if (!namaPenuh || namaPenuh.length > 120) {
       return ralatJson('Your full name is required (120 characters or fewer).', 400);
     }
     if (!emel) return ralatJson('A valid email address is required.', 400);
-    const isiTelefon = body.phone != null && (typeof body.phone !== 'string' || Boolean(body.phone.trim()));
-    if (collectPhone && isiTelefon && !telefon) {
+    if (telefon === false) {
       return ralatJson('Enter a valid WhatsApp number (8 to 20 characters).', 400);
     }
   }
@@ -172,7 +171,7 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
       const { data, error } = await svc.rpc('qm_arena_join_public', {
         p_session_id: session.id, p_nickname: calon, p_token: playerToken,
         p_avatar: avatar, p_team: team, p_user: user?.id ?? null,
-        p_name: namaPenuh, p_email: emel, p_phone: telefon,
+        p_name: namaPenuh, p_email: emel, p_phone: telefon || null,
       }).single();
       if (!error && data) {
         const p = data as { player_id: string; player_token: string; nickname: string };

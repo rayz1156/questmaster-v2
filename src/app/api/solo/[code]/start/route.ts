@@ -15,7 +15,7 @@ import {
 import { hashIp, type TitikUkur } from '@/lib/lumba-solo';
 import { muatPelan, muatPersetujuan, perluPersetujuan, titikUntukPeserta } from '@/lib/kajian-solo-api';
 import { namaPenuhBerdaftar, potongNama } from '@/lib/live-quiz';
-import { sahEmel, sahTelefon } from '@/lib/peserta-kuiz';
+import { sahEmel, whatsappPilihan } from '@/lib/peserta-kuiz';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -51,8 +51,8 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   if (masuk.response) return masuk.response;
 
   // KZ-PQ: kuiz tanpa kelas menerima tetamu, jadi butiran peserta disemak
-  // DI PELAYAN (nama penuh dan e-mel wajib; telefon wajib bila togol
-  // "Ask for phone number" pendidik dihidupkan). Disimpan ke
+  // DI PELAYAN (nama penuh dan e-mel wajib; WhatsApp pilihan bila togol
+  // pendidik dihidupkan). Disimpan ke
   // qm_quiz_participants selepas larian berjaya dicipta.
   const tanpaKelas = !kuiz.class_id;
   let emelPeserta: string | null = null;
@@ -63,8 +63,6 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   }
   let emelBadan = '';
   if (typeof body.email === 'string') emelBadan = body.email.trim();
-  let telefonBadan = '';
-  if (typeof body.phone === 'string') telefonBadan = body.phone.trim();
   if (tanpaKelas) {
     // Pengguna log masuk: e-mel daripada akaun (token), bukan daripada badan.
     emelPeserta = sahEmel(masuk.user ? masuk.user.email : emelBadan);
@@ -77,15 +75,9 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
         return ralatJson('Your full name is required (120 characters or fewer).', 400);
       }
     }
-    if (kuiz.collect_phone) {
-      telefonPeserta = sahTelefon(telefonBadan);
-      if (!telefonPeserta) {
-        return ralatJson(
-          'A valid phone number is required (8 to 20 characters: digits, +, space or hyphen).',
-          400,
-        );
-      }
-    }
+    const telefon = kuiz.collect_phone ? whatsappPilihan(body.phone) : null;
+    if (telefon === false) return ralatJson('Enter a valid WhatsApp number (8 to 20 characters).', 400);
+    telefonPeserta = telefon;
   }
 
   const peserta = tanpaKelas && emelPeserta

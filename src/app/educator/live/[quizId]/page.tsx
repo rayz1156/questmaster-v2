@@ -366,7 +366,7 @@ export default function EditorKuizLangsung() {
     }
   };
 
-  // KZ-PQ: togol "Ask for phone number" (borang masuk tetamu kuiz tanpa kelas).
+  // KZ-PQ: togol "Ask for WhatsApp number" (borang masuk tetamu kuiz tanpa kelas).
   const onTukarCollectPhone = async (v: boolean) => {
     if (!kuiz) return;
     const sebelum = kuiz.collect_phone;

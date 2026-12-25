@@ -52,8 +52,8 @@ begin
   insert into public.qm_classes (id, owner_id, name, color, join_code)
     values (v_class, v_other, 'Kelas KZ-PQ', '#6366f1', 'KZPQ2345'),
       (v_class_lain, v_other, 'Kelas lain', '#6366f1', 'KZPQ2346');
-  insert into public.qm_live_quizzes (id, owner_id, title, solo_enabled, solo_code)
-    values (v_quiz, v_owner, 'Kuiz KZ-PQ', true, 'KZPQ23');
+  insert into public.qm_live_quizzes (id, owner_id, title, solo_enabled, solo_code, collect_phone)
+    values (v_quiz, v_owner, 'Kuiz KZ-PQ', true, 'KZPQ23', true);
   insert into public.qm_live_sessions (id, quiz_id, host_id, code, status)
     values (v_session, v_quiz, v_owner, 'KZPQ24', 'asking');
 
@@ -102,6 +102,24 @@ begin
   end if;
 
 
+  update public.qm_profiles set suspended = true where id = v_owner;
+  begin
+    perform public.qm_arena_join_public(v_arena, 'Digantung', 'digantung', 0, null,
+      v_owner, 'Nama Akaun', 'owner-kz-pq@example.invalid', null);
+    raise exception 'Akaun digantung tidak boleh masuk semula melalui RPC Arena.';
+  exception when insufficient_privilege then
+    null;
+  end;
+  update public.qm_profiles set suspended = false where id = v_owner;
+
+  update public.qm_arena_sessions set status = 'ended' where id = v_arena;
+  begin
+    perform public.qm_arena_join_public(v_arena, 'Lewat', 'lewat', 0, null, null, 'Lewat', 'late@example.invalid', null);
+    raise exception 'Kemasukan Arena selepas sesi tamat mesti ditolak.';
+  exception when sqlstate 'LV004' then
+    null;
+  end;
+
   begin
     perform public.qm_live_join_public(v_session, 'Rosak', null, 'Rosak', 'invalid', null);
     raise exception 'Kemasukan Live dengan e-mel rosak mesti gagal.';
@@ -116,7 +134,7 @@ begin
   perform public.qm_live_join_public(
     v_session, 'Nama Lain', v_owner, 'Nama Akaun Panjang', 'account@example.invalid', null);
   if (select count(*) from public.qm_quiz_participants where session_id = v_session) <> 1
-    or not exists (select 1 from public.qm_quiz_participants where player_id = v_player and user_id = v_owner) then
+    or not exists (select 1 from public.qm_quiz_participants where player_id = v_player and user_id = v_owner and phone is null) then
     raise exception 'Kemasukan semula Live mesti kekalkan satu rekod.';
   end if;
 
@@ -137,7 +155,7 @@ begin
     values (v_quiz, v_run, 'solo', 'Nama Pengganti', 'resume@example.invalid')
     on conflict (solo_run_id) do nothing;
   select id into strict v_peserta_kuiz from public.qm_quiz_participants
-    where solo_run_id = v_run and mode = 'solo' and email = 'guest@example.invalid';
+    where solo_run_id = v_run and mode = 'solo' and email = 'guest@example.invalid' and phone is null;
 
   reset role;
 

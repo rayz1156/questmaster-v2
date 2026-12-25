@@ -53,7 +53,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { quizId: st
     }
     patch.streak_bonus = body.streak_bonus;
   }
-  // KZ-PQ: togol "Ask for phone number" (borang masuk tetamu kuiz tanpa kelas).
+  // KZ-PQ: togol "Ask for WhatsApp number" (borang masuk tetamu kuiz tanpa kelas).
   if (body.collect_phone !== undefined) {
     if (typeof body.collect_phone !== 'boolean') {
       return ralatJson('collect_phone must be true or false.', 400);

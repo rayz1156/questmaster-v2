@@ -12,7 +12,7 @@
  * pengesahan e-mel/telefon yang longgar membenarkan sampah masuk ke
  * qm_quiz_participants; kedua-duanya senyap salah.
  */
-import { sahEmel, sahTelefon, escapeCsvSel, barisCsv, markahPeserta } from '../src/lib/peserta-kuiz';
+import { sahEmel, sahTelefon, escapeCsvSel, barisCsv, markahPeserta, whatsappPilihan } from '../src/lib/peserta-kuiz';
 
 import { arenaSelesai } from '../src/lib/arena/modes';
 import { wajibUuid } from '../src/lib/mcp/tambahan-tools';
@@ -67,6 +67,13 @@ check('telefon: huruf ditolak', sahTelefon('012abc456') === null);
 check('telefon: bintang ditolak', sahTelefon('012*45678') === null);
 check('telefon: kosong ditolak', sahTelefon('') === null);
 check('telefon: bukan rentetan ditolak', sahTelefon(undefined as unknown as string) === null);
+
+for (const kosong of [undefined, null, '', '   ']) {
+  check(`WhatsApp pilihan: ${JSON.stringify(kosong)} diterima`, whatsappPilihan(kosong) === null);
+}
+check('WhatsApp pilihan: nombor disimpan', whatsappPilihan('  +60123456789 ') === '+60123456789');
+check('WhatsApp pilihan: teks salah ditolak', whatsappPilihan('012abc456') === false);
+check('WhatsApp pilihan: jenis salah ditolak', whatsappPilihan(60123456789) === false);
 
 /* ===== Bahagian 3: pelolosan CSV ===== */
 

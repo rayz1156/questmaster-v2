@@ -27,7 +27,7 @@ export interface LiveQuizRow {
   title: string; description: string | null; created_at: string;
   streak_bonus?: boolean;
   topic_code?: string | null;
-  /** KZ-PQ: togol "Ask for phone number" untuk tetamu kuiz tanpa kelas. */
+  /** KZ-PQ: togol "Ask for WhatsApp number" untuk tetamu kuiz tanpa kelas. */
   collect_phone?: boolean;
 }
 export interface LiveQuestionRow {

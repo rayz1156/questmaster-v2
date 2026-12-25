@@ -39,7 +39,7 @@ export async function GET(req: NextRequest, { params }: { params: { quizId: stri
   }
 
   if (req.nextUrl.searchParams.get('format') === 'csv') {
-    const tetap = ['Name', 'Email', 'Phone', 'Mode', 'Session', 'Score', 'Joined at'];
+    const tetap = ['Name', 'Email', 'WhatsApp', 'Mode', 'Session', 'Score', 'Joined at'];
     const barisCsvPenuh = [tetap.join(',')];
     for (const p of senarai) {
       barisCsvPenuh.push(barisCsv([

@@ -1859,6 +1859,8 @@ export const ms: Kamus = {
       deltaMastery: 'Delta penguasaan pra/pasca:',
     },
   },
+  arena: { joinCode: 'Kod permainan' },
+
   live: {
     // Senarai penuh Lumba Laju (src/components/RaceHostPanel.tsx).
     raceStandings: {
@@ -1955,10 +1957,10 @@ export const ms: Kamus = {
       streakBonusDesc:
         'Mata tambahan untuk jawapan betul berturut-turut: +100 pada yang kedua, +200 pada yang ketiga, naik ke +500. Jawapan salah, soalan dilangkau atau masa tamat menetapkan semula rentak. Tetapan ini ditetap apabila sesi bermula, jadi menukarnya ketika permainan selamat.',
       // KZ-PQ: butiran peserta kuiz awam (kuiz tanpa kelas).
-      collectPhoneLabel: 'Minta nombor telefon',
+      collectPhoneLabel: 'Minta nombor WhatsApp',
       collectPhoneDesc:
-        'Tetamu yang menyertai kuiz ini tanpa kelas akan diminta nombor telefon (wajib bila dihidupkan). Nama dan e-mel sentiasa wajib.',
-      collectPhoneSaveFailed: 'Tetapan nombor telefon tidak dapat disimpan.',
+        'Papar medan WhatsApp pilihan kepada tetamu kuiz awam ini. Nama penuh dan e-mel wajib diisi.',
+      collectPhoneSaveFailed: 'Tetapan WhatsApp tidak dapat disimpan.',
       downloadParticipants: 'Muat turun peserta (CSV)',
       participantsDownloading: 'Menyediakan…',
       participantsDownloadFailed: 'Senarai peserta tidak dapat dimuat turun.',
@@ -2100,9 +2102,9 @@ export const ms: Kamus = {
       // KZ-PQ: borang masuk tetamu kuiz tanpa kelas.
       fullNamePlaceholder: 'Nama penuh',
       emailPlaceholder: 'Alamat e-mel',
-      phonePlaceholder: 'Nombor telefon',
+      phonePlaceholder: 'Nombor WhatsApp (pilihan)',
       emailRequired: 'Alamat e-mel yang sah diperlukan.',
-      phoneRequired: 'Nombor telefon yang sah diperlukan (8 hingga 20 aksara).',
+      phoneRequired: 'Masukkan nombor WhatsApp yang sah (8 hingga 20 aksara).',
       joining: 'Menyertai…',
       connecting: 'Menyambung ke sesi {kod}…',
       leaveSession: 'Keluar sesi',
@@ -3462,10 +3464,10 @@ export const ms: Kamus = {
     fullNamePlaceholder: 'Nama penuh anda',
     email: 'Alamat e-mel',
     emailPlaceholder: 'anda@contoh.com',
-    phone: 'Nombor telefon',
+    phone: 'Nombor WhatsApp (pilihan)',
     phonePlaceholder: '+60 12-345 6789',
     emailRequired: 'Alamat e-mel yang sah diperlukan.',
-    phoneRequired: 'Nombor telefon yang sah diperlukan (8 hingga 20 aksara).',
+    phoneRequired: 'Masukkan nombor WhatsApp yang sah (8 hingga 20 aksara).',
     starting: 'Memulakan...',
     startButton: 'Mula Lumba',
     chooseVehicle: 'Pilih permainan',
