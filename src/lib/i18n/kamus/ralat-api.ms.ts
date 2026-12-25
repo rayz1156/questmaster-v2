@@ -251,6 +251,9 @@ export const RALAT_MS: Record<string, string> = {
   /* ===== Papan pembelajaran ===== */
   'Board has no class': 'Papan tiada kelas.',
   'fileCode required': 'fileCode diperlukan',
+  'Answer all questions before finishing.': 'Jawab semua soalan sebelum menamatkan larian.',
+  'Could not load the survey.': 'Tinjauan tidak dapat dimuatkan.',
+  'Submit the survey before finishing.': 'Hantar tinjauan sebelum menamatkan larian.',
   'Could not resolve file': 'Fail tidak dapat diselesaikan.',
   'Board not found': 'Papan tidak ditemui.',
   'multipart/form-data expected': 'multipart/form-data dijangka.',

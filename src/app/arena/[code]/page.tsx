@@ -614,7 +614,7 @@ export default function ArenaPlayPage({ params }: { params: { code: string } }) 
 
   const s = st.session;
 
-  if (s.status === 'ended') {
+  if (s.status === 'ended' || (me && st.finished)) {
     return (
       <main className="min-h-screen bg-gradient-to-b from-indigo-600 to-violet-700 px-4 py-8">
         <div className="mx-auto w-full max-w-md space-y-4">

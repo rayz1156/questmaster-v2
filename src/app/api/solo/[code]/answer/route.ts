@@ -111,5 +111,6 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
     correctKey: kunci.correct_key,
     points: mata,
     score: upd.score,
+    done: idx + 1 >= larian.question_ids.length,
   });
 }

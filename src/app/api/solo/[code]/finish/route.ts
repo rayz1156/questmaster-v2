@@ -3,6 +3,7 @@ import { ralatJson } from '@/lib/i18n/ralatApi';
 import { getServiceSupabase } from '@/lib/supabase-route';
 import {
   barisPapanLarian,
+  itemUntukLarian,
   kedudukanLarian,
   muatKuizSolo,
   semakLarian,
@@ -32,6 +33,21 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   const larian = semakan.larian!;
   if (larian.status !== 'playing') {
     return ralatJson('This run has already finished.', 409);
+  }
+
+  if (larian.test_mode) {
+    if (larian.next_idx < larian.question_ids.length) {
+      return ralatJson('Answer all questions before finishing.', 409);
+    }
+    const item = await itemUntukLarian(svc, larian);
+    if (!item) return ralatJson('Could not load the survey.', 503);
+    if (item.length) {
+      const { count, error } = await svc.from('qm_solo_survey_answers')
+        .select('item_id', { head: true, count: 'exact' })
+        .eq('run_id', larian.id).in('item_id', item.map((it) => it.id));
+      if (error) return ralatJson('Could not load the survey.', 503);
+      if (count !== item.length) return ralatJson('Submit the survey before finishing.', 409);
+    }
   }
 
   const tamat = new Date().toISOString();

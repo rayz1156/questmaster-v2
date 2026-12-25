@@ -14,6 +14,7 @@
  */
 import { sahEmel, sahTelefon, escapeCsvSel, barisCsv, markahPeserta } from '../src/lib/peserta-kuiz';
 
+import { arenaSelesai } from '../src/lib/arena/modes';
 import { wajibUuid } from '../src/lib/mcp/tambahan-tools';
 
 let pass = 0;
@@ -95,6 +96,18 @@ const pemainArena = { score: 75, qm_arena_sessions: { code: 'PQARE2' } };
 const skorArena = markahPeserta({ ...tanpaMarkah, qm_arena_players: pemainArena });
 check('csv: butiran dan markah Arena', barisCsv(['Nama Arena', 'arena@example.invalid', null, 'arena',
   pemainArena.qm_arena_sessions.code, skorArena]) === 'Nama Arena,arena@example.invalid,,arena,PQARE2,75');
+
+const soalanArena = ['q1', 'q2'];
+const dijawabArena = new Set(['q1', 'soalan-lama']);
+check('Arena: jawapan lama tidak menamatkan permainan', !arenaSelesai('freestyle', soalanArena, (id) => dijawabArena.has(id)));
+dijawabArena.add('q2');
+for (const mod of ['freestyle', 'sequencing'] as const) {
+  check(`Arena: ${mod} tamat apabila semua soalan dijawab`, arenaSelesai(mod, soalanArena, (id) => dijawabArena.has(id)));
+}
+for (const mod of ['round', 'team', 'coop'] as const) {
+  check(`Arena: ${mod} menunggu hos`, !arenaSelesai(mod, soalanArena, (id) => dijawabArena.has(id)));
+}
+check('Arena: tiada soalan bukan permainan tamat', !arenaSelesai('sequencing', [], () => true));
 
 /* ===== Ringkasan ===== */
 

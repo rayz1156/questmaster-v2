@@ -7,7 +7,7 @@ import type { NextRequest } from 'next/server';
 import { getServiceSupabase } from '@/lib/supabase-route';
 import { normalizeSettings } from '@/lib/arena/validate';
 import { toPublicQuestion, presenceOf } from '@/lib/arena/public';
-import { questionAccess, teamScores, coopProgress } from '@/lib/arena/modes';
+import { arenaSelesai, questionAccess, teamScores, coopProgress } from '@/lib/arena/modes';
 import { liveRowToArena, type LiveBankRow } from '@/lib/kuiz-bank';
 import { DEFAULT_SET_SETTINGS } from '@/lib/arena/types';
 import type {
@@ -352,6 +352,9 @@ export async function buildPlayState(
       title: set.title,
       questionCount: qs.length,
     },
+    finished: Boolean(me && session.status === 'playing' && arenaSelesai(
+      session.mode, qs.map((q) => q.id), (id) => Object.hasOwn(myAnswers, id),
+    )),
     me: meOut,
     myAnswers,
     roundQuestion,

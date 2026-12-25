@@ -3,6 +3,12 @@
  */
 import type { ArenaMode } from './types';
 
+/** Tamat untuk pemain sendiri apabila semua soalan semasa sudah dijawab. */
+export function arenaSelesai(mode: ArenaMode, ids: string[], sudahJawab: (id: string) => boolean): boolean {
+  return (mode === 'sequencing' || mode === 'freestyle')
+    && ids.length > 0 && ids.every(sudahJawab);
+}
+
 /** Tentukan soalan yang boleh dijawab (available) dan yang dikunci (locked). */
 export function questionAccess(args: {
   mode: ArenaMode;

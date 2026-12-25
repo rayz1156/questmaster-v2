@@ -1,34 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ralatJson } from '@/lib/i18n/ralatApi';
 import { getServiceSupabase } from '@/lib/supabase-route';
-import { muatKuizSolo, semakLarian, type LarianSolo } from '@/lib/lumba-solo-api';
+import { muatKuizSolo, semakLarian, itemUntukLarian } from '@/lib/lumba-solo-api';
 import { nilaiTinjauanSah } from '@/lib/lumba-solo';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
-
-interface BarisItem {
-  id: string;
-  prompt: string;
-  scale_min: number;
-  scale_max: number;
-  label_min: string | null;
-  label_max: string | null;
-}
-
-/** Item tinjauan bagi titik larian mod ujian ini, mengikut kedudukan. */
-async function itemUntukLarian(larian: LarianSolo): Promise<BarisItem[]> {
-  if (!larian.test_mode || !larian.measure_point) return [];
-  const svc = getServiceSupabase();
-  const { data } = await svc
-    .from('qm_solo_survey_items')
-    .select('id, prompt, scale_min, scale_max, label_min, label_max')
-    .eq('quiz_id', larian.quiz_id)
-    .contains('points', [larian.measure_point])
-    .order('position', { ascending: true });
-  return (data ?? []) as BarisItem[];
-}
 
 /**
  * GET /api/solo/[code]/survey, pengepala x-run-token (KZ-UTT Fasa 2).
@@ -43,13 +21,15 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
   if (semakan.response) return semakan.response;
   const larian = semakan.larian!;
 
-  const item = await itemUntukLarian(larian);
+  const item = await itemUntukLarian(svc, larian);
+  if (!item) return ralatJson('Could not load the survey.', 503);
   let nilai: Record<string, number> = {};
   if (item.length > 0) {
-    const { data } = await svc
+    const { data, error } = await svc
       .from('qm_solo_survey_answers')
       .select('item_id, value')
       .eq('run_id', larian.id);
+    if (error) return ralatJson('Could not load the survey.', 503);
     nilai = Object.fromEntries((data ?? []).map((r: { item_id: string; value: number }) => [r.item_id, r.value]));
   }
   return NextResponse.json({ items: item, values: nilai });
@@ -75,7 +55,8 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
     return ralatJson('answers must be a non-empty list.', 400);
   }
 
-  const item = await itemUntukLarian(larian);
+  const item = await itemUntukLarian(svc, larian);
+  if (!item) return ralatJson('Could not load the survey.', 503);
   const peta = new Map(item.map((it) => [it.id, it]));
   const baris: { run_id: string; item_id: string; value: number; answered_at: string }[] = [];
   const kini = new Date().toISOString();

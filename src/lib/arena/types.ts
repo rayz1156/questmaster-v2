@@ -202,6 +202,7 @@ export interface ArenaPlayerPublic {
 /** GET /api/arena/play/[code]/state (header x-player-token) */
 export interface PlayStateResponse {
   session: Pick<ArenaSession, 'id' | 'code' | 'mode' | 'view' | 'status' | 'frozen' | 'current_index' | 'round_started_at' | 'ends_at' | 'map_id' | 'team_count' | 'reset_seq'> & { title: string; questionCount: number };
+  finished: boolean;
   publicQuiz: boolean;
   collectPhone: boolean;
   me: ArenaPlayerPublic | null;

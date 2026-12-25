@@ -200,6 +200,8 @@ export default function LumbaSolo({ kod }: { kod: string }) {
   const menjawabRef = useRef(false);
   const markahRef = useRef(0);
   const selesaiRef = useRef(false);
+  const soalanHabisRef = useRef(false);
+  const [tinjauanGagal, setTinjauanGagal] = useState(false);
   const tikRef = useRef(0);
   const bunyiRef = useRef<BunyiLumba | null>(null);
   const kanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -368,6 +370,8 @@ export default function LumbaSolo({ kod }: { kod: string }) {
       soalanRef.current = null;
       menjawabRef.current = false;
       selesaiRef.current = false;
+      soalanHabisRef.current = false;
+      setTinjauanGagal(false);
       tikRef.current = 0;
       enjinRef.current = ciptaKeadaanLumba(modUjian);
       if (modUjian) sambungUjian(enjinRef.current, Number(json.answered) || 0);
@@ -427,7 +431,7 @@ export default function LumbaSolo({ kod }: { kod: string }) {
         return;
       }
       if (json.done === true) {
-        // Bank soalan habis sebelum penamat: teruskan berlumba tanpa soalan.
+        soalanHabisRef.current = true;
         soalanRef.current = null;
         setSoalan(null);
         if (ujianRef.current) {
@@ -492,6 +496,7 @@ export default function LumbaSolo({ kod }: { kod: string }) {
         const betul = json.correct === true;
         const mata = Number(json.points) || 0;
         markahRef.current = Number(json.score) || 0;
+        soalanHabisRef.current = json.done === true;
         const k = enjinRef.current;
         if (betul) jawabBetul(k);
         else jawabSalah(k);
@@ -602,12 +607,14 @@ export default function LumbaSolo({ kod }: { kod: string }) {
 
   /**
    * KZ-UTT Fasa 2: selepas soalan terakhir mod ujian, papar item tinjauan
-   * bagi titik ini sebelum larian ditamatkan. Tiada item atau ralat
-   * rangkaian: terus tamatkan (larian tidak boleh tersekat di sini).
+   * bagi titik ini sebelum larian ditamatkan. Tiada item: terus tamatkan.
+   * Jika muatan gagal, peserta boleh mencuba semula.
    */
   const mulaTinjauan = useCallback(async (): Promise<void> => {
     soalanRef.current = null;
     setSoalan(null);
+    setTinjauanGagal(false);
+    setRalat(null);
     try {
       const res = await fetch(`/api/solo/${encodeURIComponent(kod)}/survey`, {
         cache: "no-store",
@@ -615,7 +622,8 @@ export default function LumbaSolo({ kod }: { kod: string }) {
       });
       const json = await res.json().catch(() => ({}));
       const item = Array.isArray(json.items) ? (json.items as ItemTinjauanUi[]) : [];
-      if (!res.ok || item.length === 0) {
+      if (!res.ok || !Array.isArray(json.items)) throw new Error();
+      if (item.length === 0) {
         void tamatkan();
         return;
       }
@@ -625,7 +633,8 @@ export default function LumbaSolo({ kod }: { kod: string }) {
       );
       setFasa("tinjauan");
     } catch {
-      void tamatkan();
+      setTinjauanGagal(true);
+      setFasa("tinjauan");
     }
   }, [kod, pengepala, tamatkan]);
 
@@ -708,6 +717,7 @@ export default function LumbaSolo({ kod }: { kod: string }) {
 
         if (!selesaiRef.current) {
           if (
+            !soalanHabisRef.current &&
             perluSoalan(k) &&
             totalRef.current > 0 &&
             (!k.ujian || k.soalanKe < totalRef.current)
@@ -729,7 +739,8 @@ export default function LumbaSolo({ kod }: { kod: string }) {
               }
             }
           }
-          if (k.selesai || ujianSelesai(k, totalRef.current)) {
+          const habis = k.ujian ? ujianSelesai(k, totalRef.current) : soalanHabisRef.current;
+          if (!menjawabRef.current && (k.selesai || habis)) {
             selesaiRef.current = true;
             // KZ-UTT Fasa 2: mod ujian melalui tinjauan dahulu.
             void (k.ujian ? mulaTinjauan() : tamatkan());
@@ -1103,6 +1114,21 @@ export default function LumbaSolo({ kod }: { kod: string }) {
             )}
           </div>
           {info && !info.testMode && paparPapan(info.leaderboard)}
+        </div>
+      </div>
+    );
+  }
+
+  if (fasa === "tinjauan" && (tinjauanGagal || tinjauan.length === 0)) {
+    return (
+      <div className="min-h-[100dvh] bg-slate-50 p-4">
+        <div className="mx-auto max-w-xl space-y-4 rounded-2xl bg-white p-5">
+          <p>{tinjauanGagal ? t("solo.surveyLoadFailed") : t("solo.surveyLoading")}</p>
+          {tinjauanGagal && (
+            <button type="button" onClick={() => void mulaTinjauan()} className="btn-primary">
+              {t("solo.surveyRetry")}
+            </button>
+          )}
         </div>
       </div>
     );

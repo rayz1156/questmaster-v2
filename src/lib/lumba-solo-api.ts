@@ -510,3 +510,24 @@ export async function kedudukanLarian(
   }
   return { rank, best };
 }
+interface BarisItem {
+  id: string;
+  prompt: string;
+  scale_min: number;
+  scale_max: number;
+  label_min: string | null;
+  label_max: string | null;
+}
+
+/** Item tinjauan bagi titik larian mod ujian ini, mengikut kedudukan. */
+export async function itemUntukLarian(svc: SupaService, larian: LarianSolo): Promise<BarisItem[] | null> {
+  if (!larian.test_mode || !larian.measure_point) return [];
+  const { data, error } = await svc
+    .from('qm_solo_survey_items')
+    .select('id, prompt, scale_min, scale_max, label_min, label_max')
+    .eq('quiz_id', larian.quiz_id)
+    .contains('points', [larian.measure_point])
+    .order('position', { ascending: true });
+  if (error) return null;
+  return (data ?? []) as BarisItem[];
+}
