@@ -1718,7 +1718,8 @@ export const TOOLS_TAMBAHAN: ToolDef[] = [
       "sudah dihantar, tanpa e-mel, tag). Penghantaran sebenar memerlukan confirm: true DAN consent_confirmed: true " +
       "(pengesahan bahawa peserta bersetuju menerima e-mel daripada anda). Kenalan sedia ada dikemas kini (upsert), " +
       "peserta yang sudah dihantar dilangkau kecuali force_resync: true. Setiap panggilan memproses kira-kira 200 " +
-      "kenalan; jika remaining_class_ids dipulangkan, panggil semula dengan senarai itu DAN include_status yang sama.",
+      "kenalan; jika remaining_class_ids dipulangkan, panggil semula dengan senarai itu DAN include_status yang sama. " +
+      "include_quiz_participants: true turut menghantar peserta kuiz terbuka (tanpa akaun) yang menerima sijil di bawah kelas itu.",
     roles: STAFF,
     write: true,
     inputSchema: {
@@ -1731,6 +1732,7 @@ export const TOOLS_TAMBAHAN: ToolDef[] = [
         include_status: { type: "array", items: { type: "string", enum: ["active", "ended", "archived"] } },
         consent_confirmed: { type: "boolean", description: "Wajib true untuk penghantaran sebenar" },
         confirm: { type: "boolean", description: "true untuk menghantar; tanpa ini dry run" },
+        include_quiz_participants: { type: "boolean", default: false, description: "Sertakan peserta kuiz terbuka yang memegang sijil aktif di bawah kelas" },
         force_resync: { type: "boolean", default: false },
         resync_since: { type: "string", description: "Untuk menyambung force_resync: nilai resync_since daripada respons sebelum" },
       },
@@ -1750,6 +1752,7 @@ export const TOOLS_TAMBAHAN: ToolDef[] = [
           consent_confirmed: args.consent_confirmed === true,
           confirm: args.confirm === true,
           force_resync: args.force_resync === true,
+          include_quiz_participants: args.include_quiz_participants === true,
           ...(typeof args.resync_since === "string" ? { resync_since: args.resync_since } : {}),
         },
       });

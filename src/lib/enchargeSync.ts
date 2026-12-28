@@ -27,7 +27,8 @@ export function emelSeragam(e: string): string {
   return e.trim().toLowerCase();
 }
 
-export type PesertaKelas = { participant_id: string; email: string | null; nama: string };
+/** participant_id null: peserta kuiz terbuka (tiada profil). */
+export type PesertaKelas = { participant_id: string | null; email: string | null; nama: string };
 
 /** Peserta kelas (bukan pendidik) dengan e-mel daripada auth.users. */
 export async function pesertaKelas(svc: SupabaseClient, classId: string): Promise<PesertaKelas[]> {
@@ -50,6 +51,43 @@ export async function pesertaKelas(svc: SupabaseClient, classId: string): Promis
     });
   }
   return ids.map((id: string) => ({ participant_id: id, email: emel.get(id) ?? null, nama: nama.get(id) ?? '' }));
+}
+
+/** Buang e-mel berulang; rekod pertama dikekalkan. Baris tanpa e-mel tidak disentuh. */
+export function buangEmelBerulang(senarai: PesertaKelas[], kecuali: Iterable<string> = []): PesertaKelas[] {
+  const nampak = new Set(Array.from(kecuali, emelSeragam));
+  return senarai.filter((p) => {
+    if (!p.email) return true;
+    if (nampak.has(p.email)) return false;
+    nampak.add(p.email);
+    return true;
+  });
+}
+
+/**
+ * Peserta kuiz terbuka yang memegang sijil aktif di bawah kelas ini. Hanya
+ * kuiz milik pemanggil, selaras polisi sijil kuiz (0106).
+ */
+export async function pesertaKuizKelas(svc: SupabaseClient, ownerId: string, classId: string): Promise<PesertaKelas[]> {
+  const hasil: PesertaKelas[] = [];
+  for (let dari = 0; ; dari += 1000) {
+    const { data, error } = await svc
+      .from('qm_certificates')
+      .select('id, name_snapshot, qp:qm_quiz_participants!inner(email, quiz:qm_live_quizzes!inner(owner_id))')
+      .eq('class_id', classId)
+      .eq('qp.quiz.owner_id', ownerId)
+      .not('quiz_participant_id', 'is', null)
+      .is('revoked_at', null)
+      .order('issued_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(dari, dari + 999);
+    if (error) throw new Error(`Could not read quiz participants: ${error.message}`);
+    for (const r of (data ?? []) as unknown as { name_snapshot: string; qp: { email: string } }[]) {
+      const e = r.qp.email;
+      hasil.push({ participant_id: null, email: adaEmelBolehHantar(e) ? emelSeragam(e) : null, nama: r.name_snapshot });
+    }
+    if (!data || data.length < 1000) return hasil;
+  }
 }
 
 /**
@@ -82,6 +120,8 @@ export type RancanganKelas = {
   status: StatusKelas;
   tags: string[];
   total_participants: number;
+  /** Daripada total_participants: peserta kuiz terbuka (include_quiz_participants). */
+  quiz_participants?: number;
   to_send: number;
   skipped_already_sent: number;
   without_email: number;
@@ -95,8 +135,19 @@ export async function rancangKelas(
   k: { id: string; name: string; ended_at: string | null; is_archived: boolean | null },
   forceResync: boolean,
   resyncSince?: string,
+  kuiz?: { emelSendiri: string | null },
 ): Promise<RancanganKelas> {
-  const peserta = await pesertaKelas(svc, k.id);
+  let peserta = await pesertaKelas(svc, k.id);
+  let bilKuiz = 0;
+  if (kuiz) {
+    const ahli = peserta;
+    const tetamu = buangEmelBerulang(await pesertaKuizKelas(svc, ownerId, k.id), [
+      ...ahli.flatMap((p) => (p.email ? [p.email] : [])),
+      ...(kuiz.emelSendiri ? [kuiz.emelSendiri] : []),
+    ]);
+    bilKuiz = tetamu.length;
+    peserta = [...ahli, ...tetamu];
+  }
   // force_resync: hanya yang sudah dihantar SEMULA dalam pusingan resync ini
   // (synced_at >= resyncSince) dilangkau, supaya panggilan sambungan maju.
   const sudah = forceResync
@@ -111,6 +162,7 @@ export async function rancangKelas(
     status: statusKelasEncharge(k),
     tags: classTags(k.name),
     total_participants: peserta.length,
+    ...(kuiz ? { quiz_participants: bilKuiz } : {}),
     to_send: hantar.length,
     skipped_already_sent: dilangkau.length,
     without_email: peserta.length - adaEmel.length,

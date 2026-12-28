@@ -8,6 +8,8 @@
  *   consent_confirmed: true  (setara kotak persetujuan dalam UI; wajib untuk hantar)
  *   confirm?: true           tanpa ini: dry run sahaja
  *   force_resync?: boolean   lalai false
+ *   include_quiz_participants?: boolean   lalai false; turut hantar peserta kuiz
+ *     terbuka (tanpa akaun) yang memegang sijil aktif di bawah kelas ini
  *
  * Kebenaran: pemilik kelas atau pendidik bersama yang diterima bagi SETIAP
  * kelas; pelan berbayar (atau pentadbir) seperti butang UI; integrasi
@@ -50,6 +52,7 @@ export async function POST(req: NextRequest) {
   const confirm = body.confirm === true;
   const consent = body.consent_confirmed === true;
   const force = body.force_resync === true;
+  const kuiz = body.include_quiz_participants === true ? { emelSendiri: user.email ?? null } : undefined;
   // force_resync disambung: resync_since daripada panggilan pertama.
   const resyncSinceMasuk = typeof body.resync_since === 'string' && !Number.isNaN(Date.parse(body.resync_since))
     ? new Date(body.resync_since).toISOString()
@@ -121,7 +124,7 @@ export async function POST(req: NextRequest) {
   if (!confirm) {
     const ringkasan = [];
     for (const k of kelas) {
-      const r = await rancangKelas(svc, user.id, k, force);
+      const r = await rancangKelas(svc, user.id, k, force, undefined, kuiz);
       const { hantar: _h, ...lain } = r;
       ringkasan.push(lain);
       if (Date.now() - mula > BAJET_MS) break;
@@ -159,7 +162,7 @@ export async function POST(req: NextRequest) {
   let logGagal = false;
   for (const k of kelas) {
     if (Date.now() - mula > BAJET_MS || jumlahKenalan >= HAD_KENALAN) break;
-    const r = await rancangKelas(svc, user.id, k, force, resyncSince);
+    const r = await rancangKelas(svc, user.id, k, force, resyncSince, kuiz);
     const h = await hantarKelas(svc, penyedia, kunci, user.id, r, user.id, 'mcp', {
       tamatPada: mula + BAJET_MS,
       hadKenalan: HAD_KENALAN - jumlahKenalan,
@@ -214,6 +217,7 @@ export async function POST(req: NextRequest) {
       ? {
           remaining_class_ids: kelas.slice(diproses).map((k) => k.id),
           note: 'Call again with remaining_class_ids and the same include_status' +
+            (kuiz ? ', include_quiz_participants' : '') +
             (force ? ', force_resync and resync_since' : '') + '; already-sent participants are skipped.',
           ...(force ? { resync_since: resyncSince } : {}),
         }
