@@ -1752,7 +1752,8 @@ export const TOOLS_TAMBAHAN: ToolDef[] = [
           consent_confirmed: args.consent_confirmed === true,
           confirm: args.confirm === true,
           force_resync: args.force_resync === true,
-          include_quiz_participants: args.include_quiz_participants === true,
+          // Klien dengan skema tersimpan lama menghantar "true" sebagai teks.
+          include_quiz_participants: args.include_quiz_participants === true || args.include_quiz_participants === "true",
           ...(typeof args.resync_since === "string" ? { resync_since: args.resync_since } : {}),
         },
       });
