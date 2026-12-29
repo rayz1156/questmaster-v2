@@ -7,8 +7,6 @@
  * dengan pengesahan.
  */
 import { useCallback, useEffect, useState } from "react";
-import { barisTinjauan, huraiBarisTinjauan } from "@/lib/tinjauan-solo";
-import PanelKajianSolo from "@/components/solo/PanelKajianSolo";
 import { Trash2, Copy, RotateCcw } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useBahasa } from "@/lib/i18n/BahasaProvider";
@@ -43,9 +41,9 @@ interface KeadaanSolo {
   enabled: boolean;
   code: string | null;
   link: string | null;
-  /** KZ-UTT: mod ujian kajian dan titik yang dibuka. */
+  /** KZ-UTT: mod ujian dan ujian susulan, dihidupkan melalui MCP sahaja. */
   testMode?: boolean;
-  measurePoint?: string | null;
+  followupActive?: boolean;
   leaderboard: BarisPapan[];
   runs: LarianGuru[];
 }
@@ -111,76 +109,6 @@ export default function PanelCabaranSolo({ quizId }: { quizId: string }) {
           ? t("solo.enabledNotice")
           : t("solo.disabledNotice"),
       );
-    } catch (e) {
-      setRalat(e instanceof Error && e.message ? e.message : t("solo.loadFailed"));
-    } finally {
-      setSibuk(false);
-    }
-  };
-
-  /** KZ-UTT Fasa 2: item tinjauan (teks bertab) dan status kunci. */
-  const [teksTinjauan, setTeksTinjauan] = useState("");
-  const [bilItem, setBilItem] = useState(0);
-  const [tinjauanDikunci, setTinjauanDikunci] = useState(false);
-  const [ralatTinjauan, setRalatTinjauan] = useState<string | null>(null);
-
-  const muatTinjauan = useCallback(async () => {
-    try {
-      const json = await authedFetch(`/api/live/quizzes/${quizId}/survey`);
-      const item = Array.isArray(json.items) ? json.items : [];
-      setTeksTinjauan(barisTinjauan(item));
-      setBilItem(item.length);
-      setTinjauanDikunci(json.locked === true);
-    } catch {
-      // Panel utama sudah memaparkan ralat muat; tinjauan kekal kosong.
-    }
-  }, [authedFetch, quizId]);
-
-  const simpanTinjauan = async () => {
-    setRalatTinjauan(null);
-    setMesej(null);
-    const { items, errors } = huraiBarisTinjauan(teksTinjauan);
-    if (errors.length > 0) {
-      setRalatTinjauan(t("solo.surveyParseError", { row: errors[0].row, msg: errors[0].message }));
-      return;
-    }
-    setSibuk(true);
-    try {
-      const json = await authedFetch(`/api/live/quizzes/${quizId}/survey`, {
-        method: "PUT",
-        body: JSON.stringify({ items }),
-      });
-      const simpan = Array.isArray(json.items) ? json.items : [];
-      setTeksTinjauan(barisTinjauan(simpan));
-      setBilItem(simpan.length);
-      setMesej(t("solo.surveySavedNotice"));
-    } catch (e) {
-      setRalatTinjauan(e instanceof Error && e.message ? e.message : t("solo.loadFailed"));
-    } finally {
-      setSibuk(false);
-    }
-  };
-
-  useEffect(() => {
-    if (keadaan?.testMode) void muatTinjauan();
-  }, [keadaan?.testMode, muatTinjauan]);
-
-  /** KZ-UTT: hidup/matikan mod ujian atau tukar titik dibuka (T1, T2, T3, ditutup). */
-  const simpanUjian = async (perubahan: { testMode?: boolean; measurePoint?: string | null }) => {
-    setSibuk(true);
-    setMesej(null);
-    setRalat(null);
-    try {
-      await authedFetch(`/api/live/quizzes/${quizId}/solo`, {
-        method: "POST",
-        body: JSON.stringify(perubahan),
-      });
-      await muat();
-      if (perubahan.testMode !== undefined) {
-        setMesej(perubahan.testMode ? t("solo.testModeOnNotice") : t("solo.testModeOffNotice"));
-      } else {
-        setMesej(t("solo.measureSavedNotice"));
-      }
     } catch (e) {
       setRalat(e instanceof Error && e.message ? e.message : t("solo.loadFailed"));
     } finally {
@@ -274,78 +202,11 @@ export default function PanelCabaranSolo({ quizId }: { quizId: string }) {
         </span>
       </div>
 
-      {/* KZ-UTT: mod ujian kajian T1, T2, T3 */}
-      {keadaan.enabled && (
-        <div className="mt-4 bg-violet-50 border border-violet-200 rounded-xl p-4">
-          <label className="flex items-start gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-0.5 h-4 w-4 accent-violet-600"
-              checked={keadaan.testMode === true}
-              disabled={sibuk}
-              onChange={(e) => void simpanUjian({ testMode: e.target.checked })}
-            />
-            <span>
-              <span className="block text-[13px] font-semibold text-ink">{t("solo.testModeLabel")}</span>
-              <span className="block text-[12px] text-ink-faint mt-0.5">{t("solo.testModeDesc")}</span>
-            </span>
-          </label>
-          {keadaan.testMode && (
-            <div className="mt-3 flex items-center gap-2 flex-wrap">
-              <span className="text-[12px] font-semibold text-ink">{t("solo.measurePointLabel")}</span>
-              {(["T1", "T2", "T3", null] as const).map((titik) => {
-                const aktif = (keadaan.measurePoint ?? null) === titik;
-                return (
-                  <button
-                    key={titik ?? "tutup"}
-                    type="button"
-                    disabled={sibuk || aktif}
-                    onClick={() => void simpanUjian({ measurePoint: titik })}
-                    className={`text-[12px] font-semibold rounded-lg px-3 py-1.5 border transition ${
-                      aktif
-                        ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white border-transparent"
-                        : "bg-white text-ink border-violet-200 hover:border-violet-400"
-                    }`}
-                  >
-                    {titik ? t(`solo.measure${titik}`) : t("solo.measureClosed")}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {keadaan.testMode && (
-            <div className="mt-4 border-t border-violet-200 pt-3">
-              <p className="text-[13px] font-semibold text-ink">{t("solo.surveyEditorTitle")}</p>
-              <p className="text-[12px] text-ink-faint mt-0.5">{t("solo.surveyEditorDesc")}</p>
-              <p className="text-[12px] text-ink mt-1">
-                {bilItem > 0 ? t("solo.surveyItemsCount", { n: bilItem }) : t("solo.surveyNone")}
-              </p>
-              {tinjauanDikunci && (
-                <p className="text-[12px] font-semibold text-amber-700 mt-1">{t("solo.surveyLocked")}</p>
-              )}
-              <textarea
-                value={teksTinjauan}
-                onChange={(e) => setTeksTinjauan(e.target.value)}
-                readOnly={tinjauanDikunci}
-                rows={6}
-                spellCheck={false}
-                className="mt-2 w-full rounded-xl border border-violet-200 bg-white px-3 py-2 text-[12px] font-mono text-ink outline-none focus:border-violet-500"
-              />
-              {ralatTinjauan && <p className="text-[12px] text-red-700 mt-1">{ralatTinjauan}</p>}
-              {!tinjauanDikunci && (
-                <button
-                  type="button"
-                  disabled={sibuk}
-                  onClick={() => void simpanTinjauan()}
-                  className="mt-2 px-3 py-1.5 rounded-lg text-white text-[12px] font-semibold bg-gradient-to-r from-violet-600 to-indigo-600 disabled:opacity-50"
-                >
-                  {t("solo.surveySaveItems")}
-                </button>
-              )}
-            </div>
-          )}
-          {keadaan.testMode && <PanelKajianSolo quizId={quizId} />}
-        </div>
+      {/* Ujian susulan diurus melalui AI (MCP) sahaja: papar status, tiada tetapan. */}
+      {keadaan.enabled && (keadaan.followupActive || keadaan.testMode) && (
+        <p className="mt-4 text-[12px] text-ink bg-violet-50 border border-violet-200 rounded-xl p-4">
+          {keadaan.followupActive ? t("solo.followupActiveNote") : t("solo.testModeActiveNote")}
+        </p>
       )}
 
       {keadaan.enabled && keadaan.code && (

@@ -9,8 +9,8 @@ import {
   semakMasukSolo,
 } from '@/lib/lumba-solo-api';
 import { namaBerdaftar } from '@/lib/live-quiz';
-import { topengPapan, type TitikUkur } from '@/lib/lumba-solo';
-import { muatPelan, muatPersetujuan, perluPersetujuan, titikUntukPeserta } from '@/lib/kajian-solo-api';
+import { topengPapan } from '@/lib/lumba-solo';
+import { muatPersetujuan, perluPersetujuan, ujianBerkesan } from '@/lib/kajian-solo-api';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -41,18 +41,18 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
   let alreadyDone = false;
   // KZ-UTT Fasa 4: titik berkesan bagi pengguna ini (?titik= daripada e-mel)
   // dan teks persetujuan kajian jika belum diputuskan.
-  let titik: TitikUkur | null = kuiz.measure_point;
   let consent: { required: boolean; text: string | null; version: number } | null = null;
   // KZ-PQ: semak masuk sentiasa dijalankan supaya borang masuk tetamu kuiz
   // tanpa kelas boleh diisi awal dengan nama dan e-mel akaun.
   const masuk = await semakMasukSolo(req, svc, kuiz);
-  if (kuiz.class_id || kuiz.test_mode) {
+  const { ujian, titik, pelan } = await ujianBerkesan(
+    svc, kuiz, masuk.user?.id ?? null, req.nextUrl.searchParams.get('titik'),
+  );
+  if (kuiz.class_id || ujian) {
     if (kuiz.class_id && masuk.response) papan = topengPapan(papan);
-    needLogin = masuk.keputusan === 'perlu_log_masuk' || (kuiz.test_mode && !masuk.user);
+    needLogin = masuk.keputusan === 'perlu_log_masuk' || (ujian && !masuk.user);
     // KZ-UTT: beritahu klien jika pengguna sudah menamatkan titik semasa.
-    if (kuiz.test_mode && masuk.user) {
-      const pelan = await muatPelan(svc, kuiz.id);
-      titik = await titikUntukPeserta(svc, kuiz, masuk.user.id, req.nextUrl.searchParams.get('titik'), pelan);
+    if (ujian && masuk.user) {
       if (pelan) {
         const p = await muatPersetujuan(svc, kuiz.id, masuk.user.id);
         consent = {
@@ -78,10 +78,10 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
     totalQuestions: ids.length,
     needLogin,
     // KZ-UTT: tiada papan pendahulu dalam mod ujian (mata mendedahkan prestasi).
-    leaderboard: kuiz.test_mode ? [] : papan,
-    testMode: kuiz.test_mode,
+    leaderboard: ujian ? [] : papan,
+    testMode: ujian,
     measurePoint: titik,
-    testOpen: !kuiz.test_mode || titik !== null,
+    testOpen: !ujian || titik !== null,
     alreadyDone,
     consent,
     // KZ-PQ: borang masuk tetamu kuiz tanpa kelas.

@@ -71,8 +71,10 @@ export async function GET(req: NextRequest, { params }: { params: { quizId: stri
   type JawapanT = { run_id: string; item_id: string; value: number };
   const jawapan: Jawapan[] = [];
   const tinjauan: JawapanT[] = [];
-  for (let i = 0; i < idLarian.length; i += 200) {
-    const potong = idLarian.slice(i, i + 200);
+  // 25 larian x 30 soalan = 750 baris: di bawah had 1000 baris PostgREST, dan
+  // URL .in() kekal di bawah had pengepala nginx.
+  for (let i = 0; i < idLarian.length; i += 25) {
+    const potong = idLarian.slice(i, i + 25);
     const [{ data: j, error: jErr }, { data: t, error: tErr }] = await Promise.all([
       svc.from('qm_solo_answers').select('run_id, question_id, choice, is_correct, ms').in('run_id', potong),
       svc.from('qm_solo_survey_answers').select('run_id, item_id, value').in('run_id', potong),

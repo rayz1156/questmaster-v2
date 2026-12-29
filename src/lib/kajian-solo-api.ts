@@ -5,7 +5,8 @@
  */
 import { createHash } from 'node:crypto';
 import type { SupaService } from '@/lib/lumba-solo-api';
-import { titikTerbuka, type PelanUkur, type RekodPeserta } from '@/lib/kajian-solo';
+import { SAIZ_KELOMPOK_ID, pecahId } from '@/lib/kelompokId';
+import { kunciSusulan, ringkasSusulan, titikTerbuka, type PelanUkur, type RekodPeserta, type RingkasanSusulan } from '@/lib/kajian-solo';
 import type { TitikUkur } from '@/lib/lumba-solo';
 
 export type PelanPenuh = PelanUkur & {
@@ -99,8 +100,8 @@ export async function muatRekodPeserta(
   for (const u of userIds) peta.set(u, { t1Selesai: null, t2Selesai: null, t3Selesai: null, sertai: null });
   if (userIds.length === 0) return peta;
 
-  for (let i = 0; i < userIds.length; i += 200) {
-    const potong = userIds.slice(i, i + 200);
+  // Kelompok kecil: penapis .in() dengan 80+ UUID dibalas 502 oleh nginx.
+  for (const potong of pecahId(userIds, SAIZ_KELOMPOK_ID)) {
     const { data: larian, error } = await svc
       .from('qm_solo_runs')
       .select('user_id, measure_point, finished_at')
@@ -151,4 +152,55 @@ export async function titikUntukPeserta(
     if (titikTerbuka(pelan, rekod, diminta, Date.now())) return diminta;
   }
   return kuiz.measure_point;
+}
+
+export type UjianBerkesan = { ujian: boolean; titik: TitikUkur | null; pelan: PelanPenuh | null };
+
+/** Titik susulan yang diminta oleh pautan e-mel, jika ada. */
+export function titikSusulan(diminta: unknown): 'T2' | 'T3' | null {
+  return diminta === 'T2' || diminta === 'T3' ? diminta : null;
+}
+
+/**
+ * Adakah permintaan ini satu ujian, dan pada titik mana?
+ *
+ * - Kuiz dalam mod ujian (set_research_mode): sentiasa ujian.
+ * - Kuiz biasa yang ada pelan pengukuran: ujian HANYA melalui pautan e-mel
+ *   (?titik=T2 atau T3). Tanpa titik, kuiz berfungsi seperti biasa, jadi
+ *   susulan boleh dihidupkan tanpa menutup kuiz kursus atau pautan LTI.
+ *   Pautan e-mel di luar tetingkap peserta memulangkan titik null (belum
+ *   dibuka) dan tidak pernah jatuh balik kepada larian biasa.
+ */
+export async function ujianBerkesan(
+  svc: SupaService,
+  kuiz: { id: string; class_id: string | null; test_mode: boolean; measure_point: TitikUkur | null },
+  userId: string | null,
+  diminta: unknown,
+): Promise<UjianBerkesan> {
+  const susulan = titikSusulan(diminta);
+  if (!kuiz.test_mode && !susulan) return { ujian: false, titik: null, pelan: null };
+  const pelan = await muatPelan(svc, kuiz.id);
+  if (!kuiz.test_mode && !pelan) return { ujian: false, titik: null, pelan: null };
+  const asas = kuiz.test_mode ? kuiz : { ...kuiz, measure_point: null };
+  const titik = userId ? await titikUntukPeserta(svc, asas, userId, diminta, pelan) : asas.measure_point;
+  return { ujian: true, titik, pelan };
+}
+
+/** Pratonton jadual e-mel sesuatu pelan bagi ahli kelas semasa. */
+export async function pratontonSusulan(
+  svc: SupaService,
+  quizId: string,
+  classId: string,
+  pelan: PelanUkur,
+  sekarang = Date.now(),
+): Promise<RingkasanSusulan> {
+  const { data: ahli, error } = await svc.from('qm_class_members').select('user_id').eq('class_id', classId);
+  if (error) throw new Error(`Membership lookup failed: ${error.message}`);
+  const pers = await petaPersetujuan(svc, quizId);
+  const layak = ((ahli ?? []) as { user_id: string }[]).map((a) => a.user_id).filter((u) => bolehEmel(pers.get(u) ?? null));
+  const rekod = await muatRekodPeserta(svc, quizId, classId, layak);
+  const { data: log, error: logErr } = await svc.from('qm_research_followups').select('user_id, point, seq').eq('quiz_id', quizId);
+  if (logErr) throw new Error(`Follow-up lookup failed: ${logErr.message}`);
+  const sudah = new Set(((log ?? []) as { user_id: string; point: string; seq: number }[]).map((l) => kunciSusulan(l.user_id, l.point, l.seq)));
+  return ringkasSusulan(pelan, layak.map((userId) => ({ userId, rekod: rekod.get(userId)! })), sudah, sekarang);
 }

@@ -241,3 +241,12 @@ video dan fail pelayar), alat admin.
 - `send_transcripts` memaparkan pratonton penerima, sebab dilangkau dan anggaran masa. Hantar hanya selepas `confirm: true`. Pilihan mod ialah `with_certificate`, `separate`, dan `certificate_only`. Guna `get_transcript_delivery_log` untuk menyemak status.
 - `list_skill_frameworks` dan `list_course_catalog` membaca kerangka dan katalog. Pentadbir menggunakan `upsert_skill_framework`, `upsert_course_catalog_item` dan `delete_course_catalog_item`. Pemadaman memerlukan `confirm: true`.
 - `revoke_transcript_link` dan `reissue_transcript_link` memerlukan `confirm: true`. Perubahan terhad kepada peserta pemilik, pendidik kelas atau pentadbir.
+
+## Ujian susulan (src/lib/mcp/kajian-tools.ts)
+
+Tiada tetapan dalam antara muka Kuizen; semuanya melalui alat ini.
+
+- `set_followup_test` menghidupkan atau mematikan ujian susulan bagi satu kuiz berkelas. E-mel dihantar automatik pada hari 80, 87 dan 97, dan ujian ditutup pada hari 110. Kuiz kekal boleh digunakan seperti biasa.
+- Jika e-mel akan dihantar serta-merta, atau kuiz lain dalam kelas sudah aktif, balasan ialah `needs_confirmation: true` tanpa sebarang perubahan. Panggil semula dengan `confirm: true` selepas pendidik bersetuju.
+- `get_followup_status` dan `get_measurement_plan` memaparkan status aktif dan jadual e-mel seterusnya.
+- `set_measurement_plan` untuk tetapan terperinci. `set_research_mode` untuk kajian penuh T1, T2, T3. `get_measurement_survey` dan `set_measurement_survey` untuk item tinjauan. `export_measurement_data` untuk CSV.

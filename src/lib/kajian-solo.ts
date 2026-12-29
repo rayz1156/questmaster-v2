@@ -138,6 +138,53 @@ export function susulanPerlu(pelan: PelanUkur, r: RekodPeserta, sekarang: number
   return hasil;
 }
 
+/** Kunci satu e-mel susulan yang sudah direkodkan dalam log. */
+export const kunciSusulan = (userId: string, point: string, seq: number) => `${userId}:${point}:${seq}`;
+
+export type RingkasanSusulan = {
+  /** E-mel yang akan dihantar serta-merta jika pelan disimpan sekarang. */
+  dueNow: number;
+  /** Peserta yang masih ada sekurang-kurangnya satu e-mel pada masa depan. */
+  scheduled: number;
+  /** Masa e-mel terjadual yang paling awal, selepas sekarang. */
+  nextAt: number | null;
+  /** Peserta yang tetingkap Susulan sudah tutup tanpa jawapan. */
+  missedT3: number;
+};
+
+/**
+ * Pratonton jadual e-mel bagi senarai peserta yang layak. Memakai
+ * susulanPerlu() yang sama dengan perancang, jadi "dueNow" ialah tepat apa
+ * yang perancang akan masukkan pada pusingan seterusnya.
+ */
+export function ringkasSusulan(
+  pelan: PelanUkur,
+  peserta: { userId: string; rekod: RekodPeserta }[],
+  sudah: ReadonlySet<string>,
+  sekarang: number,
+): RingkasanSusulan {
+  const d = hariMs(pelan);
+  const hasil: RingkasanSusulan = { dueNow: 0, scheduled: 0, nextAt: null, missedT3: 0 };
+  for (const { userId, rekod } of peserta) {
+    if (rekod.sertai === null) continue;
+    hasil.dueNow += susulanPerlu(pelan, rekod, sekarang).filter((i) => !sudah.has(kunciSusulan(userId, i.point, i.seq))).length;
+    const akan: number[] = [];
+    const t2 = tetingkapT2(pelan);
+    if (t2 && rekod.t2Selesai === null) akan.push(...STANDARD_SUSULAN.t2EmelHari.map((h) => t2.buka + h * d));
+    const t3 = tetingkapT3(pelan, rekod);
+    if (t3 && rekod.t3Selesai === null) {
+      akan.push(...STANDARD_SUSULAN.t3EmelHari.map((h) => t3.rujukan + h * d));
+      if (sekarang >= t3.tutup) hasil.missedT3 += 1;
+    }
+    const depan = akan.filter((m) => m > sekarang);
+    if (depan.length === 0) continue;
+    hasil.scheduled += 1;
+    const awal = Math.min(...depan);
+    if (hasil.nextAt === null || awal < hasil.nextAt) hasil.nextAt = awal;
+  }
+  return hasil;
+}
+
 /** Hari (perpuluhan 2 tempat) dari tarikh rujukan, untuk eksport. */
 export function hariDari(pelan: PelanUkur, dari: number, ke: number): number {
   return Math.round(((ke - dari) / hariMs(pelan)) * 100) / 100;

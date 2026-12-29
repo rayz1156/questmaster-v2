@@ -21,6 +21,7 @@ import { ralatJson } from '@/lib/i18n/ralatApi';
 import { ahliKelas, keputusanMasuk, namaBerdaftar, potongNama, soalanSerasiLive } from '@/lib/live-quiz';
 import {
   hashToken,
+  janaKodSolo,
   kocok,
   sahkanKodSolo,
   tokenSama,
@@ -135,6 +136,19 @@ export async function muatKuizSolo(svc: SupaService, kod: unknown): Promise<Kuiz
     measure_point: sahkanTitikUkur(r.solo_measure_point),
     collect_phone: r.collect_phone === true,
   };
+}
+
+/**
+ * Pastikan kuiz ada kod solo unik dan pulangkan kod itu (null jika gagal).
+ * Kemas kini bersyarat `is null` mengelakkan perlumbaan.
+ */
+export async function pastikanKodSolo(svc: SupaService, quizId: string): Promise<string | null> {
+  for (let cuba = 0; cuba < 10; cuba++) {
+    const { data: ada } = await svc.from('qm_live_quizzes').select('solo_code').eq('id', quizId).maybeSingle();
+    if (ada?.solo_code) return ada.solo_code as string;
+    await svc.from('qm_live_quizzes').update({ solo_code: janaKodSolo() }).eq('id', quizId).is('solo_code', null);
+  }
+  return null;
 }
 
 export interface SemakanMasuk {
@@ -452,6 +466,8 @@ export async function larianFinished(svc: SupaService, quizId: string): Promise<
     .select('id, nickname, user_id, score, elapsed_ms, finished_at')
     .eq('quiz_id', quizId)
     .eq('status', 'finished')
+    // Larian ujian tidak pernah masuk papan: mata mendedahkan prestasi.
+    .eq('test_mode', false)
     .order('score', { ascending: false })
     .order('elapsed_ms', { ascending: true })
     .order('finished_at', { ascending: true })

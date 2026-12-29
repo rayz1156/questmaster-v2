@@ -21,7 +21,7 @@ export const fetchCache = 'force-no-store';
 export async function POST(req: NextRequest, { params }: { params: { code: string } }) {
   const svc = getServiceSupabase();
   const kuiz = await muatKuizSolo(svc, params.code);
-  if (!kuiz || !kuiz.test_mode) return ralatJson('Challenge not found.', 404);
+  if (!kuiz) return ralatJson('Challenge not found.', 404);
 
   const masuk = await semakMasukSolo(req, svc, kuiz);
   if (masuk.response) return masuk.response;

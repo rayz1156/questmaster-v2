@@ -384,6 +384,14 @@ Pautan e-mel membawa `?titik=T2` atau `T3`. Titik itu hanya dipakai jika
 tetingkap peserta itu terbuka; jika tidak, titik pada kuiz (Fasa 1) dipakai.
 `day_length_sec` di bawah 86400 hanya untuk ujian penerimaan.
 
+Ujian susulan diurus melalui MCP SAHAJA (keputusan Boss Hariz, 29 Dis 2026);
+panel pendidik hanya memaparkan status. `set_followup_test` menyimpan pelan pada
+kuiz biasa tanpa menghidupkan `solo_test_mode`: `ujianBerkesan()` menjadikan
+permintaan satu ujian hanya apabila pautan membawa `?titik=`, jadi kuiz kursus
+dan pautan LTI terus berfungsi. `set_research_mode` ialah mod penuh T1, T2, T3
+yang mengunci seluruh Cabaran Solo. PUT `/research` membalas 409
+`CONFIRM_REQUIRED` jika e-mel akan dihantar serta-merta.
+
 Persetujuan: kotak tanda SETUJU SAHAJA sebelum ujian pertama (ayat lalai i18n
 `solo.consentDefault` jika pelan tiada teks). Data lama tanpa baris dalam
 `qm_research_consents` bermakna setuju. Teks persetujuan pilihan; jika diisi,

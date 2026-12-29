@@ -12,8 +12,8 @@ import {
   semakMasukSolo,
   tamatkanGendala,
 } from '@/lib/lumba-solo-api';
-import { hashIp, type TitikUkur } from '@/lib/lumba-solo';
-import { muatPelan, muatPersetujuan, perluPersetujuan, titikUntukPeserta } from '@/lib/kajian-solo-api';
+import { hashIp } from '@/lib/lumba-solo';
+import { muatPersetujuan, perluPersetujuan, ujianBerkesan } from '@/lib/kajian-solo-api';
 import { namaPenuhBerdaftar, potongNama } from '@/lib/live-quiz';
 import { sahEmel, whatsappPilihan } from '@/lib/peserta-kuiz';
 
@@ -85,16 +85,14 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
     : null;
 
   // KZ-UTT: titik bagi larian ini (Fasa 4: boleh berbeza bagi setiap peserta).
-  let titik: TitikUkur | null = kuiz.measure_point;
-  if (kuiz.test_mode) {
+  const { ujian, titik, pelan } = await ujianBerkesan(svc, kuiz, masuk.user?.id ?? null, body.titik);
+  if (ujian) {
     if (!masuk.user) {
       return ralatJson('Sign in to take this test.', 401, { code: 'LOGIN_REQUIRED' });
     }
-    const pelan = await muatPelan(svc, kuiz.id);
     if (perluPersetujuan(pelan, await muatPersetujuan(svc, kuiz.id, masuk.user.id))) {
       return ralatJson('Please read the research consent first.', 409, { code: 'CONSENT_REQUIRED' });
     }
-    titik = await titikUntukPeserta(svc, kuiz, masuk.user.id, body.titik, pelan);
     if (!titik) {
       return ralatJson('This test is not open yet.', 409, { code: 'TEST_NOT_OPEN' });
     }
@@ -127,7 +125,7 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
   // KZ-UTT: mod ujian sentiasa memakai nama berdaftar pengguna (log masuk wajib).
   const nickname = tanpaKelas ? potongNama(fullName) : await namaPemainSolo(
     svc,
-    masuk.keputusan === 'ahli' || (kuiz.test_mode && masuk.user) ? 'ahli' : 'tetamu',
+    masuk.keputusan === 'ahli' || (ujian && masuk.user) ? 'ahli' : 'tetamu',
     masuk.user,
     body.nickname,
   );
@@ -142,10 +140,10 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
 
   // Larian playing yang tergendala milik pemain sama ditandakan expired
   // (mod ujian tidak perlu: larian ujian disambung, bukan diganti).
-  if (!kuiz.test_mode) await tamatkanGendala(svc, kuiz.id, masuk.user?.id ?? null, ipHash);
+  if (!ujian) await tamatkanGendala(svc, kuiz.id, masuk.user?.id ?? null, ipHash);
 
   const cipta = await ciptaLarian(svc, kuiz, nickname, masuk.user?.id ?? null, ipHash, {
-    testMode: kuiz.test_mode,
+    testMode: ujian,
     measurePoint: titik,
   }, peserta);
   if (cipta.sebab === 'kurang') {
@@ -161,6 +159,6 @@ export async function POST(req: NextRequest, { params }: { params: { code: strin
     totalQuestions: cipta.larian.question_ids.length,
     answered: 0,
     resumed: false,
-    testMode: kuiz.test_mode,
+    testMode: ujian,
   });
 }

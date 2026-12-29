@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ralatJson } from '@/lib/i18n/ralatApi';
 import { getServiceSupabase } from '@/lib/supabase-route';
 import { requireQuizHost } from '@/lib/live-quiz';
-import { papanSolo } from '@/lib/lumba-solo-api';
-import { janaKodSolo, sahkanTitikUkur } from '@/lib/lumba-solo';
+import { papanSolo, pastikanKodSolo } from '@/lib/lumba-solo-api';
+import { sahkanTitikUkur } from '@/lib/lumba-solo';
+import { muatPelan } from '@/lib/kajian-solo-api';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -64,6 +65,7 @@ export async function GET(req: NextRequest, { params }: { params: { quizId: stri
     link: medan.solo_code ? pautanSolo(req, medan.solo_code) : null,
     testMode: medan.solo_test_mode === true,
     measurePoint: sahkanTitikUkur(medan.solo_measure_point),
+    followupActive: medan.solo_enabled === true && (await muatPelan(svc, params.quizId))?.emails_enabled === true,
     leaderboard: await papanSolo(svc, params.quizId),
     runs: (runs ?? []) as unknown as {
       id: string;
@@ -126,19 +128,7 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
 
   let kod = medan.solo_code;
   if (enabled && !kod) {
-    // Jana kod unik: kemas kini bersyarat is null mengelakkan perlumbaan;
-    // jika berlanggar, cuba kod baharu.
-    for (let cuba = 0; cuba < 10 && !kod; cuba++) {
-      const calon = janaKodSolo();
-      const { data } = await svc
-        .from('qm_live_quizzes')
-        .update({ solo_code: calon })
-        .eq('id', params.quizId)
-        .is('solo_code', null)
-        .select('id, solo_code')
-        .maybeSingle();
-      if (data?.solo_code) kod = data.solo_code;
-    }
+    kod = await pastikanKodSolo(svc, params.quizId);
     if (!kod) return ralatJson('Could not generate a solo code.', 503);
   }
 

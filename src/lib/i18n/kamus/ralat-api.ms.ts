@@ -412,6 +412,8 @@ export const RALAT_MS: Record<string, string> = {
   'Could not save the answer.': 'Jawapan tidak dapat disimpan.',
   'Could not finish the run.': 'Larian tidak dapat ditamatkan.',
   'enabled must be true or false.': 'enabled mesti true atau false.',
+  'Share this quiz with a class before setting a measurement plan.': 'Kongsi kuiz ini dengan kelas sebelum menetapkan pelan pengukuran.',
+  'Confirm before saving: emails will be sent immediately or another quiz in this class already has a follow-up.': 'Sahkan sebelum menyimpan: e-mel akan dihantar serta-merta atau kuiz lain dalam kelas ini sudah ada ujian susulan.',
   'Could not generate a solo code.': 'Kod solo tidak dapat dijana.',
 
   /* ===== Naik taraf ===== */

@@ -10,7 +10,8 @@ export const fetchCache = 'force-no-store';
 /**
  * POST /api/live/quizzes/[quizId]/solo/reset
  *
- * Padam SEMUA larian kuiz ini (jawapan ikut cascade). UI meminta
+ * Padam semua larian BIASA kuiz ini (jawapan ikut cascade). Larian ujian
+ * (test_mode) dikekalkan: ia data susulan yang tidak boleh diulang peserta. UI meminta
  * pengesahan sebelum memanggil laluan ini.
  */
 export async function POST(req: NextRequest, { params }: { params: { quizId: string } }) {
@@ -22,6 +23,7 @@ export async function POST(req: NextRequest, { params }: { params: { quizId: str
     .from('qm_solo_runs')
     .delete()
     .eq('quiz_id', params.quizId)
+    .eq('test_mode', false)
     .select('id');
 
   if (error) return ralatJson(error.message, 500);
