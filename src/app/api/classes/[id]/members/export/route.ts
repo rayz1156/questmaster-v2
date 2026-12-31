@@ -5,6 +5,7 @@ import { dalamHad } from '@/lib/hadKadar';
 import { binaCsvPeserta, slugFail, type BarisPeserta } from '@/lib/csvPeserta';
 import { kiraKedudukan } from '@/lib/markahPeserta';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { bacaSemua, pecahId } from '@/lib/kelompokId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -48,10 +49,13 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   }
 
   // Ahli kelas: klien Bearer, jadi RLS menyekat seperti semakan sedia ada.
-  const { data: members, error: membersErr } = await supa
+  const { data: members, error: membersErr } = await bacaSemua<{ user_id: string; joined_at: string | null }>((dari, hingga) => supa
     .from('qm_class_members')
     .select('user_id, joined_at')
-    .eq('class_id', params.id);
+    .eq('class_id', params.id)
+    .order('joined_at')
+    .order('user_id')
+    .range(dari, hingga));
   if (membersErr) {
     return ralatJson(membersErr.message, 500);
   }
@@ -61,10 +65,12 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   // penapis kebenaran migrasi 0050 terpakai: bukan pemilik, educator
   // diterima atau admin akan mendapat sifar baris dan CSV tanpa markah,
   // bukan markah semua kelas. Susunan baris dikekalkan oleh binaCsvPeserta.
-  const { data: markah, error: markahErr } = await supa
+  const { data: markah, error: markahErr } = await bacaSemua((dari, hingga) => supa
     .from('qm_class_individual_scores')
     .select('user_id, task_score, live_score, adjustment_score, total_score')
-    .eq('class_id', params.id);
+    .eq('class_id', params.id)
+    .order('user_id')
+    .range(dari, hingga));
   if (markahErr) {
     return ralatJson(markahErr.message, 500);
   }
@@ -96,8 +102,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   // Nama dan emel melalui RPC direktori, dengan identiti pemanggil.
   const ids = (members || []).map((m: { user_id: string }) => m.user_id);
   const dirMap = new Map<string, { nama: string | null; emel: string | null }>();
-  if (ids.length > 0) {
-    const { data: dir, error: dirErr } = await supa.rpc('qm_user_directory', { p_ids: ids });
+  // Berkelompok: hasil RPC juga tertakluk pada had 1000 baris PostgREST.
+  for (const kelompok of pecahId(ids, 500)) {
+    const { data: dir, error: dirErr } = await supa.rpc('qm_user_directory', { p_ids: kelompok });
     if (dirErr) {
       return ralatJson(dirErr.message, 500);
     }

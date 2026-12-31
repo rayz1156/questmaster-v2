@@ -10,8 +10,8 @@
  *   2. pengesahan argumen dan pemetaan URL setiap alat dalam
  *      src/lib/mcp/report-tools.ts dengan fetch digantung, termasuk
  *      penolakan UUID dan nilai tidak sah SEBELUM rangkaian;
- *   3. eksport CSV: nama fail, kandungan dan had 200 KB;
- *   4. tapisan bahagian Insights (kunci, had progress 50, truncated).
+ *   3. eksport CSV: nama fail dan kandungan penuh tanpa pemotongan;
+ *   4. tapisan bahagian Insights (kunci, semua pelajar disertakan).
  *
  * report-tools sengaja tidak mengimport session.ts/db.ts, jadi ujian ini
  * boleh berjalan tanpa env atau Supabase.
@@ -27,12 +27,6 @@ import {
   engagementKelas,
   sahkanBahagianInsights,
   tapisBahagianInsights,
-  hadLimit,
-  SESI_LIMIT_LALAI,
-  SESI_LIMIT_MAKS,
-  MARKAH_LIMIT_MAKS,
-  CSV_MAKS_AKSARA,
-  PROGRESS_MAKS,
   BAHAGIAN_ALAT_INSIGHTS,
 } from "../src/lib/mcp/report-tools";
 import type { InsightsKelas } from "../src/lib/insightsKelas";
@@ -104,11 +98,6 @@ function ujianTulen() {
       teratas[1].rank === 2 && teratas[2].rank === 3 && teratas[2].name === "C",
     teratas);
 
-  check("hadLimit: bawah 1 jatuh ke lalai dan atas maks dipotong",
-    hadLimit(0, SESI_LIMIT_LALAI, SESI_LIMIT_MAKS) === SESI_LIMIT_LALAI &&
-      hadLimit(500, SESI_LIMIT_LALAI, SESI_LIMIT_MAKS) === SESI_LIMIT_MAKS &&
-      hadLimit("x", 200, MARKAH_LIMIT_MAKS) === 200,
-    {});
 }
 
 /* ===== Bahagian 2: pemetaan URL dan pengesahan sebelum rangkaian ===== */
@@ -186,8 +175,12 @@ async function ujianPemetaan() {
   check("list_live_sessions: status asing ditolak sebelum rangkaian",
     await ditolakSebelumRangkaian(() =>
       senaraiSesiLangsung(TOKEN, { status: "paused" })));
-  check("list_live_sessions: limit 500 dipotong kepada 100",
-    hadLimit(500, SESI_LIMIT_LALAI, SESI_LIMIT_MAKS) === 100, {});
+  await senaraiSesiLangsung(TOKEN, {});
+  check("list_live_sessions: tanpa limit tiada had dihantar",
+    !new URL(lastUrl).searchParams.has("limit"), lastUrl);
+  await senaraiSesiLangsung(TOKEN, { limit: 500, offset: 20 });
+  check("list_live_sessions: limit 500 dan offset dihantar tanpa dipotong",
+    new URL(lastUrl).search === "?limit=500&offset=20", lastUrl);
 
   // 2c. get_live_session_results: laluan keputusan penuh.
   stubFetch({ data: { session_id: UUID_SESI, players: [], questions: [], summary: {} } });
@@ -212,8 +205,9 @@ async function ujianPemetaan() {
   check("get_class_scores: sort asing ditolak sebelum rangkaian",
     await ditolakSebelumRangkaian(() =>
       markahKelas(TOKEN, { class_id: UUID_KELAS, sort: "nama" })));
-  check("get_class_scores: limit 1000 dipotong kepada 500",
-    hadLimit(1000, 200, MARKAH_LIMIT_MAKS) === 500, {});
+  await markahKelas(TOKEN, { class_id: UUID_KELAS, limit: 1000 });
+  check("get_class_scores: limit 1000 dihantar tanpa dipotong",
+    new URL(lastUrl).searchParams.get("limit") === "1000", lastUrl);
 
   // 2e. get_student_scores: laluan V2-013 sedia ada.
   stubFetch({ name: "Pelajar", totals: {}, activities: [], liveQuizzes: [], adjustments: [] });
@@ -278,15 +272,15 @@ async function ujianEksport() {
   check("export_class_insights_csv: header Bearer dihantar",
     lastAuth === `Bearer ${TOKEN}`, lastAuth);
 
-  // 3b. CSV melebihi 200 KB dipangkas dengan bendera truncated.
-  const besar = "a".repeat(CSV_MAKS_AKSARA + 500);
+  // 3b. CSV besar dipulangkan penuh.
+  const besar = "a".repeat(300 * 1024);
   stubFetchText(besar, "besar.csv");
   const pangkas = await eksportInsightsCsv(TOKEN, {
     class_id: UUID_KELAS,
     sections: ["all"],
   });
-  check("export_class_insights_csv: CSV melebihi 200 KB dipangkas",
-    pangkas.truncated === true && pangkas.csv.length === CSV_MAKS_AKSARA,
+  check("export_class_insights_csv: CSV 300 KB dipulangkan penuh",
+    pangkas.truncated === false && pangkas.csv === besar,
     { panjang: pangkas.csv.length, truncated: pangkas.truncated });
 
   // 3c. sections kosong atau tidak sah ditolak sebelum rangkaian.
@@ -397,7 +391,7 @@ async function ujianTapisan() {
   const dua = tapisBahagianInsights(binaInsightsContoh(3), ["pulse", "attention"]);
   const kunci = Object.keys(dua.sections).sort();
   check("tapisBahagianInsights: hanya bahagian yang diminta",
-    kunci.length === 2 && kunci[0] === "attention" && kunci[1] === "pulse" && dua.truncated === false,
+    kunci.length === 2 && kunci[0] === "attention" && kunci[1] === "pulse",
     kunci);
   const barisPerhatian = dua.sections.attention as Array<Record<string, unknown>>;
   check("tapisBahagianInsights: attention membawa baris ringkas bendera",
@@ -407,12 +401,11 @@ async function ujianTapisan() {
       !("trend" in barisPerhatian[0]),
     barisPerhatian[0]);
 
-  // 4c. Progress dipotong pada 50 pelajar dengan bendera truncated.
+  // 4c. Progress membawa semua pelajar.
   const progress = tapisBahagianInsights(binaInsightsContoh(60), ["progress"]);
   const barisProgress = progress.sections.progress as Array<Record<string, unknown>>;
-  check("tapisBahagianInsights: progress maksimum 50 pelajar dan truncated",
-    barisProgress.length === PROGRESS_MAKS && progress.truncated === true,
-    { bilangan: barisProgress.length, truncated: progress.truncated });
+  check("tapisBahagianInsights: progress membawa semua 60 pelajar",
+    barisProgress.length === 60, barisProgress.length);
   const titik = (barisProgress[0].trend as Array<Record<string, unknown>>)[0];
   check("tapisBahagianInsights: titik trend ringkas tanpa session_id",
     titik.played_at === "2026-09-29" && titik.score === 500 && !("session_id" in titik), titik);
@@ -432,9 +425,9 @@ async function ujianTapisan() {
   })) as Record<string, unknown>;
   const seksyen = alat.sections as Record<string, unknown>;
   check("get_class_insights: hasil alat membawa sections dan truncated",
-    alat.truncated === true &&
+    alat.truncated === false &&
       Object.keys(seksyen).sort().join(",") === "hard_questions,progress" &&
-      (seksyen.progress as unknown[]).length === PROGRESS_MAKS,
+      (seksyen.progress as unknown[]).length === 60,
     alat);
 }
 

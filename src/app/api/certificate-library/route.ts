@@ -26,6 +26,7 @@ import { normaliseSusunAtur } from '@/lib/sijil/susunAtur';
 import { bacaTemplatKelas } from '@/lib/sijil/keluarkan';
 import { itemTerkunci, type ItemPustaka, type ItemPustakaApi, type JenisAset } from '@/lib/sijil/pustaka';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { bacaSemua } from '@/lib/kelompokId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -73,30 +74,32 @@ export async function GET(req: NextRequest) {
   const pelan = await pelanPemanggil(auth.supa, userId);
 
   const [{ data: galeriData }, { data: milikData }] = await Promise.all([
-    auth.supa
+    bacaSemua<ItemPustaka>((dari, hingga) => auth.supa
       .from('qm_certificate_library')
       .select(LAJUR_ITEM)
       .eq('scope', 'gallery')
       .eq('published', true) // kzsec S2: jangan bergantung pada RLS sahaja
       .order('sort_order', { ascending: true })
       .order('title', { ascending: true })
-      .limit(200),
-    auth.supa
+      .order('id')
+      .range(dari, hingga)),
+    bacaSemua<ItemPustaka>((dari, hingga) => auth.supa
       .from('qm_certificate_library')
       .select(LAJUR_ITEM)
       .eq('scope', 'personal')
       .eq('owner_id', userId)
       .order('created_at', { ascending: false })
-      .limit(200),
+      .order('id')
+      .range(dari, hingga)),
   ]);
 
   // URL bertandatangan dijana service role selepas RLS mengecilkan baris.
   const svc = getServiceSupabase();
   const galeri = await Promise.all(
-    ((galeriData as ItemPustaka[] | null) ?? []).map((i) => binaItemApi(svc, i, pelan)),
+    (galeriData ?? []).map((i) => binaItemApi(svc, i, pelan)),
   );
   const milik = await Promise.all(
-    ((milikData as ItemPustaka[] | null) ?? []).map((i) => binaItemApi(svc, i, pelan)),
+    (milikData ?? []).map((i) => binaItemApi(svc, i, pelan)),
   );
 
   return NextResponse.json({ gallery: galeri, mine: milik });

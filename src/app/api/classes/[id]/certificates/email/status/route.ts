@@ -13,6 +13,7 @@ import { semakPendidikKelas } from '@/lib/peer-server';
 import { tapiskanIdSijil } from '@/lib/sijil/keluarkan';
 import { mulaPekerja } from '@/lib/sijil/pekerjaEmel';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { bacaSemua, bacaSemuaIkutId } from '@/lib/kelompokId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,24 +27,35 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
   const ids = tapiskanIdSijil((req.nextUrl.searchParams.get('certificate_ids') ?? '').split(',').filter(Boolean));
 
-  let qSijil = auth.supa
-    .from('qm_certificates')
-    .select('id, code, name_snapshot, emailed_at, revoked_at')
-    .eq('class_id', classId)
-    .order('issued_at', { ascending: true })
-    .limit(500);
-  if (ids.length > 0) qSijil = qSijil.in('id', ids);
-  const { data: sijil, error } = await qSijil;
+  type BarisSijil = {
+    id: string; code: string; name_snapshot: string | null;
+    issued_at: string; emailed_at: string | null; revoked_at: string | null;
+  };
+  const bacaSijil = (k: string[] | null, dari: number, hingga: number) => {
+    let q = auth.supa
+      .from('qm_certificates')
+      .select('id, code, name_snapshot, issued_at, emailed_at, revoked_at')
+      .eq('class_id', classId);
+    if (k) q = q.in('id', k);
+    return q.order('issued_at', { ascending: true }).order('id').range(dari, hingga);
+  };
+  const { data: sijil, error } = ids.length > 0
+    ? await bacaSemuaIkutId<BarisSijil>(ids, bacaSijil)
+    : await bacaSemua<BarisSijil>((dari, hingga) => bacaSijil(null, dari, hingga));
   if (error) return ralatJson(error.message, 400);
 
   const idSijil = (sijil ?? []).map((s) => s.id);
   const terkini = new Map<string, Record<string, unknown>>();
   if (idSijil.length > 0) {
-    const { data: gilir } = await auth.supa
+    // Baris satu sijil sentiasa dalam kelompok yang sama, jadi susunan
+    // terbaru dahulu bagi setiap sijil kekal walaupun berkelompok.
+    const { data: gilir } = await bacaSemuaIkutId<Record<string, unknown>>(idSijil, (k, dari, hingga) => auth.supa
       .from('qm_certificate_email_queue')
       .select('certificate_id, status, attempts, last_error, next_attempt_at, sent_at, created_at')
-      .in('certificate_id', idSijil)
-      .order('created_at', { ascending: false });
+      .in('certificate_id', k)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(dari, hingga));
     for (const g of gilir ?? []) {
       if (!terkini.has(String(g.certificate_id))) terkini.set(String(g.certificate_id), g);
     }

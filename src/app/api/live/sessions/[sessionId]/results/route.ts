@@ -5,6 +5,7 @@ import { semakPendidikKelas } from '@/lib/peer-server';
 import { dalamHad } from '@/lib/hadKadar';
 import { kedudukanSeri, pangkasTeks, ringkasanSesi } from '@/lib/laporanMarkah';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { bacaIkutId, bacaSemua } from '@/lib/kelompokId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -134,20 +135,24 @@ export async function GET(
   }
 
   // ----- Pemain dan jawapan -----
-  const { data: pemainData, error: errPemain } = await svc
+  const { data: pemainData, error: errPemain } = await bacaSemua<BarisPemain>((dari, hingga) => svc
     .from('qm_live_players')
     .select('id, nickname, user_id, score, total_ms, best_streak')
-    .eq('session_id', params.sessionId);
+    .eq('session_id', params.sessionId)
+    .order('id')
+    .range(dari, hingga));
   if (errPemain) {
     console.error('live results players failed');
     return ralatJson('Failed to load results.', 500);
   }
   const pemain = (pemainData || []) as BarisPemain[];
 
-  const { data: jawapanData, error: errJawapan } = await svc
+  const { data: jawapanData, error: errJawapan } = await bacaSemua((dari, hingga) => svc
     .from('qm_live_answers')
     .select('player_id, question_id, choice_key, is_correct, ms_taken, attempt')
-    .eq('session_id', params.sessionId);
+    .eq('session_id', params.sessionId)
+    .order('id')
+    .range(dari, hingga));
   if (errJawapan) {
     console.error('live results answers failed');
     return ralatJson('Failed to load results.', 500);
@@ -168,10 +173,10 @@ export async function GET(
   );
   const petaNama = new Map<string, string>();
   if (idsProfil.length > 0) {
-    const { data: profilBaris } = await svc
+    const { data: profilBaris } = await bacaIkutId(idsProfil, (k) => svc
       .from('qm_profiles')
       .select('id, display_name')
-      .in('id', idsProfil);
+      .in('id', k));
     for (const p of (profilBaris || []) as Array<{ id: string; display_name: string | null }>) {
       petaNama.set(String(p.id), String(p.display_name ?? ''));
     }

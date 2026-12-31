@@ -12,8 +12,6 @@ import { wajib } from "./tambahan-tools";
 
 const STAFF: Role[] = ["admin", "educator"];
 
-/** Had saiz CSV yang dipulangkan terus kepada model (aksara). */
-export const HAD_CSV_MCP = 200_000;
 
 type Pelan = Record<string, unknown>;
 type ResponsKajian = { plan: Pelan | null; active?: boolean; schedule?: unknown; classLinked?: boolean; participants?: unknown[] };
@@ -255,7 +253,7 @@ export const TOOLS_KAJIAN: ToolDef[] = [
     description:
       "CSV format panjang untuk analisis: satu baris bagi setiap soalan pengetahuan dan setiap item tinjauan bagi " +
       "setiap larian ujian. Tanpa nama (kod peserta hash). Lajur correct dan answered, bukan markah. Peserta yang " +
-      `menolak atau tarik diri dikecualikan. Dipotong pada ${HAD_CSV_MCP} aksara.`,
+      `menolak atau tarik diri dikecualikan.`,
     roles: STAFF,
     write: false,
     inputSchema: { type: "object", properties: { quiz_id: { type: "string" } }, required: ["quiz_id"] },
@@ -266,8 +264,8 @@ export const TOOLS_KAJIAN: ToolDef[] = [
       return {
         filename: r.filename,
         rows: Math.max(0, baris),
-        truncated: teks.length > HAD_CSV_MCP,
-        csv: teks.slice(0, HAD_CSV_MCP),
+        truncated: false,
+        csv: teks,
       };
     },
   },

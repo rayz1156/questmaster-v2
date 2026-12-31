@@ -11,7 +11,7 @@
 // secara eksplisit dan tidak pernah menggunakan select("*") pada jadual itu.
 
 import { McpSession, Role, canWrite } from "./session";
-import { TABLES, COLUMNS, LIMITS, REDACTED_COLUMNS } from "./schema";
+import { TABLES, COLUMNS, REDACTED_COLUMNS } from "./schema";
 import { callApi, uploadFile } from "./api";
 import {
   addLiveQuestions,
@@ -45,7 +45,7 @@ import {
 } from "./peer-tools";
 import { inviteEducator } from "./invite-tools";
 import { TOOLS_TAMBAHAN } from "./tambahan-tools";
-import { bacaIkutId } from "../kelompokId";
+import { bacaSemua, bacaSemuaIkutId, hadPilihan, halaman, mulaPilihan } from "../kelompokId";
 import { TOOLS_KAJIAN } from "./kajian-tools";
 import { TOOLS_TRANSKRIP } from "./transkrip-tools";
 import { failVideo, MESEJ_SEKAT_VIDEO } from "../sekatVideo";
@@ -63,20 +63,12 @@ import {
   updateCertificateLibraryItem,
 } from "./certificate-tools";
 
-/** Had limit khusus list_live_quizzes: lalai 50, maksimum 200 (tiket KZ-004). */
-const LIVE_LIST_DEFAULT_LIMIT = 50;
-const LIVE_LIST_MAX_LIMIT = 200;
-
 /**
- * Nilkan argumen limit list_live_quizzes. Sebelum ini limit diabaikan
- * walaupun skema mengiklankannya; senarai penuh dihantar tanpa potongan.
- * Bukan integer atau luar julat: jatuh ke lalai, bukan ralat.
+ * Senarai MCP tiada had bilangan rekod: tanpa limit, semua rekod dipulangkan.
+ * limit dan offset hanya untuk pemanggil yang mahu membaca sedikit demi sedikit.
  */
-export function clampLiveQuizLimit(n: unknown): number {
-  const v = typeof n === "number" && Number.isFinite(n) ? Math.floor(n) : LIVE_LIST_DEFAULT_LIMIT;
-  if (v < 1) return LIVE_LIST_DEFAULT_LIMIT;
-  return Math.min(v, LIVE_LIST_MAX_LIMIT);
-}
+const LIMIT_PILIHAN = { type: "number", description: "Pilihan; tanpa limit semua rekod dipulangkan" } as const;
+const OFFSET_PILIHAN = { type: "number", description: "Pilihan; bilangan rekod dilangkau, lalai 0" } as const;
 
 export interface ToolDef {
   name: string;
@@ -93,10 +85,11 @@ const STAFF: Role[] = ["admin", "educator"];
 
 const isStaff = (s: McpSession) => s.role === "admin" || s.role === "educator";
 
-function clampLimit(n: unknown): number {
-  const v = typeof n === "number" && Number.isFinite(n) ? Math.floor(n) : LIMITS.default;
-  return Math.min(Math.max(v, 1), LIMITS.max);
-}
+/** Baca senarai penuh, atau limit/offset yang diminta, merentas had 1000 baris PostgREST. */
+const bacaSenarai = <T = any>(
+  args: any,
+  baca: (dari: number, hingga: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>
+) => bacaSemua<T>(baca, hadPilihan(args?.limit), mulaPilihan(args?.offset));
 
 function unwrapList<T>(res: { data: T[] | null; error: any }, what: string): T[] {
   if (res.error) throw new Error(`${what} gagal: ${res.error.message}`);
@@ -224,17 +217,19 @@ export const TOOLS: ToolDef[] = [
       type: "object",
       properties: {
         include_archived: { type: "boolean", description: "Lalai false" },
-        limit: { type: "number", description: `Lalai ${LIMITS.default}` },
+        limit: LIMIT_PILIHAN,
+        offset: OFFSET_PILIHAN,
       },
     },
     handler: async (args, s) => {
-      let q = s.db
-        .from(TABLES.classes)
-        .select(COLUMNS.classSummary)
-        .order("created_at", { ascending: false })
-        .limit(clampLimit(args?.limit));
-      if (!args?.include_archived) q = q.eq("is_archived", false);
-      return unwrapList<Record<string, unknown>>(await q, "Senarai kelas").map((c) => ({
+      const res = await bacaSenarai<Record<string, unknown>>(args, (dari, hingga) => {
+        const q = s.db.from(TABLES.classes).select(COLUMNS.classSummary);
+        return (args?.include_archived ? q : q.eq("is_archived", false))
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(dari, hingga);
+      });
+      return unwrapList(res, "Senarai kelas").map((c) => ({
         ...c,
         status: statusKelas(c),
       }));
@@ -389,19 +384,20 @@ export const TOOLS: ToolDef[] = [
       properties: {
         class_id: { type: "string" },
         status: { type: "string", description: "Tapis mengikut status aktiviti" },
-        limit: { type: "number" },
+        limit: LIMIT_PILIHAN,
+        offset: OFFSET_PILIHAN,
       },
       required: ["class_id"],
     },
     handler: async (args, s) => {
-      let q = s.db
-        .from(TABLES.hunts)
-        .select(COLUMNS.huntSummary)
-        .eq("class_id", args.class_id)
-        .order("created_at", { ascending: false })
-        .limit(clampLimit(args?.limit));
-      if (args.status) q = q.eq("status", args.status);
-      return unwrapList(await q, "Senarai aktiviti");
+      const res = await bacaSenarai(args, (dari, hingga) => {
+        const q = s.db.from(TABLES.hunts).select(COLUMNS.huntSummary).eq("class_id", args.class_id);
+        return (args.status ? q.eq("status", args.status) : q)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(dari, hingga);
+      });
+      return unwrapList(res, "Senarai aktiviti");
     },
   },
 
@@ -488,17 +484,18 @@ export const TOOLS: ToolDef[] = [
     write: false,
     inputSchema: {
       type: "object",
-      properties: { hunt_id: { type: "string" }, limit: { type: "number" } },
+      properties: { hunt_id: { type: "string" }, limit: LIMIT_PILIHAN, offset: OFFSET_PILIHAN },
       required: ["hunt_id"],
     },
     handler: async (args, s) =>
       unwrapList(
-        await s.db
+        await bacaSenarai(args, (dari, hingga) => s.db
           .from(TABLES.challenges)
           .select(isStaff(s) ? COLUMNS.challengeFull : COLUMNS.challengeSafe)
           .eq("hunt_id", args.hunt_id)
           .order("order_idx", { ascending: true })
-          .limit(clampLimit(args?.limit)),
+          .order("id")
+          .range(dari, hingga)),
         "Senarai challenge"
       ),
   },
@@ -597,33 +594,38 @@ export const TOOLS: ToolDef[] = [
       type: "object",
       properties: {
         class_id: { type: "string" },
-        limit: { type: "number", description: `Lalai ${LIMITS.default}` },
+        limit: LIMIT_PILIHAN,
+        offset: OFFSET_PILIHAN,
       },
       required: ["class_id"],
     },
     handler: async (args, s) => {
       const teams = unwrapList(
-        await s.db
+        await bacaSenarai(args, (dari, hingga) => s.db
           .from("qm_teams")
           .select("id, class_id, name, max_members, join_code, score, created_at")
           .eq("class_id", args.class_id)
           .is("hunt_id", null)
           .order("name", { ascending: true })
-          .limit(clampLimit(args?.limit)),
+          .order("id")
+          .range(dari, hingga)),
         "Senarai kumpulan"
       ) as Array<{ id: string }>;
 
       if (teams.length === 0) return { teams: [] };
 
-      // Satu pertanyaan berpagar RLS untuk semua kumpulan, bukan satu
+      // Pertanyaan berpagar RLS mengikut kelompok kumpulan, bukan satu
       // pertanyaan setiap kumpulan. qm_team_members TIADA lajur joined_at
       // (hanya team_id, user_id, role), jadi jangan pilih lajur itu:
       // PostgREST menolak seluruh pertanyaan jika satu lajur tidak wujud.
       const members = unwrapList(
-        await s.db
+        await bacaSemuaIkutId(teams.map((t) => t.id), (k, dari, hingga) => s.db
           .from("qm_team_members")
           .select("team_id, user_id, role")
-          .in("team_id", teams.map((t) => t.id)),
+          .in("team_id", k)
+          .order("team_id")
+          .order("user_id")
+          .range(dari, hingga)),
         "Ahli kumpulan"
       ) as Array<{ team_id: string; user_id: string; role: string }>;
 
@@ -703,17 +705,18 @@ export const TOOLS: ToolDef[] = [
     write: false,
     inputSchema: {
       type: "object",
-      properties: { class_id: { type: "string" }, limit: { type: "number" } },
+      properties: { class_id: { type: "string" }, limit: LIMIT_PILIHAN, offset: OFFSET_PILIHAN },
       required: ["class_id"],
     },
     handler: async (args, s) =>
       unwrapList(
-        await s.db
+        await bacaSenarai(args, (dari, hingga) => s.db
           .from(TABLES.boards)
           .select(COLUMNS.boardSummary)
           .eq("class_id", args.class_id)
           .order("created_at", { ascending: false })
-          .limit(clampLimit(args?.limit)),
+          .order("id")
+          .range(dari, hingga)),
         "Senarai board"
       ),
   },
@@ -746,13 +749,14 @@ export const TOOLS: ToolDef[] = [
       ) as Array<{ id: string; title: string; position: number }>;
 
       const cards = unwrapList(
-        await s.db
+        await bacaSemua((dari, hingga) => s.db
           .from(TABLES.boardCards)
           .select(COLUMNS.boardCardSummary)
           .eq("board_id", args.board_id)
           .order("position", { ascending: true })
           .order("created_at", { ascending: true })
-          .limit(LIMITS.max),
+          .order("id")
+          .range(dari, hingga)),
         "Muat kad board"
       ) as Array<Record<string, any>>;
 
@@ -1172,17 +1176,18 @@ export const TOOLS: ToolDef[] = [
     write: false,
     inputSchema: {
       type: "object",
-      properties: { class_id: { type: "string" }, limit: { type: "number" } },
+      properties: { class_id: { type: "string" }, limit: LIMIT_PILIHAN, offset: OFFSET_PILIHAN },
       required: ["class_id"],
     },
     handler: async (args, s) =>
       unwrapList(
-        await s.db
+        await bacaSenarai(args, (dari, hingga) => s.db
           .from(TABLES.members)
           .select("class_id, user_id, joined_at")
           .eq("class_id", args.class_id)
           .order("joined_at", { ascending: false })
-          .limit(clampLimit(args?.limit)),
+          .order("user_id")
+          .range(dari, hingga)),
         "Senarai ahli"
       ),
   },
@@ -1199,18 +1204,18 @@ export const TOOLS: ToolDef[] = [
       properties: {
         challenge_id: { type: "string" },
         status: { type: "string" },
-        limit: { type: "number" },
+        limit: LIMIT_PILIHAN,
+        offset: OFFSET_PILIHAN,
       },
     },
     handler: async (args, s) => {
-      let q = s.db
-        .from(TABLES.submissions)
-        .select(COLUMNS.submissionSummary)
-        .order("created_at", { ascending: false })
-        .limit(clampLimit(args?.limit));
-      if (args?.challenge_id) q = q.eq("challenge_id", args.challenge_id);
-      if (args?.status) q = q.eq("status", args.status);
-      return unwrapList(await q, "Senarai penghantaran");
+      const res = await bacaSenarai(args, (dari, hingga) => {
+        let q = s.db.from(TABLES.submissions).select(COLUMNS.submissionSummary);
+        if (args?.challenge_id) q = q.eq("challenge_id", args.challenge_id);
+        if (args?.status) q = q.eq("status", args.status);
+        return q.order("created_at", { ascending: false }).order("id").range(dari, hingga);
+      });
+      return unwrapList(res, "Senarai penghantaran");
     },
   },
 
@@ -1279,7 +1284,8 @@ export const TOOLS: ToolDef[] = [
     },
     handler: async (args, s) => {
       const hunts = unwrapList(
-        await s.db.from(TABLES.hunts).select("id, title, status").eq("class_id", args.class_id),
+        await bacaSemua((dari, hingga) =>
+          s.db.from(TABLES.hunts).select("id, title, status").eq("class_id", args.class_id).order("id").range(dari, hingga)),
         "Muat aktiviti"
       ) as Array<{ id: string; title: string; status: string }>;
 
@@ -1287,28 +1293,19 @@ export const TOOLS: ToolDef[] = [
         return { class_id: args.class_id, hunts: 0, note: "Kelas ini belum ada aktiviti" };
       }
 
-      // Satu .in() dengan ratusan UUID menghasilkan URL yang ditolak dengan 414.
-      const CHUNK = 50;
-      const chunked = async <T>(ids: string[], run: (batch: string[]) => Promise<T[]>) => {
-        const out: T[] = [];
-        for (let i = 0; i < ids.length; i += CHUNK) out.push(...(await run(ids.slice(i, i + CHUNK))));
-        return out;
-      };
-
-      const challenges = await chunked(hunts.map((h) => h.id), async (batch) =>
-        unwrapList(
-          await s.db.from(TABLES.challenges).select("id, hunt_id, title").in("hunt_id", batch),
-          "Muat challenge"
-        ) as Array<{ id: string; hunt_id: string; title: string }>
+      const challenges = unwrapList(
+        await bacaSemuaIkutId<{ id: string; hunt_id: string; title: string }>(hunts.map((h) => h.id), (k, dari, hingga) =>
+          s.db.from(TABLES.challenges).select("id, hunt_id, title").in("hunt_id", k).order("id").range(dari, hingga)),
+        "Muat challenge"
       );
 
-      const subs = await chunked(challenges.map((c) => c.id), async (batch) =>
-        unwrapList(
-          await s.db.from(TABLES.submissions).select("challenge_id, status").in("challenge_id", batch),
-          "Muat penghantaran"
-        ) as Array<{ challenge_id: string; status: string }>
+      const subs = unwrapList(
+        await bacaSemuaIkutId<{ challenge_id: string; status: string }>(challenges.map((c) => c.id), (k, dari, hingga) =>
+          s.db.from(TABLES.submissions).select("challenge_id, status").in("challenge_id", k).order("id").range(dari, hingga)),
+        "Muat penghantaran"
       );
 
+      const adaHantaran = new Set(subs.map((sub) => sub.challenge_id));
       const byStatus: Record<string, number> = {};
       for (const sub of subs) byStatus[sub.status] = (byStatus[sub.status] ?? 0) + 1;
 
@@ -1323,9 +1320,8 @@ export const TOOLS: ToolDef[] = [
         submissions_total: subs.length,
         submissions_by_status: byStatus,
         challenges_without_submissions: challenges
-          .filter((c) => !subs.some((sub) => sub.challenge_id === c.id))
-          .map((c) => c.title)
-          .slice(0, 50),
+          .filter((c) => !adaHantaran.has(c.id))
+          .map((c) => c.title),
       };
     },
   },
@@ -1349,9 +1345,9 @@ export const TOOLS: ToolDef[] = [
 
       const [classes, hunts, boards] = await Promise.all([
         // Perhatikan: qm_classes menggunakan `name`, bukan `title`.
-        s.db.from(TABLES.classes).select("id, name").ilike("name", term).limit(10),
-        s.db.from(TABLES.hunts).select("id, title").ilike("title", term).limit(10),
-        s.db.from(TABLES.boards).select("id, title").ilike("title", term).limit(10),
+        bacaSemua((d, h) => s.db.from(TABLES.classes).select("id, name").ilike("name", term).order("id").range(d, h)),
+        bacaSemua((d, h) => s.db.from(TABLES.hunts).select("id, title").ilike("title", term).order("id").range(d, h)),
+        bacaSemua((d, h) => s.db.from(TABLES.boards).select("id, title").ilike("title", term).order("id").range(d, h)),
       ]);
 
       return {
@@ -1421,24 +1417,33 @@ export const TOOLS: ToolDef[] = [
     title: "Senarai kuiz langsung",
     description:
       "Senaraikan kuiz Live Quiz yang boleh dihoskan oleh pengguna: kuiz peribadi miliknya dan " +
-      "kuiz kelas yang dia ajar. Termasuk bilangan soalan setiap kuiz.",
+      "kuiz kelas yang dia ajar, terbaru dahulu. Termasuk bilangan soalan setiap kuiz. Tanpa limit, semua " +
+      "kuiz dipulangkan. Tapis dengan class_id atau query (teks dalam tajuk). total ialah jumlah padanan; " +
+      "next_offset bukan null bermakna ada baki selepas limit yang diminta.",
     roles: STAFF,
     write: false,
     inputSchema: {
       type: "object",
       properties: {
-        limit: { type: "number", description: "Lalai 50, maksimum 200" },
+        class_id: { type: "string", description: "Pilihan; UUID kelas, hanya kuiz kelas ini" },
+        query: { type: "string", description: "Pilihan; teks dalam tajuk kuiz" },
+        limit: LIMIT_PILIHAN,
+        offset: OFFSET_PILIHAN,
       },
     },
     handler: async (args, s) => {
       // Route GET /api/live/quizzes sudah melaksanakan semakan pemilikan dan
       // pendidik kelas, termasuk kes kuiz berkongsi dengan kelas.
-      // Pembetulan KZ-004: argumen limit kini dihormati (lalai 50, maks 200);
-      // route tiada parameter limit, jadi potongan dibuat selepas bacaan.
-      const limit = clampLiveQuizLimit(args?.limit);
-      const res = await callApi<{ data?: any[] }>(s.accessToken, "/api/live/quizzes");
+      // Route tiada parameter limit, jadi potongan pilihan dibuat selepas bacaan.
+      const classId = typeof args?.class_id === "string" ? args.class_id.trim() : "";
+      const res = await callApi<{ data?: any[] }>(
+        s.accessToken,
+        `/api/live/quizzes${classId ? `?classId=${encodeURIComponent(classId)}` : ""}`
+      );
       const all = (Array.isArray(res) ? res : res.data ?? []) as Array<Record<string, any>>;
-      const quizzes = all.slice(0, limit);
+      const cari = typeof args?.query === "string" ? args.query.trim().toLowerCase() : "";
+      const padan = cari ? all.filter((q) => String(q.title ?? "").toLowerCase().includes(cari)) : all;
+      const { baris: quizzes, total, next_offset } = halaman(padan, hadPilihan(args?.limit), mulaPilihan(args?.offset));
 
       // Kiraan soalan: pertanyaan berpagar RLS mengikut kelompok kuiz,
       // bukan satu pertanyaan setiap kuiz.
@@ -1446,8 +1451,8 @@ export const TOOLS: ToolDef[] = [
       const counts: Record<string, number> = {};
       if (ids.length > 0) {
         const rows = unwrapList(
-          await bacaIkutId<{ quiz_id: string }>(ids, (k) =>
-            s.db.from(TABLES.liveQuestions).select("quiz_id").in("quiz_id", k)),
+          await bacaSemuaIkutId<{ quiz_id: string }>(ids, (k, dari, hingga) =>
+            s.db.from(TABLES.liveQuestions).select("quiz_id").in("quiz_id", k).order("id").range(dari, hingga)),
           "Kiraan soalan kuiz langsung"
         );
         for (const r of rows) counts[r.quiz_id] = (counts[r.quiz_id] ?? 0) + 1;
@@ -1463,6 +1468,8 @@ export const TOOLS: ToolDef[] = [
           question_count: counts[q.id] ?? 0,
           created_at: q.created_at,
         })),
+        total,
+        next_offset,
       };
     },
   },
@@ -1521,8 +1528,8 @@ export const TOOLS: ToolDef[] = [
     title: "Papan pendahulu langsung",
     description:
       "Kedudukan dan markah pemain bagi satu sesi Live Quiz (semasa atau sudah tamat). " +
-      "Dua puluh teratas, ikut markah kemudian masa. Untuk senarai penuh semua pemain " +
-      "serta pecahan soalan, guna get_live_session_results.",
+      "Semua pemain, ikut markah kemudian masa. Untuk pecahan soalan, guna " +
+      "get_live_session_results.",
     roles: STAFF,
     write: false,
     inputSchema: {
@@ -1531,8 +1538,9 @@ export const TOOLS: ToolDef[] = [
       required: ["session_id"],
     },
     handler: async (args, s) => {
-      // Kod sesi diperlukan untuk laluan papan pendahulu; ambilnya daripada
-      // laluan hos supaya semakan pemilikan dijalankan dahulu.
+      // Laluan hos dipanggil dahulu supaya semakan pemilikan dijalankan.
+      // Laluan papan pendahulu awam hanya memberi 20 teratas untuk skrin
+      // peserta, jadi senarai penuh dibaca dengan klien RLS yang sama.
       const ses = await callApi<{ data?: { session?: { code?: string; status?: string } } }>(
         s.accessToken,
         `/api/live/sessions/${args.session_id}`
@@ -1541,15 +1549,28 @@ export const TOOLS: ToolDef[] = [
       const code = sesData?.session?.code;
       if (!code) throw new Error("Sesi tidak dijumpai atau anda bukan hosnya");
 
-      const res = await callApi<{ leaderboard?: Array<Record<string, unknown>> }>(
-        s.accessToken,
-        `/api/live/play/${code}/leaderboard`
+      const pemain = unwrapList(
+        await bacaSemua<{ nickname: string; score: number; streak: number | null }>((dari, hingga) => s.db
+          .from("qm_live_players")
+          .select("nickname, score, streak")
+          .eq("session_id", args.session_id)
+          .order("score", { ascending: false })
+          .order("total_ms", { ascending: true })
+          .order("joined_at", { ascending: true })
+          .order("id")
+          .range(dari, hingga)),
+        "Papan pendahulu"
       );
       return {
         session_id: args.session_id,
         code,
         status: sesData?.session?.status ?? null,
-        leaderboard: res.leaderboard ?? [],
+        leaderboard: pemain.map((p, i) => ({
+          rank: i + 1,
+          nickname: p.nickname,
+          score: p.score,
+          streak: p.streak ?? 0,
+        })),
       };
     },
   },
@@ -1762,7 +1783,8 @@ export const TOOLS: ToolDef[] = [
       "Guna ini untuk menemui session_id sesi lepas sebelum memanggil get_live_session_results. " +
       "Setiap baris membawa status, bilangan pemain, purata markah dan tiga teratas. " +
       "Penapis: class_id, quiz_id, status (lobby, asking, revealed, ended). " +
-      "limit lalai 20, maksimum 100; truncated: true bila senarai dipotong.",
+      "Tanpa limit, semua sesi dipulangkan. total ialah jumlah padanan; truncated: true dan " +
+      "next_offset bila limit yang diminta meninggalkan baki.",
     roles: STAFF,
     write: false,
     inputSchema: {
@@ -1775,7 +1797,8 @@ export const TOOLS: ToolDef[] = [
           enum: ["lobby", "asking", "revealed", "ended"],
           description: "Tapis ikut status sesi",
         },
-        limit: { type: "number", description: "Lalai 20, maksimum 100" },
+        limit: LIMIT_PILIHAN,
+        offset: OFFSET_PILIHAN,
       },
     },
     handler: async (args, s) => senaraiSesiLangsung(s.accessToken, args ?? {}),
@@ -1809,7 +1832,8 @@ export const TOOLS: ToolDef[] = [
       "Markah terkumpul seluruh kelas: pelajar (kedudukan ikut jumlah, markah aktiviti, " +
       "Live Quiz, pelarasan dan bilangan sesi) serta pasukan. Guna ini untuk papan markah " +
       "kelas; untuk satu peserta guna get_student_scores. sort: total, task, live atau name " +
-      "(lalai total). limit lalai 200, maksimum 500; truncated: true bila dipotong.",
+      "(lalai total). Tanpa limit, semua pelajar dipulangkan; truncated: true dan next_offset " +
+      "bila limit yang diminta meninggalkan baki.",
     roles: STAFF,
     write: false,
     inputSchema: {
@@ -1821,7 +1845,8 @@ export const TOOLS: ToolDef[] = [
           enum: ["total", "task", "live", "name"],
           description: "Susunan pelajar, lalai total",
         },
-        limit: { type: "number", description: "Lalai 200, maksimum 500" },
+        limit: LIMIT_PILIHAN,
+        offset: OFFSET_PILIHAN,
       },
       required: ["class_id"],
     },
@@ -1883,9 +1908,9 @@ export const TOOLS: ToolDef[] = [
     description:
       "Insights markah kelas (V2-014): pulse, bendera perhatian pelajar (attention), " +
       "agihan markah (distribution), soalan dan cabaran susar (hard_questions, " +
-      "hard_challenges), trend markah Live Quiz (progress, maksimum 50 pelajar) dan " +
+      "hard_challenges), trend markah Live Quiz (progress) dan " +
       "pasukan (teams). sections ialah subset bahagian yang dikehendaki; kosong bermakna " +
-      "semua. Hasil dipangkas dengan truncated: true bila melebihi had.",
+      "semua. Semua pelajar disertakan; soalan dan cabaran susar ialah 15 teratas.",
     roles: STAFF,
     write: false,
     inputSchema: {
@@ -1923,8 +1948,8 @@ export const TOOLS: ToolDef[] = [
     description:
       "Eksport Insights kelas sebagai teks CSV melalui laluan eksport aplikasi. sections " +
       "wajib: satu atau lebih daripada students, attention, questions, challenges, teams, " +
-      "trend, atau all. Pulangkan filename dan csv; CSV dipangkas pada had 200 KB dengan " +
-      "truncated: true. Rekod audit eksport kekal ditulis oleh laluan.",
+      "trend, atau all. Pulangkan filename dan csv penuh. " +
+      "Rekod audit eksport kekal ditulis oleh laluan.",
     roles: STAFF,
     write: false,
     inputSchema: {
@@ -2448,11 +2473,13 @@ export const TOOLS: ToolDef[] = [
     },
     handler: async (args, s) => {
       // Klien sesi pengguna: polisi p_cert_educator_read menapis mengikut kelas.
-      const { data, error } = await s.db
+      const { data, error } = await bacaSemua((dari, hingga) => s.db
         .from("qm_certificates")
         .select("id, code, name_snapshot, program_snapshot, issued_at, revoked_at, revoked_reason, emailed_at")
         .eq("class_id", args.class_id)
-        .order("issued_at", { ascending: false });
+        .order("issued_at", { ascending: false })
+        .order("id")
+        .range(dari, hingga));
       if (error) {
         throw new Error(error.message || "Senarai sijil tidak dapat dibaca; hanya pendidik kelas dibenarkan");
       }
