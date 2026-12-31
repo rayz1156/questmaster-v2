@@ -87,7 +87,7 @@ function isiT3(v: IsiSusulan): Isi {
     perenggan: [
       `Assalamualaikum dan salam sejahtera ${v.nama},`,
       `Terima kasih kerana menyertai kursus ${kursus}. Kami ingin tahu sejauh mana kursus itu membantu anda.`,
-      'Jika ada kelapangan, kami berbesar hati menjemput anda menjawab kuiz ringkas dalam bentuk permainan lumba. Ia mengambil masa kira-kira 10 hingga 15 minit, dan jawapan anda membantu kami menambah baik latihan akan datang.',
+      'Jika ada kelapangan, kami berbesar hati menjemput anda menjawab kuiz ringkas dalam bentuk permainan lumba. Ia mengambil masa hanya beberapa minit, dan jawapan anda membantu kami menambah baik latihan akan datang.',
       `Mula di sini: ${v.pautan}`,
       `Kuiz dibuka sehingga ${v.tutup}. Jika anda tidak mahu menerima e-mel ini lagi, anda boleh berhenti melanggan di sini: ${v.pautanBerhenti}`,
       'Terima kasih atas masa anda.',
