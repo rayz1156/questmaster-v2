@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { akses, badan, had, idSah, json, pengguna, RalatTranskrip, senaraiId } from './api';
-import { MEDAN_REKOD, logoTranskrip, pdfDaripadaRekod, terbitkan, urlSah } from './keluarkan';
-import { bacaTetapan, hasil, kumpul, pesertaKelas, semua } from './kumpul';
-import { MOD_HANTAR, type Bahasa, type RekodTranskrip } from './jenis';
+import { MEDAN_REKOD, logoTranskrip, namaFail, pdfDaripadaRekod, terbitkan, urlSah } from './keluarkan';
+import { bacaTetapan, hasil, pesertaKelas, semua } from './kumpul';
+import { kumpul } from './kumpulPencapaian';
+import { bahagianPencapaian } from './pencapaian';
+import { SEBAB, sebabTidakLayak } from './layak';
+import { adalahPencapaian, MOD_HANTAR, type Bahasa, type RekodTranskrip } from './jenis';
 import { disahkan, jenisBaris, topengEmel } from './penghantaran';
 import { kadarSesaat, mulaPekerja } from '@/lib/sijil/pekerjaEmel';
 import { pelanEmelKelas } from '@/lib/sijil/kebenaranKelas';
@@ -57,7 +60,10 @@ export async function janaTranskrip(req: Request, classId: string) {
   const kelompok = sah.slice(0, SAIZ_KELOMPOK);
   const generated: ReturnType<typeof ringkas>[] = [];
   const failed: { participant_id: string; reason: string }[] = [];
-  const bahan = kelompok.length ? await kumpul(svc, classId, kelompok, TARIKH(), lang) : [];
+  const dikumpul = kelompok.length ? await kumpul(svc, classId, kelompok, TARIKH(), lang) : [];
+  // Transkrip pencapaian hanya untuk peserta yang sudah tamat T3.
+  const bahan = dikumpul.filter(r => !adalahPencapaian(r.data) || r.data.followup);
+  for (const r of dikumpul) if (!bahan.includes(r)) skipped.push({ participant_id: r.participantId, reason: 'Follow-up test (T3) not completed.' });
   const logo = await logoTranskrip(svc, bahan[0]?.logoPath ?? null);
   let i = 0;
   while (i < bahan.length && (i === 0 || Date.now() - mula < 38_000)) {
@@ -72,7 +78,7 @@ export async function janaTranskrip(req: Request, classId: string) {
     }
     i += hasilKelompok.length;
   }
-  return json({ generated, skipped, failed, remaining_ids: sah.slice(i) });
+  return json({ generated, skipped, failed, remaining_ids: [...bahan.slice(i).map(r => r.participantId), ...sah.slice(kelompok.length)] });
 }
 
 export async function pratontonTranskrip(req: Request, classId: string) {
@@ -86,7 +92,8 @@ export async function pratontonTranskrip(req: Request, classId: string) {
   const [rekod] = await kumpul(svc, classId, [id], TARIKH(), bahasa(input.lang));
   // Pratonton data menggunakan pengiraan yang sama dan tidak menerbitkan pautan.
   const { bahagianDipapar } = await import('./kira');
-  return json({ participant_id: id, data: rekod.data, sections: bahagianDipapar(rekod.data) });
+  const sections = adalahPencapaian(rekod.data) ? bahagianPencapaian(rekod.data) : bahagianDipapar(rekod.data);
+  return json({ participant_id: id, data: rekod.data, sections });
 }
 
 export async function bacaPenghantaran(req: Request, classId: string) {
@@ -105,7 +112,8 @@ export async function hantarTranskrip(req: Request, classId: string) {
   const input = await badan(req);
   const sahkan = disahkan(input.confirm);
   const { tetapan } = await bacaTetapan(svc, classId);
-  const mod = input.mode === undefined ? tetapan.delivery_mode : MOD_HANTAR.find(v => v === input.mode);
+  const selepasT3 = tetapan.transcript_after_followup;
+  const mod = input.mode === undefined ? (selepasT3 ? 'separate' : tetapan.delivery_mode) : MOD_HANTAR.find(v => v === input.mode);
   if (!mod) throw new RalatTranskrip('Invalid delivery mode.');
   if (sahkan && !(await pelanEmelKelas(supa, classId))) {
     throw new RalatTranskrip('Sending transcript or certificate emails requires a Pro or Institution plan. Preview is still available.', 403);
@@ -118,12 +126,12 @@ export async function hantarTranskrip(req: Request, classId: string) {
   const skipped = diminta.filter(id => !ada.has(id)).map(participant_id => ({ participant_id, reason: 'Not a class participant.' }));
   const { kind, include_transcript } = jenisBaris(mod);
   type Sijil = { id: string; participant_id: string; pdf_path: string };
-  type Transkrip = { id: string; participant_id: string };
+  type Transkrip = { id: string; participant_id: string; version: number | null };
   const [sijil, transkrip, profil] = ids.length ? await Promise.all([
     kind === 'certificate' ? hasil(svc.from('qm_certificates').select('id,participant_id,pdf_path')
       .eq('class_id', classId).is('revoked_at', null).not('pdf_path', 'is', null)
       .in('participant_id', ids).order('issued_at', { ascending: false }).returns<Sijil[]>()) : [],
-    mod !== 'certificate_only' ? hasil(svc.from('qm_transcripts').select('id,participant_id').eq('class_id', classId)
+    mod !== 'certificate_only' ? hasil(svc.from('qm_transcripts').select('id,participant_id,version:data->version').eq('class_id', classId)
       .in('participant_id', ids).returns<Transkrip[]>()) : [],
     hasil(svc.from('qm_profiles').select('id,display_name').in('id', ids)
       .returns<{ id: string; display_name: string | null }[]>()),
@@ -136,6 +144,10 @@ export async function hantarTranskrip(req: Request, classId: string) {
     transkrip?.length ? hasil(svc.from('qm_certificate_email_queue').select('transcript_id').in('transcript_id', transkrip.map(t => t.id))
       .in('status', ['queued', 'sending', 'retrying'])) : [],
   ]);
+  // Kelas mod T3 dengan 'all': jangan hantar semula kepada yang sudah menerima transkrip.
+  const sudahTerima = new Set(selepasT3 && input.participant_ids === 'all' && transkrip?.length
+    ? (await hasil(svc.from('qm_certificate_email_queue').select('transcript_id').in('transcript_id', transkrip.map(t => t.id))
+      .eq('status', 'sent')) ?? []).map(r => r.transcript_id) : []);
   const certAktif = new Set((queuedSijil ?? []).map(r => r.certificate_id));
   const trkAktif = new Set((queuedTranscript ?? []).map(r => r.transcript_id));
   const sasaran: { participant_id: string; name: string | null; masked_email: string; certificate_id: string | null; transcript_id: string | null }[] = [];
@@ -146,6 +158,12 @@ export async function hantarTranskrip(req: Request, classId: string) {
       const tolak = (reason: string) => ({ skip: { participant_id, reason } });
       if (kind === 'certificate' && !cert) return tolak('Certificate PDF not available.');
       if (mod !== 'certificate_only' && !trk) return tolak('Transcript has not been generated.');
+      if (selepasT3 && mod !== 'certificate_only') {
+        if (trk?.version !== 2) return tolak('Achievement transcript (T3) has not been generated.');
+        const sebab = await sebabTidakLayak(svc, classId, participant_id);
+        if (sebab) return tolak(SEBAB[sebab]);
+        if (sudahTerima.has(trk.id)) return tolak('Already sent.');
+      }
       if ((cert && certAktif.has(cert.id)) || (trk && trkAktif.has(trk.id))) return tolak('Already queued.');
       const { data, error } = await svc.auth.admin.getUserById(participant_id);
       if (error && error.status !== 404) throw new Error(error.message);
@@ -194,7 +212,7 @@ export async function muatTurun(req: Request, id: string) {
   if (!r) throw new RalatTranskrip('Transcript not found.', 404);
   const bytes = await pdfDaripadaRekod(getServiceSupabase(), r);
   return new NextResponse(Buffer.from(bytes), { headers: {
-    'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="transkrip-kemahiran.pdf"',
+    'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${namaFail(r.data)}"`,
     'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
   } });
 }

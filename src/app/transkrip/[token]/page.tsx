@@ -5,14 +5,14 @@ import { BingkaiTranskrip, TandaSemak } from '../rupa';
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 export const metadata = {
-  title: 'Transkrip Kemahiran AI',
+  title: 'Pengesahan Transkrip',
   robots: { index: false, follow: false },
   referrer: 'no-referrer',
 };
 
 type Awam = {
   participant_name: string; course_name: string; course_date: string;
-  achieved_skills: { label: string; level: string }[]; status: string;
+  achieved_skills: { label: string; level: string }[]; status: string; version?: number;
 };
 
 export default async function HalamanTranskrip({ params }: { params: { token: string } }) {
@@ -32,12 +32,14 @@ export default async function HalamanTranskrip({ params }: { params: { token: st
       </>
     )} />;
   }
+  // Versi 2 menyimpan julat tarikh sedia papar; jangan huraikan sebagai Date.
+  const pencapaian = rekod.version === 2;
   const masa = new Date(rekod.course_date);
-  const tarikh = Number.isFinite(masa.valueOf())
+  const tarikh = !pencapaian && Number.isFinite(masa.valueOf())
     ? masa.toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
     : rekod.course_date;
   return (
-    <BingkaiTranskrip sah kepala={(
+    <BingkaiTranskrip sah pencapaian={pencapaian} kepala={(
       <>
         <h1 className="mt-[6px] break-words text-[32px] font-bold leading-[1.15]">{rekod.participant_name}</h1>
         <p className="mt-[5px] break-words text-[15px] leading-[22px] text-slate-200">{rekod.course_name}</p>

@@ -1,6 +1,7 @@
 import { akses, badan, booleanSah, had, idSah, json, nombor, objek, RalatTranskrip, teks } from './api';
 import { MOD_HANTAR, type Katalog, type Kerangka, type Tetapan } from './jenis';
 import { bacaTetapan, hasil, semua } from './kumpul';
+import { pelanEmelKelas } from '@/lib/sijil/kebenaranKelas';
 
 export async function bacaTetapanKelas(req: Request, classId: string) {
   const { svc } = await akses(req, classId);
@@ -8,7 +9,7 @@ export async function bacaTetapanKelas(req: Request, classId: string) {
 }
 
 export async function ubahTetapanKelas(req: Request, classId: string) {
-  const { svc, user } = await akses(req, classId);
+  const { svc, supa, user } = await akses(req, classId);
   had(user.id, 'settings', 20);
   const input = await badan(req);
   const { tetapan, kerangka: asal } = await bacaTetapan(svc, classId);
@@ -39,6 +40,12 @@ export async function ubahTetapanKelas(req: Request, classId: string) {
   if ('default_lang' in input) {
     if (input.default_lang !== 'ms' && input.default_lang !== 'en') throw new RalatTranskrip('Invalid language.');
     baru.default_lang = input.default_lang;
+  }
+  if ('transcript_after_followup' in input) {
+    baru.transcript_after_followup = booleanSah(input.transcript_after_followup);
+    if (baru.transcript_after_followup && !tetapan.transcript_after_followup && !(await pelanEmelKelas(supa, classId))) {
+      throw new RalatTranskrip('Automatic transcript emails require a Pro or Institution plan.', 403);
+    }
   }
   const { error } = await svc.from('qm_class_transcript_settings').upsert({
     ...baru, updated_by: user.id, updated_at: new Date().toISOString(),

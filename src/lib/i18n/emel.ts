@@ -316,6 +316,32 @@ export function emelTranskrip(bahasa: Bahasa, nilai: {
   };
 }
 
+/** KZ-TRK-T3: e-mel transkrip pencapaian, sentiasa BM. `kursus` tanpa "Kursus" di awal. */
+export function emelPencapaian(nilai: {
+  nama: string; kursus: string; pdfUrl: string | null; adaQr: boolean; urusUrl: string;
+  bolehBalas: boolean; certificateUrl?: string;
+}): { subject: string; html: string; text: string } {
+  const qr = [
+    nilai.adaQr ? 'Anda boleh mengimbas kod QR pada transkrip untuk mengesahkannya.' : '',
+    nilai.bolehBalas ? 'Jika nama anda perlu dibetulkan, sila balas e-mel ini.' : '',
+  ].filter(Boolean).join(' ');
+  const perenggan = [
+    `Assalamualaikum dan salam sejahtera ${nilai.nama},`,
+    `Terima kasih kerana melengkapkan penilaian susulan. Transkrip pencapaian anda bagi kursus ${nilai.kursus} ` +
+      (nilai.pdfUrl ? `boleh dimuat turun di sini (sah 7 hari): ${nilai.pdfUrl}` : 'dilampirkan bersama e-mel ini.'),
+    nilai.certificateUrl ? `Muat turun sijil dalam Kuizen: ${nilai.certificateUrl}` : '',
+    qr,
+    nilai.adaQr ? `Halaman pengesahan hanya memaparkan nama, kursus, tarikh dan status. Anda boleh menutupnya pada bila-bila masa di sini: ${nilai.urusUrl}` : '',
+  ].filter(Boolean);
+  return {
+    subject: `Transkrip pencapaian anda: ${nilai.kursus}`.replace(/[\r\n]+/g, ' ').slice(0, 200),
+    text: perenggan.join('\n\n'),
+    html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;">' + perenggan.map(p =>
+      '<p style="color:#374151;line-height:1.5;">' +
+      escapeHtml(p).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}">${u}</a>`) + '</p>').join('') + '</div>',
+  };
+}
+
 export function tambahEmelTranskrip(sijil: ReturnType<typeof emelSijil>, trk: ReturnType<typeof emelTranskrip>) {
   return { ...sijil, text: sijil.text + '\n\n' + trk.text, html: sijil.html + trk.html };
 }

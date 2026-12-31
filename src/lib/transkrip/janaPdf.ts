@@ -17,13 +17,13 @@ const SEMPADAN = rgb(226 / 255, 232 / 255, 240 / 255);
 const KELABU = rgb(82 / 255, 96 / 255, 113 / 255);
 const PUTIH = rgb(1, 1, 1);
 
-function teksHelvetica(s: string, font: PDFFont) {
+export function teksHelvetica(s: string, font: PDFFont) {
   return Array.from(s.normalize('NFC').replace(/[\r\n\t]+/g, ' '), c => {
     try { font.encodeText(c); return c; } catch { return '?'; }
   }).join('');
 }
 
-function bungkus(s: string, font: PDFFont, saiz: number, lebar: number) {
+export function bungkus(s: string, font: PDFFont, saiz: number, lebar: number) {
   const hasil: string[] = [];
   let baris = '';
   for (const kata of teksHelvetica(s, font).split(/\s+/).filter(Boolean)) {

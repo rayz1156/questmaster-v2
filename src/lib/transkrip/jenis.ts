@@ -15,6 +15,8 @@ export type Tetapan = {
   pre_quiz_id: string | null; post_quiz_id: string | null;
   course_hours: number | null; organizer_name: string | null;
   delivery_mode: ModHantar; default_lang: Bahasa;
+  /** KZ-TRK-T3: susun atur pencapaian dan hantaran automatik selepas T3. */
+  transcript_after_followup: boolean;
 };
 export type Cabaran = {
   id: string; huntId: string; title: string; points: number;
@@ -45,9 +47,25 @@ export type DataTranskrip = {
   lang: Bahasa; skills: Kemahiran[]; highlights: Sorotan[]; evidence: Bukti[];
   recommendations: Cadangan[];
 };
+/** Keputusan satu penilaian. Peratus dan peringkat dikira oleh peringkat(). */
+export type Penilaian = { quizId: string; title: string; date: string; correct: number; total: number };
+export type Susulan = Penilaian & { daysAfter: number | null; coursePct: number | null };
+/** KZ-TRK-T3: snapshot versi 2, sentiasa Bahasa Melayu. Tarikh ISO kecuali courseDate. */
+export type DataPencapaian = {
+  version: 2; lang: 'ms'; participantName: string; courseName: string;
+  /** Julat tarikh sedia papar, atau kosong. */
+  courseDate: string; location: string | null; organizer: string | null; instructors: string[];
+  certificateNo: string | null; refNo: string; issuedDate: string; issuedText: string;
+  assessments: Penilaian[]; assessmentsHeld: number; activities: string[];
+  followup: Susulan | null; skills: Kemahiran[]; frameworkName: string; reference: string | null;
+};
+export type SebarangData = DataTranskrip | DataPencapaian;
+export function adalahPencapaian(d: SebarangData): d is DataPencapaian {
+  return 'version' in d && d.version === 2;
+}
 export type RekodTranskrip = {
   id: string; class_id: string; participant_id: string; certificate_id: string | null;
-  data: DataTranskrip; lang: Bahasa; pdf_path: string; public_token: string;
+  data: SebarangData; lang: Bahasa; pdf_path: string; public_token: string;
   public_revoked_at: string | null; manage_token: string; generated_at: string;
 };
 export const MOD_HANTAR = ['with_certificate', 'separate', 'certificate_only'] as const;

@@ -421,3 +421,20 @@ label kemahiran dicapai. Muat turun PDF memerlukan Bearer dan semakan RLS.
 `npx tsx scripts/selftest-transkrip.ts` untuk menguji peraturan pengiraan
 dan pengesahan MCP. `supabase/tests/KZ-TRK.sql` menguji skema dalam transaksi
 yang digulung balik selepas semua semakan.
+
+### Transkrip pencapaian selepas T3 (KZ-TRK-T3)
+
+Snapshot `data.version = 2`, dipakai hanya jika `transcript_after_followup`
+hidup bagi kelas itu (lalai false, melalui MCP sahaja). Snapshot versi 1 dan
+susun aturnya tidak berubah; `adalahPencapaian()` memilih antara keduanya.
+Peraturan kiraan ada dalam SATU fail, `src/lib/transkrip/pencapaian.ts`: guna
+`correct`, bukan `score`; jawapan pertama bagi soalan unik sahaja (mod lumba
+mengulang soalan); penyebut ialah soalan yang dimainkan dalam sesi; di bawah
+50% ditulis "Disertai" tanpa markah.
+
+Pencetus 0109 pada `qm_solo_runs` mengisi `qm_transcript_t3_jobs`; pekerja
+`src/lib/transkrip/t3.ts` memprosesnya setiap minit dan mengisi baris gilir
+e-mel KZ-C. Pencetus menelan ralatnya sendiri supaya T3 sentiasa direkodkan.
+Transkrip mesti kekal tanpa nama atau logo universiti, dan `PENAFIAN` dalam
+`janaPdfPencapaian.ts` wajib dicetak. Uji dengan
+`npx tsx scripts/selftest-transkrip-t3.ts` dan `supabase/tests/KZ-TRK-T3.sql`.

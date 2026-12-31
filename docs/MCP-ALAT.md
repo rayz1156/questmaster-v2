@@ -242,6 +242,12 @@ video dan fail pelayar), alat admin.
 - `list_skill_frameworks` dan `list_course_catalog` membaca kerangka dan katalog. Pentadbir menggunakan `upsert_skill_framework`, `upsert_course_catalog_item` dan `delete_course_catalog_item`. Pemadaman memerlukan `confirm: true`.
 - `revoke_transcript_link` dan `reissue_transcript_link` memerlukan `confirm: true`. Perubahan terhad kepada peserta pemilik, pendidik kelas atau pentadbir.
 
+### Transkrip pencapaian selepas T3 (KZ-TRK-T3)
+
+- `set_transcript_settings` dengan `transcript_after_followup: true` menukar kelas kepada Transkrip Pencapaian Kursus (markah Live Quiz dan T3, BM sahaja). Lalai `false`; tiada suis dalam antara muka. Perlu pelan Pro atau Institution.
+- Selepas dihidupkan, setiap peserta yang tamat T3 menerima satu transkrip melalui e-mel secara automatik. Peserta yang tamat T3 lebih awal TIDAK dihantar automatik: jalankan `generate_transcripts`, kemudian `send_transcripts` tanpa `confirm`, dan tunjukkan senarai kepada pemilik kelas dahulu.
+- Yang berhenti melanggan, menolak, menarik diri, dipadam atau tiada e-mel sebenar dilangkau, pada penghantaran automatik dan manual. `send_transcripts` dengan `participant_ids: "all"` tidak menghantar semula kepada yang sudah menerima.
+
 ## Ujian susulan (src/lib/mcp/kajian-tools.ts)
 
 Tiada tetapan dalam antara muka Kuizen; semuanya melalui alat ini.

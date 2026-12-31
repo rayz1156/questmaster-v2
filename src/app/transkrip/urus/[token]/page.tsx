@@ -24,7 +24,7 @@ export default function HalamanUrus({ params }: { params: { token: string } }) {
     return error || data !== true ? 'failed' : 'revoked';
   }
   return (
-    <BingkaiTranskrip kepala={(
+    <BingkaiTranskrip tajuk="Transkrip Kuizen" kepala={(
       <>
         <h1 className="mb-1 mt-2 text-[25px] font-bold leading-tight">{terjemah('ms', 'transkrip.manage')}</h1>
         <p lang="en" className="text-sm text-slate-300">{terjemah('en', 'transkrip.manage')}</p>

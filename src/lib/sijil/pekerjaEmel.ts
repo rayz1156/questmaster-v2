@@ -339,6 +339,7 @@ async function hantarBaris(
     if (!trk) return { hasil: 'cancelled', lampiran: false };
     await smtp.t.sendMail({
       from: smtp.dari, to: emel, ...trk.teks,
+      ...(trk.balasKe ? { replyTo: trk.balasKe } : {}),
       messageId: '<' + b.idempotency_key.replace(/[^A-Za-z0-9.:-]/g, '') + '@kuizen.fun>',
       attachments: trk.pdf ? [trk.pdf] : undefined,
     });
@@ -642,7 +643,7 @@ async function gelung(k: KeadaanPekerja): Promise<void> {
               .from('qm_certificate_email_queue')
               .update({
                 status: 'cancelled',
-                last_error: keputusan.sebab ?? (b.kind === 'transcript' ? 'Transcript or class membership not found.' : 'Certificate revoked or not found.'),
+                last_error: keputusan.sebab ?? (b.kind === 'transcript' ? 'Transcript not found, or participant no longer eligible.' : 'Certificate revoked or not found.'),
                 locked_at: null,
                 updated_at: new Date().toISOString(),
               })

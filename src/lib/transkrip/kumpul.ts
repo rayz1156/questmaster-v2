@@ -22,7 +22,7 @@ export async function semua<T>(baca: (awal: number, akhir: number) => Hasil<T[]>
   }
 }
 
-async function ikutId<T>(ids: string[], baca: (ids: string[], awal: number, akhir: number) => Hasil<T[]>): Promise<T[]> {
+export async function ikutId<T>(ids: string[], baca: (ids: string[], awal: number, akhir: number) => Hasil<T[]>): Promise<T[]> {
   const rekod: T[] = [];
   for (let i = 0; i < ids.length; i += 75) {
     const kelompok = ids.slice(i, i + 75);
@@ -33,7 +33,7 @@ async function ikutId<T>(ids: string[], baca: (ids: string[], awal: number, akhi
 
 export async function bacaTetapan(svc: SupabaseClient, classId: string) {
   const disimpan = await hasil(svc.from('qm_class_transcript_settings')
-    .select('class_id,framework_id,threshold_pct,pre_hunt_id,post_hunt_id,pre_quiz_id,post_quiz_id,course_hours,organizer_name,delivery_mode,default_lang')
+    .select('class_id,framework_id,threshold_pct,pre_hunt_id,post_hunt_id,pre_quiz_id,post_quiz_id,course_hours,organizer_name,delivery_mode,default_lang,transcript_after_followup')
     .eq('class_id', classId).maybeSingle<Tetapan>());
   const query = svc.from('qm_skill_frameworks')
     .select('id,code,name_ms,name_en,reference_text,reference_required,is_default,is_active');
@@ -43,7 +43,7 @@ export async function bacaTetapan(svc: SupabaseClient, classId: string) {
   const tetapan: Tetapan = disimpan ?? {
     class_id: classId, framework_id: kerangka.id, threshold_pct: 70, pre_hunt_id: null, post_hunt_id: null,
     pre_quiz_id: null, post_quiz_id: null, course_hours: null, organizer_name: null,
-    delivery_mode: 'certificate_only', default_lang: 'ms',
+    delivery_mode: 'certificate_only', default_lang: 'ms', transcript_after_followup: false,
   };
   return { tetapan, kerangka };
 }
@@ -56,7 +56,7 @@ type Markah = { user_id: string; total_score: number };
 type Larian = { user_id: string; quiz_id: string; measure_point: string; correct: number; wrong: number };
 type Kumpulan = { team_id: string; title: string; score: number; feedback: string | null; board_id: string };
 type Papan = { id: string; max_score: number | null };
-type Sijil = { id: string; participant_id: string; name_snapshot: string | null; issued_at: string };
+type Sijil = { id: string; code: string; participant_id: string; name_snapshot: string | null; issued_at: string };
 type Kelas = { name: string; owner_id: string; ended_at: string | null };
 
 export async function pesertaKelas(svc: SupabaseClient, classId: string) {
@@ -65,7 +65,8 @@ export async function pesertaKelas(svc: SupabaseClient, classId: string) {
   return rows.map(r => r.user_id);
 }
 
-export async function kumpul(svc: SupabaseClient, classId: string, peserta: string[], tarikh: string, bahasa?: Bahasa) {
+/** Transkrip kemahiran (versi 1). Pemanggil guna kumpul() dalam kumpulPencapaian.ts. */
+export async function kumpulKemahiran(svc: SupabaseClient, classId: string, peserta: string[], tarikh: string, bahasa?: Bahasa) {
   const { tetapan, kerangka } = await bacaTetapan(svc, classId);
   const lang = bahasa ?? tetapan.default_lang;
   const quizzes = [tetapan.pre_quiz_id, tetapan.post_quiz_id].filter((id): id is string => Boolean(id));
@@ -88,7 +89,7 @@ export async function kumpul(svc: SupabaseClient, classId: string, peserta: stri
     semua<Katalog>((a, b) => svc.from('qm_course_catalog')
       .select('id,name,framework_id,target_level_no,skill_keywords,description,registration_url,hrdc_claimable,is_active,sort_order')
       .eq('is_active', true).eq('framework_id', kerangka.id).order('id').range(a, b)),
-    semua<Sijil>((a, b) => svc.from('qm_certificates').select('id,participant_id,name_snapshot,issued_at')
+    semua<Sijil>((a, b) => svc.from('qm_certificates').select('id,code,participant_id,name_snapshot,issued_at')
       .eq('class_id', classId).in('participant_id', peserta).is('revoked_at', null)
       .order('issued_at', { ascending: false }).order('id').range(a, b)),
     hasil(svc.from('qm_class_certificate_names').select('user_id,certificate_name')
@@ -180,6 +181,9 @@ export async function kumpul(svc: SupabaseClient, classId: string, peserta: stri
       skills: skills.filter(k => k.achieved), highlights: kiraSorotan(cabaran, lulus, a, b, tetapan.course_hours, rank), evidence: bukti,
       recommendations: cadangkan(skills, katalog, kerangka.id, lang),
     };
-    return { participantId, data, certificateId: cert?.id ?? null, logoPath: templat?.logo_path ?? null };
+    return {
+      participantId, data, certificateId: cert?.id ?? null, logoPath: templat?.logo_path ?? null,
+      certificateCode: cert?.code ?? null, diluluskan: cabaran.filter(c => lulus.has(c.id)).map(c => c.title),
+    };
   });
 }

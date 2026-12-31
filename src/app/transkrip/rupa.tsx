@@ -15,8 +15,8 @@ export function TandaSemak({ lencana = false }: { lencana?: boolean }) {
   return <span aria-hidden="true" className={'grid shrink-0 place-items-center rounded-full leading-none ' + gaya}>✓</span>;
 }
 
-export function BingkaiTranskrip({ sah = false, kepala, children }: {
-  sah?: boolean; kepala: ReactNode; children?: ReactNode;
+export function BingkaiTranskrip({ sah = false, pencapaian = false, tajuk, kepala, children }: {
+  sah?: boolean; pencapaian?: boolean; tajuk?: string; kepala: ReactNode; children?: ReactNode;
 }) {
   return (
     <main lang="ms" className="flex min-h-[100svh] flex-col border-b-[6px] border-[#047857] bg-white text-[#0A1628]">
@@ -37,7 +37,7 @@ export function BingkaiTranskrip({ sah = false, kepala, children }: {
               <span>{terjemah('ms', 'transkrip.valid')} / <span lang="en">{terjemah('en', 'transkrip.valid')}</span></span>
             </div>
           )}
-          <p className="mt-[13px] text-[15px] leading-[22px] text-[#D4AF37]">{terjemah('ms', 'transkrip.title')}</p>
+          <p className="mt-[13px] text-[15px] leading-[22px] text-[#D4AF37]">{tajuk ?? (pencapaian ? 'Transkrip Pencapaian Kursus' : terjemah('ms', 'transkrip.title'))}</p>
           {kepala}
         </div>
       </header>
@@ -45,7 +45,7 @@ export function BingkaiTranskrip({ sah = false, kepala, children }: {
       <footer className={ruang + ' mt-auto pb-[15px] pt-1 text-center'}>
         <div className="border-t border-[#D4AF37] pt-[14px]">
           <p className="text-[15px] font-bold">{sah ? terjemah('ms', 'transkrip.verifiedBy') : 'Kuizen'}</p>
-          {sah && <p className="mt-1.5 break-words text-[11px] leading-4 text-[#526071]">{PINTAR}</p>}
+          {sah && !pencapaian && <p className="mt-1.5 break-words text-[11px] leading-4 text-[#526071]">{PINTAR}</p>}
         </div>
       </footer>
     </main>

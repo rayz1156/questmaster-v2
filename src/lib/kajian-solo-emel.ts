@@ -59,12 +59,10 @@ export type IsiSusulan = {
 };
 
 /**
- * Nama kursus untuk paparan e-mel T3 sahaja (nama kelas dalam Kuizen kekal).
- * Kod kursus, modul dan semester dibuang ("Modul PAIC-M04: X" jadi "X",
- * "Group A A261 DEI3033 X" jadi "X"), begitu juga "Kursus" di awal kerana
- * ayat e-mel sudah menyebut "kursus". "LPP 2026" ialah tahun, bukan kod.
+ * Buang kod kursus, modul dan semester daripada nama kelas ("Modul PAIC-M04: X"
+ * jadi "X", "Group A A261 DEI3033 X" jadi "X"). "LPP 2026" ialah tahun, bukan kod.
  */
-export function namaKursusPaparan(asal: string): string {
+export function buangKodKelas(asal: string): string {
   const semua = asal.replace(/\s+/g, ' ').trim();
   const kod = '(?:[A-Z]{2,6}-[A-Z]{1,3}\\d{1,3}|A\\d{3}|[A-Z]{3}\\d{4}|[A-Z]{3} (?!(?:19|20)\\d{2}\\b)\\d{4})';
   const bersih = semua
@@ -73,9 +71,17 @@ export function namaKursusPaparan(asal: string): string {
     .replace(/\s+/g, ' ')
     .replace(/\s+([:,)])/g, '$1')
     .replace(/^[\s:·|,-]+|[\s:·|,-]+$/g, '')
-    .replace(/^kursus\b[\s:·|,-]*/i, '')
     .trim();
   return bersih || semua;
+}
+
+/**
+ * Nama kursus untuk paparan e-mel sahaja (nama kelas dalam Kuizen kekal).
+ * Kod dibuang, begitu juga "Kursus" di awal kerana ayat e-mel sudah
+ * menyebut "kursus".
+ */
+export function namaKursusPaparan(asal: string): string {
+  return buangKodKelas(asal).replace(/^kursus\b[\s:·|,-]*/i, '').trim() || asal.replace(/\s+/g, ' ').trim();
 }
 
 type Isi = { subject: string; perenggan: string[] };

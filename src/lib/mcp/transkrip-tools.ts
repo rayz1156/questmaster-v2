@@ -27,6 +27,10 @@ const medanTetapan = {
   pre_activity_id: idNull, post_activity_id: idNull, pre_quiz_id: idNull, post_quiz_id: idNull,
   course_hours: { type: ['number', 'null'], minimum: 0.1, maximum: 9999.9 },
   organizer_name: { type: ['string', 'null'], maxLength: 200 }, delivery_mode: mod, default_lang: bahasa,
+  transcript_after_followup: {
+    type: 'boolean',
+    description: 'Lalai false. Jika true, kelas memakai Transkrip Pencapaian (Live Quiz dan T3) dan setiap peserta yang tamat T3 selepas ini menerimanya melalui e-mel secara automatik, sekali sahaja. Peserta yang tamat T3 sebelum ini tidak dihantar.',
+  },
 };
 const medanKatalog = {
   id, name: teks, framework_code: teks, target_level_no: julat(1, 9),
@@ -63,7 +67,7 @@ export const TOOLS_TRANSKRIP: ToolDef[] = [
   },
   {
     name: 'set_transcript_settings', title: 'Simpan tetapan transkrip',
-    description: 'Ubah medan yang diberikan. Gunakan null untuk mengosongkan sumber, jam atau penganjur. Tukar kerangka mengabaikan tag lama.',
+    description: 'Ubah medan yang diberikan. Gunakan null untuk mengosongkan sumber, jam atau penganjur. Tukar kerangka mengabaikan tag lama. transcript_after_followup: true menghantar e-mel automatik kepada peserta selepas T3; hidupkan hanya atas arahan jelas pemilik kelas.',
     roles: STAFF, write: true, inputSchema: skema({ class_id: id, ...medanTetapan }, ['class_id']),
     handler: (args, s) => callApi(s.accessToken, kelas(args, 'transcript-settings'), {
       method: 'PATCH', body: pilih(args, Object.keys(medanTetapan)),
