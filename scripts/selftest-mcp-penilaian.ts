@@ -10,11 +10,11 @@
  *      route, dan gerbang confirm padam;
  *   3. jemputan pendidik: pengesahan argumen, laluan gembira, send_email,
  *      dan kegagalan emel yang tidak membatalkan jemputan;
- *   4. clampLiveQuizLimit: pembetulan limit list_live_quizzes;
+ *   4. hadPilihan: limit pilihan alat senarai, tanpa had maksimum;
  *   5. penolakan bukan pemilik: mesej route naik sebagai ralat jelas.
  *
  * Semua fungsi yang diuji datang daripada src/lib/mcp/peer-tools.ts,
- * src/lib/mcp/invite-tools.ts dan src/lib/mcp/tools.ts (clampLiveQuizLimit),
+ * src/lib/mcp/invite-tools.ts dan src/lib/kelompokId.ts (hadPilihan),
  * yang tidak memerlukan pangkalan data.
  */
 import {
@@ -28,7 +28,7 @@ import {
   listPeerRounds,
 } from "../src/lib/mcp/peer-tools";
 import { checkInviteArgs, inviteEducator } from "../src/lib/mcp/invite-tools";
-import { clampLiveQuizLimit } from "../src/lib/mcp/tools";
+import { hadPilihan } from "../src/lib/kelompokId";
 
 let pass = 0;
 let fail = 0;
@@ -271,18 +271,14 @@ async function ujianJemputan() {
   globalThis.fetch = realFetch;
 }
 
-/* ===== Bahagian 4: pembetulan limit list_live_quizzes ===== */
+/* ===== Bahagian 4: limit pilihan alat senarai ===== */
 
 function ujianLimit() {
-  check("limit: tiada argumen jatuh ke 50", clampLiveQuizLimit(undefined) === 50, clampLiveQuizLimit(undefined));
-  check("limit: null jatuh ke 50", clampLiveQuizLimit(null) === 50);
-  check("limit: 10 dihormati", clampLiveQuizLimit(10) === 10);
-  check("limit: 200 dihormati", clampLiveQuizLimit(200) === 200);
-  check("limit: 500 dipotong ke 200", clampLiveQuizLimit(500) === 200);
-  check("limit: 0 jatuh ke 50", clampLiveQuizLimit(0) === 50);
-  check("limit: negatif jatuh ke 50", clampLiveQuizLimit(-5) === 50);
-  check("limit: perpuluhan dibulat ke bawah", clampLiveQuizLimit(7.9) === 7);
-  check("limit: bukan nombor jatuh ke 50", clampLiveQuizLimit("banyak") === 50);
+  check("limit: tiada argumen bermakna semua rekod", hadPilihan(undefined) === null);
+  check("limit: null, sifar, negatif dan bukan nombor bermakna semua rekod",
+    [null, 0, -5, "banyak", NaN].every((n) => hadPilihan(n) === null));
+  check("limit: nilai besar dihormati tanpa dipotong", hadPilihan(5000) === 5000);
+  check("limit: perpuluhan dibulat ke bawah", hadPilihan(7.9) === 7);
 }
 
 async function run() {

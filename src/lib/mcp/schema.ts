@@ -91,6 +91,3 @@ export const COLUMNS = {
  * melalui laluan API pendidik (callApi), bukan melalui fetch.
  */
 export const REDACTED_COLUMNS = new Set(["answer", "correct_key", "data"]);
-
-/** Had lalai dan maksimum untuk sebarang senarai, supaya konteks tidak dibanjiri. */
-export const LIMITS = { default: 25, max: 100 } as const;

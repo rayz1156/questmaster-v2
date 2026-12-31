@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ralatJson } from '@/lib/i18n/ralatApi';
 import { getServiceSupabase } from '@/lib/supabase-route';
 import { requireQuizHost } from '@/lib/live-quiz';
-import { bacaIkutId } from '@/lib/kelompokId';
+import { bacaIkutId, bacaSemua } from '@/lib/kelompokId';
 import { pastikanKodSolo, soalanIdsSerasi } from '@/lib/lumba-solo-api';
 import { SOLO_MIN_SOALAN } from '@/lib/lumba-solo';
 import { sahkanPelan, tetingkapT2, tetingkapT3, STANDARD_SUSULAN } from '@/lib/kajian-solo';
@@ -46,11 +46,13 @@ export async function GET(req: NextRequest, { params }: { params: { quizId: stri
   const [{ data: prof }, { data: setuju }, { data: log }] = await Promise.all([
     bacaIkutId<{ id: string; display_name: string | null }>(ids, (k) => svc.from('qm_profiles').select('id, display_name').in('id', k)),
     svc.from('qm_research_consents').select(LAJUR_PERSETUJUAN).eq('quiz_id', params.quizId),
-    svc
+    bacaSemua<Record<string, unknown> & { user_id: string }>((dari, hingga) => svc
       .from('qm_research_followups')
       .select('user_id, point, seq, status, cancel_reason, due_at, sent_at, closes_at, ref_source')
       .eq('quiz_id', params.quizId)
-      .order('created_at', { ascending: true }),
+      .order('created_at', { ascending: true })
+      .order('id')
+      .range(dari, hingga)),
   ]);
   const nama = new Map((prof ?? []).map((p: { id: string; display_name: string | null }) => [p.id, p.display_name ?? '']));
   const pers = new Map(((setuju ?? []) as Persetujuan[]).map((p) => [p.user_id, p]));

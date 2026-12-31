@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getRouteSupabase } from '@/lib/supabase-route';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { bacaIkutId, bacaSemuaIkutId } from '@/lib/kelompokId';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,10 +32,12 @@ export async function GET(req: NextRequest) {
 
   const huntIds = hunts.map(h => h.id);
 
-  const { data: teamsData } = await supa
+  const { data: teamsData } = await bacaSemuaIkutId(huntIds, (k, dari, hingga) => supa
     .from('qm_teams')
     .select('id,name,score,max_members,hunt_id')
-    .in('hunt_id', huntIds);
+    .in('hunt_id', k)
+    .order('id')
+    .range(dari, hingga));
   const teams: TeamRow[] = (teamsData ?? []) as TeamRow[];
 
   if (teams.length === 0) {
@@ -43,40 +46,50 @@ export async function GET(req: NextRequest) {
 
   const teamIds = teams.map(t => t.id);
 
-  const { data: membersData } = await supa
+  const { data: membersData } = await bacaSemuaIkutId(teamIds, (k, dari, hingga) => supa
     .from('qm_team_members')
     .select('team_id,user_id')
-    .in('team_id', teamIds);
+    .in('team_id', k)
+    .order('team_id')
+    .order('user_id')
+    .range(dari, hingga));
   const members: MemberRow[] = (membersData ?? []) as MemberRow[];
   const userIds = Array.from(new Set(members.map(m => m.user_id)));
 
   let profiles: ProfileRow[] = [];
   if (userIds.length > 0) {
-    const { data: profilesData } = await supa.from('qm_profiles').select('id,display_name,username').in('id', userIds);
+    const { data: profilesData } = await bacaIkutId(userIds, (k) =>
+      supa.from('qm_profiles').select('id,display_name,username').in('id', k));
     profiles = (profilesData ?? []) as ProfileRow[];
   }
   const profileMap = new Map<string, ProfileRow>(profiles.map(p => [p.id, p]));
 
-  const { data: chData } = await supa
+  const { data: chData } = await bacaSemuaIkutId(huntIds, (k, dari, hingga) => supa
     .from('qm_challenges')
     .select('id,hunt_id')
-    .in('hunt_id', huntIds);
+    .in('hunt_id', k)
+    .order('id')
+    .range(dari, hingga));
   const challenges: ChallengeRow[] = (chData ?? []) as ChallengeRow[];
   const challengeIds = challenges.map(c => c.id);
 
   let submissions: SubmissionRow[] = [];
   if (challengeIds.length > 0) {
-    const { data: subData } = await supa
+    const { data: subData } = await bacaSemuaIkutId(challengeIds, (k, dari, hingga) => supa
       .from('qm_submissions')
       .select('team_id,user_id,status,challenge_id')
-      .in('challenge_id', challengeIds);
+      .in('challenge_id', k)
+      .order('id')
+      .range(dari, hingga));
     submissions = (subData ?? []) as SubmissionRow[];
   }
 
-  const { data: comps } = await supa
+  const { data: comps } = await bacaSemuaIkutId(huntIds, (k, dari, hingga) => supa
     .from('qm_team_quest_completions')
     .select('team_id,hunt_id,awarded_points')
-    .in('hunt_id', huntIds);
+    .in('hunt_id', k)
+    .order('id')
+    .range(dari, hingga));
   const completions: CompletionRow[] = (comps ?? []) as CompletionRow[];
 
   const membersByTeam = new Map<string, MemberRow[]>();

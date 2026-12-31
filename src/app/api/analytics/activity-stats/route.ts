@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getRouteSupabase } from '@/lib/supabase-route';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { bacaSemuaIkutId } from '@/lib/kelompokId';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,10 +36,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ memberCount: memberCount ?? 0, quests: [] });
   }
 
-  const { data: challenges } = await supa
+  const { data: challenges } = await bacaSemuaIkutId<{ id: string; hunt_id: string; points: number | null }>(huntIds, (k, dari, hingga) => supa
     .from('qm_challenges')
     .select('id,hunt_id,points')
-    .in('hunt_id', huntIds);
+    .in('hunt_id', k)
+    .order('id')
+    .range(dari, hingga));
 
   const challengeIds = (challenges ?? []).map(c => c.id);
   const huntByChallenge = new Map<string, string>();
@@ -50,10 +53,12 @@ export async function GET(req: NextRequest) {
 
   let submissions: { challenge_id: string; user_id: string; status: string; created_at: string }[] = [];
   if (challengeIds.length > 0) {
-    const { data: subs } = await supa
+    const { data: subs } = await bacaSemuaIkutId<(typeof submissions)[number]>(challengeIds, (k, dari, hingga) => supa
       .from('qm_submissions')
       .select('challenge_id,user_id,status,created_at')
-      .in('challenge_id', challengeIds);
+      .in('challenge_id', k)
+      .order('id')
+      .range(dari, hingga));
     submissions = subs ?? [];
   }
 

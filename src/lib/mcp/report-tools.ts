@@ -10,6 +10,7 @@
 // tanpa pangkalan data.
 
 import { callApi, callApiText } from "./api";
+import { hadPilihan, mulaPilihan } from "@/lib/kelompokId";
 import type { InsightsKelas, PelajarInsights } from "@/lib/insightsKelas";
 
 /** UUID heksadesimal sahaja, selari semakan awal setiap laluan API. */
@@ -18,19 +19,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Status sesi Live Quiz yang sah (skema qm_live_sessions). */
 export const STATUS_SESI = ["lobby", "asking", "revealed", "ended"] as const;
 
-/** Had senarai sesi: lalai 20, maksimum 100 (laluan /api/live/sessions). */
-export const SESI_LIMIT_LALAI = 20;
-export const SESI_LIMIT_MAKS = 100;
-
-/** Had senarai pelajar markah kelas: lalai 200, maksimum 500. */
-export const MARKAH_LIMIT_LALAI = 200;
-export const MARKAH_LIMIT_MAKS = 500;
-
 /** Susunan markah kelas yang sah (laluan /api/classes/[id]/scores). */
 export const SUSUN_MARKAH = ["total", "task", "live", "name"] as const;
-
-/** Had aksara CSV eksport Insights sebelum dipangkas (kira-kira 200 KB). */
-export const CSV_MAKS_AKSARA = 200 * 1024;
 
 /**
  * Bahagian yang boleh diminta pada alat get_class_insights. "attention"
@@ -70,11 +60,12 @@ export function sahkanUuid(nilai: unknown, nama: string): string {
   return nilai;
 }
 
-/** Nilkan limit: bukan integer atau di bawah 1 jatuh ke lalai, di atas maks dipotong. */
-export function hadLimit(n: unknown, lalai: number, maks: number): number {
-  const v = typeof n === "number" && Number.isFinite(n) ? Math.floor(n) : lalai;
-  if (v < 1) return lalai;
-  return Math.min(v, maks);
+/** Petakan limit dan offset pilihan; tanpa limit laluan memulangkan semua rekod. */
+function petakanHalaman(params: URLSearchParams, args: { limit?: unknown; offset?: unknown }): void {
+  const had = hadPilihan(args.limit);
+  if (had !== null) params.set("limit", String(had));
+  const mula = mulaPilihan(args.offset);
+  if (mula > 0) params.set("offset", String(mula));
 }
 
 /* ============================================================
@@ -84,7 +75,7 @@ export function hadLimit(n: unknown, lalai: number, maks: number): number {
 /** list_live_sessions: senarai sesi kuiz yang pemanggil boleh urus. */
 export async function senaraiSesiLangsung(
   accessToken: string,
-  args: { class_id?: unknown; quiz_id?: unknown; status?: unknown; limit?: unknown }
+  args: { class_id?: unknown; quiz_id?: unknown; status?: unknown; limit?: unknown; offset?: unknown }
 ): Promise<Record<string, unknown>> {
   const params = new URLSearchParams();
   if (args.class_id !== undefined && args.class_id !== null) {
@@ -99,7 +90,7 @@ export async function senaraiSesiLangsung(
     }
     params.set("status", args.status);
   }
-  params.set("limit", String(hadLimit(args.limit, SESI_LIMIT_LALAI, SESI_LIMIT_MAKS)));
+  petakanHalaman(params, args);
   return callApi(accessToken, `/api/live/sessions?${params.toString()}`);
 }
 
@@ -119,7 +110,7 @@ export async function keputusanSesiLangsung(
 /** get_class_scores: markah terkumpul pelajar dan pasukan satu kelas. */
 export async function markahKelas(
   accessToken: string,
-  args: { class_id: unknown; sort?: unknown; limit?: unknown }
+  args: { class_id: unknown; sort?: unknown; limit?: unknown; offset?: unknown }
 ): Promise<Record<string, unknown>> {
   const classId = sahkanUuid(args.class_id, "class_id");
   const params = new URLSearchParams();
@@ -129,7 +120,7 @@ export async function markahKelas(
     }
     params.set("sort", args.sort);
   }
-  params.set("limit", String(hadLimit(args.limit, MARKAH_LIMIT_LALAI, MARKAH_LIMIT_MAKS)));
+  petakanHalaman(params, args);
   const res = await callApi<Record<string, unknown>>(
     accessToken,
     `/api/classes/${classId}/scores?${params.toString()}`
@@ -216,29 +207,21 @@ export interface BarisProgress {
 }
 
 /**
- * Tapis dan pangkas bahagian Insights di sisi alat. Had: attention maksimum
- * 200 pelajar, progress maksimum 50 pelajar (mengikut tiket), soalan dan
- * cabaran susar maksimum 50 setiap satu. `truncated: true` bila mana-mana
- * senarai dipotong.
+ * Tapis bahagian Insights di sisi alat. Semua pelajar, soalan dan cabaran yang
+ * dipulangkan laluan disertakan; tiada pemotongan.
  */
-export const ATTENTION_MAKS = 200;
-export const PROGRESS_MAKS = 50;
-export const SUSAR_MAKS = 50;
-
 export function tapisBahagianInsights(
   data: InsightsKelas,
   bahagian: readonly BahagianAlat[]
-): { sections: Record<string, unknown>; truncated: boolean } {
+): { sections: Record<string, unknown> } {
   const hasil: Record<string, unknown> = {};
-  let truncated = false;
 
   if (bahagian.includes("pulse")) {
     hasil.pulse = data.pulse;
   }
   if (bahagian.includes("attention")) {
     const semua: PelajarInsights[] = data.students ?? [];
-    if (semua.length > ATTENTION_MAKS) truncated = true;
-    hasil.attention = semua.slice(0, ATTENTION_MAKS).map((s) => ({
+    hasil.attention = semua.map((s) => ({
       user_id: s.user_id,
       name: s.name,
       rank: s.rank,
@@ -250,19 +233,14 @@ export function tapisBahagianInsights(
     hasil.distribution = data.distribution;
   }
   if (bahagian.includes("hard_questions")) {
-    const senarai = data.hard_questions ?? [];
-    if (senarai.length > SUSAR_MAKS) truncated = true;
-    hasil.hard_questions = senarai.slice(0, SUSAR_MAKS);
+    hasil.hard_questions = data.hard_questions ?? [];
   }
   if (bahagian.includes("hard_challenges")) {
-    const senarai = data.hard_challenges ?? [];
-    if (senarai.length > SUSAR_MAKS) truncated = true;
-    hasil.hard_challenges = senarai.slice(0, SUSAR_MAKS);
+    hasil.hard_challenges = data.hard_challenges ?? [];
   }
   if (bahagian.includes("progress")) {
     const semua: PelajarInsights[] = data.students ?? [];
-    if (semua.length > PROGRESS_MAKS) truncated = true;
-    hasil.progress = semua.slice(0, PROGRESS_MAKS).map((s) => ({
+    hasil.progress = semua.map((s) => ({
       user_id: s.user_id,
       name: s.name,
       trend: (s.trend ?? []).map((t) => ({
@@ -287,7 +265,7 @@ export function tapisBahagianInsights(
     }));
   }
 
-  return { sections: hasil, truncated };
+  return { sections: hasil };
 }
 
 /** get_class_insights: Insights kelas (V2-014) dengan tapisan bahagian alat. */
@@ -307,13 +285,13 @@ export async function insightsKelasAlat(
     class_id: classId,
     generated_at: data.generated_at,
     sections: tapis.sections,
-    truncated: tapis.truncated,
+    truncated: false,
   };
 }
 
 /**
  * export_class_insights_csv: eksport CSV Insights melalui laluan sedia ada.
- * Pulangkan { filename, csv, truncated }; CSV dipangkas pada had 200 KB.
+ * Pulangkan { filename, csv } penuh; truncated kekal false demi klien lama.
  * Rekod audit insights_export laluan kekal berlaku di pelayan.
  */
 export async function eksportInsightsCsv(
@@ -339,11 +317,10 @@ export async function eksportInsightsCsv(
     accessToken,
     `/api/classes/${classId}/insights/export?sections=${encodeURIComponent(sah.join(","))}`
   );
-  const truncated = res.text.length > CSV_MAKS_AKSARA;
   return {
     filename: res.filename ?? "kuizen-insights.csv",
-    csv: truncated ? res.text.slice(0, CSV_MAKS_AKSARA) : res.text,
-    truncated,
+    csv: res.text,
+    truncated: false,
   };
 }
 

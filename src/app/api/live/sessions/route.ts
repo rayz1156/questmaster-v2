@@ -4,7 +4,7 @@ import { semakPendidikKelas } from '@/lib/peer-server';
 import { dalamHad } from '@/lib/hadKadar';
 import { tigaTeratas, type PemainTeratas } from '@/lib/laporanMarkah';
 import { ralatJson } from '@/lib/i18n/ralatApi';
-import { bacaIkutId, gabungTerbaru } from '@/lib/kelompokId';
+import { bacaIkutId, bacaSemua, bacaSemuaIkutId, gabungTerbaru, hadPilihan, halaman, mulaPilihan } from '@/lib/kelompokId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,19 +20,18 @@ export const fetchCache = 'force-no-store';
  * urus: kuiz miliknya (termasuk kuiz tanpa kelas) serta kuiz kelas yang dia
  * pemiliknya atau pendidiknya yang sudah menerima jemputan. Admin aktif
  * melihat semua. Parameter: class_id, quiz_id, status (lobby|asking|
- * revealed|ended), limit (lalai 20, maksimum 100), terbaru dahulu.
+ * revealed|ended), limit dan offset pilihan (tanpa limit: semua sesi),
+ * terbaru dahulu.
  *
  * Kebenaran disemak di sini (pemilik kelas, educator diterima, admin aktif;
  * kuiz tanpa kelas: pemilik kuiz atau admin sahaja); bacaan data berat
  * melalui service role HANYA selepas semakan itu, dengan senarai lajur
- * eksplisit dan tiada emel. Hasil dipangkas pada limit dengan bendera
- * `truncated`.
+ * eksplisit dan tiada emel. `total` ialah jumlah padanan; `truncated` dan
+ * `next_offset` menunjukkan baki selepas limit yang diminta.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUS_SESI = ['lobby', 'asking', 'revealed', 'ended'] as const;
-const LIMIT_LALAI = 20;
-const LIMIT_MAKS = 100;
 
 interface BarisSesi {
   id: string;
@@ -62,7 +61,8 @@ export async function GET(req: NextRequest) {
   const classId = sp.get('class_id');
   const quizId = sp.get('quiz_id');
   const status = sp.get('status');
-  const limitRaw = Number(sp.get('limit'));
+  const limit = hadPilihan(Number(sp.get('limit')));
+  const offset = mulaPilihan(Number(sp.get('offset')));
 
   if (classId !== null && !UUID.test(classId)) {
     return ralatJson('Not a valid class id.', 400);
@@ -73,10 +73,6 @@ export async function GET(req: NextRequest) {
   if (status !== null && !(STATUS_SESI as readonly string[]).includes(status)) {
     return ralatJson('Invalid status.', 400);
   }
-  const limit =
-    Number.isFinite(limitRaw) && limitRaw >= 1
-      ? Math.min(Math.floor(limitRaw), LIMIT_MAKS)
-      : LIMIT_LALAI;
 
   const auth = await requireUser(req);
   if (auth.response) return auth.response;
@@ -137,10 +133,12 @@ export async function GET(req: NextRequest) {
     if (!(await bolehUrusKelas(classId))) {
       return ralatJson('Forbidden', 403);
     }
-    const { data: kuizKelas, error: errKuizKelas } = await svc
+    const { data: kuizKelas, error: errKuizKelas } = await bacaSemua<{ id: string }>((dari, hingga) => svc
       .from('qm_live_quizzes')
       .select('id')
-      .eq('class_id', classId);
+      .eq('class_id', classId)
+      .order('id')
+      .range(dari, hingga));
     if (errKuizKelas) {
       console.error('live sessions quiz list failed');
       return ralatJson('Failed to load sessions.', 500);
@@ -162,20 +160,24 @@ export async function GET(req: NextRequest) {
       ...(kelasDimiliki || []).map((k: { id: string }) => String(k.id)),
       ...(kelasDididik || []).map((k: { class_id: string }) => String(k.class_id)),
     ]);
-    const { data: kuizSendiri, error: errKuizSendiri } = await svc
+    const { data: kuizSendiri, error: errKuizSendiri } = await bacaSemua<{ id: string }>((dari, hingga) => svc
       .from('qm_live_quizzes')
       .select('id')
-      .eq('owner_id', callerId);
+      .eq('owner_id', callerId)
+      .order('id')
+      .range(dari, hingga));
     if (errKuizSendiri) {
       console.error('live sessions own quiz list failed');
       return ralatJson('Failed to load sessions.', 500);
     }
     const senaraiId = new Set<string>((kuizSendiri || []).map((k: { id: string }) => String(k.id)));
     if (idsKelas.size > 0) {
-      const { data: kuizKelas, error: errKelas } = await bacaIkutId<{ id: string }>(Array.from(idsKelas), (k) => svc
+      const { data: kuizKelas, error: errKelas } = await bacaSemuaIkutId<{ id: string }>(Array.from(idsKelas), (k, dari, hingga) => svc
         .from('qm_live_quizzes')
         .select('id')
-        .in('class_id', k));
+        .in('class_id', k)
+        .order('id')
+        .range(dari, hingga));
       if (errKelas) {
         console.error('live sessions class quiz list failed');
         return ralatJson('Failed to load sessions.', 500);
@@ -186,31 +188,28 @@ export async function GET(req: NextRequest) {
   }
 
   if (idKuizTapis !== null && idKuizTapis.length === 0) {
-    return NextResponse.json({ data: [], limit, truncated: false });
+    return NextResponse.json({ data: [], limit, offset, total: 0, truncated: false, next_offset: null });
   }
 
-  // Baca limit+1 untuk mengesan pemotongan tanpa pertanyaan kiraan tambahan.
-  // Setiap kelompok kuiz membaca limit+1 terbaru; gabungannya disusun semula.
-  const bacaSesi = (idKuiz: string[] | null) => {
+  // Baris sesi ringan, jadi semuanya dibaca untuk memberi `total`; bacaan
+  // berat (pemain dan jawapan) hanya bagi halaman yang diminta.
+  const bacaSesi = (idKuiz: string[] | null, dari: number, hingga: number) => {
     let pertanyaan = svc
       .from('qm_live_sessions')
-      .select('id, quiz_id, code, status, created_at, ended_at')
-      .order('created_at', { ascending: false })
-      .limit(limit + 1);
+      .select('id, quiz_id, code, status, created_at, ended_at');
     if (idKuiz !== null) pertanyaan = pertanyaan.in('quiz_id', idKuiz);
     if (status) pertanyaan = pertanyaan.eq('status', status);
-    return pertanyaan;
+    return pertanyaan.order('id').range(dari, hingga);
   };
   const { data: sesiData, error: errSesi } = idKuizTapis === null
-    ? await bacaSesi(null)
-    : await bacaIkutId<BarisSesi>(idKuizTapis, bacaSesi);
+    ? await bacaSemua<BarisSesi>((dari, hingga) => bacaSesi(null, dari, hingga))
+    : await bacaSemuaIkutId<BarisSesi>(idKuizTapis, bacaSesi);
   if (errSesi) {
     console.error('live sessions list failed');
     return ralatJson('Failed to load sessions.', 500);
   }
   const semuaSesi = gabungTerbaru((sesiData || []) as BarisSesi[]);
-  const truncated = semuaSesi.length > limit;
-  const sesi = semuaSesi.slice(0, limit);
+  const { baris: sesi, total, truncated, next_offset } = halaman(semuaSesi, limit, offset);
 
   const idsSesi = sesi.map((s) => s.id);
   const idsKuiz = Array.from(new Set(sesi.map((s) => s.quiz_id)));
@@ -246,21 +245,25 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // Pemain dan jawapan bagi semua sesi dalam satu pertanyaan setiap satu.
-  const { data: pemainData, error: errPemain } = await bacaIkutId<BarisPemain>(idsSesi, (k) => svc
+  // Pemain dan jawapan bagi semua sesi, berhalaman.
+  const { data: pemainData, error: errPemain } = await bacaSemuaIkutId<BarisPemain>(idsSesi, (k, dari, hingga) => svc
     .from('qm_live_players')
     .select('id, session_id, nickname, user_id, score, total_ms')
-    .in('session_id', k));
+    .in('session_id', k)
+    .order('id')
+    .range(dari, hingga));
   if (errPemain) {
     console.error('live sessions players read failed');
     return ralatJson('Failed to load sessions.', 500);
   }
   const pemain = (pemainData || []) as BarisPemain[];
 
-  const { data: jawapanData, error: errJawapan } = await bacaIkutId<BarisJawapanRingkas>(idsSesi, (k) => svc
+  const { data: jawapanData, error: errJawapan } = await bacaSemuaIkutId<BarisJawapanRingkas>(idsSesi, (k, dari, hingga) => svc
     .from('qm_live_answers')
     .select('session_id, player_id')
-    .in('session_id', k));
+    .in('session_id', k)
+    .order('id')
+    .range(dari, hingga));
   if (errJawapan) {
     console.error('live sessions answers read failed');
     return ralatJson('Failed to load sessions.', 500);
@@ -328,5 +331,5 @@ export async function GET(req: NextRequest) {
     };
   });
 
-  return NextResponse.json({ data: baris, limit, truncated });
+  return NextResponse.json({ data: baris, limit, offset, total, truncated, next_offset });
 }

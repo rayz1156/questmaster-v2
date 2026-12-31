@@ -4,6 +4,7 @@ import { semakPendidikKelas } from '@/lib/peer-server';
 import { dalamHad } from '@/lib/hadKadar';
 import { kedudukanSeri } from '@/lib/laporanMarkah';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { bacaSemua, bacaSemuaIkutId, hadPilihan, halaman, mulaPilihan } from '@/lib/kelompokId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,15 +25,13 @@ export const fetchCache = 'force-no-store';
  * auth.uid(); bacaan lain (kiraan ahli pasukan) melalui service role hanya
  * selepas semakan kebenaran. Tiada emel dalam hasil.
  *
- * Parameter: sort=total|task|live|name (lalai total), limit (lalai 200,
- * maksimum 500). `truncated: true` bila senarai pelajar dipotong.
+ * Parameter: sort=total|task|live|name (lalai total), limit dan offset
+ * pilihan (tanpa limit: semua pelajar). `total` ialah bilangan pelajar;
+ * `truncated` dan `next_offset` menunjukkan baki selepas limit diminta.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SUSUN_SAH = ['total', 'task', 'live', 'name'] as const;
-const LIMIT_LALAI = 200;
-const LIMIT_MAKS = 500;
-const TIADA_UUID = '00000000-0000-0000-0000-000000000000';
 
 interface BarisView {
   user_id: string;
@@ -66,11 +65,8 @@ export async function GET(
   if (!(SUSUN_SAH as readonly string[]).includes(sort)) {
     return ralatJson('Invalid sort. Use total, task, live or name.', 400);
   }
-  const limitRaw = Number(sp.get('limit'));
-  const limit =
-    Number.isFinite(limitRaw) && limitRaw >= 1
-      ? Math.min(Math.floor(limitRaw), LIMIT_MAKS)
-      : LIMIT_LALAI;
+  const limit = hadPilihan(Number(sp.get('limit')));
+  const offset = mulaPilihan(Number(sp.get('offset')));
 
   const auth = await requireUser(req);
   if (auth.response) return auth.response;
@@ -101,12 +97,14 @@ export async function GET(
   }
 
   // View markah melalui klien pemanggil (polisi 0050 guna auth.uid()).
-  const { data: barisView, error: errView } = await supa
+  const { data: barisView, error: errView } = await bacaSemua<BarisView>((dari, hingga) => supa
     .from('qm_class_individual_scores')
     .select(
       'user_id, display_name, task_score, live_score, adjustment_score, total_score, live_sessions',
     )
-    .eq('class_id', params.id);
+    .eq('class_id', params.id)
+    .order('user_id')
+    .range(dari, hingga));
   if (errView) {
     console.error('class scores view failed');
     return ralatJson('Failed to load scores.', 500);
@@ -132,8 +130,8 @@ export async function GET(
   };
   berKedudukan.sort(atur);
 
-  const truncated = berKedudukan.length > limit;
-  const students = berKedudukan.slice(0, limit).map((p) => ({
+  const { baris, total, truncated, next_offset } = halaman(berKedudukan, limit, offset);
+  const students = baris.map((p) => ({
     rank: p.rank,
     user_id: p.baris.user_id,
     name: String(p.baris.display_name ?? ''),
@@ -146,10 +144,12 @@ export async function GET(
 
   // Pasukan: view qm_class_team_scores tidak membawa kiraan ahli, jadi
   // ahli dikira melalui service role selepas kebenaran lulus.
-  const { data: barisPasukan, error: errPasukan } = await supa
+  const { data: barisPasukan, error: errPasukan } = await bacaSemua<BarisPasukan>((dari, hingga) => supa
     .from('qm_class_team_scores')
     .select('team_id, team_name, base_score, task_score, adjustment_score, total_score')
-    .eq('class_id', params.id);
+    .eq('class_id', params.id)
+    .order('team_id')
+    .range(dari, hingga));
   if (errPasukan) {
     console.error('class scores teams failed');
     return ralatJson('Failed to load scores.', 500);
@@ -170,10 +170,13 @@ export async function GET(
   if (pasukan.length > 0) {
     const svc = getServiceSupabase();
     const idsPasukan = pasukan.map((t) => t.team_id);
-    const { data: ahliPasukan, error: errAhli } = await svc
+    const { data: ahliPasukan, error: errAhli } = await bacaSemuaIkutId(idsPasukan, (k, dari, hingga) => svc
       .from('qm_team_members')
       .select('team_id, user_id')
-      .in('team_id', idsPasukan.length > 0 ? idsPasukan : [TIADA_UUID]);
+      .in('team_id', k)
+      .order('team_id')
+      .order('user_id')
+      .range(dari, hingga));
     if (errAhli) {
       console.error('class scores team members failed');
       return ralatJson('Failed to load scores.', 500);
@@ -200,6 +203,9 @@ export async function GET(
     },
     sort,
     limit,
+    offset,
+    total,
     truncated,
+    next_offset,
   });
 }

@@ -3,6 +3,7 @@ import { requireUser, getServiceSupabase } from '@/lib/supabase-route';
 import { semakPendidikKelas } from '@/lib/peer-server';
 import { dalamHad } from '@/lib/hadKadar';
 import { ralatJson } from '@/lib/i18n/ralatApi';
+import { bacaIkutId, bacaSemua, bacaSemuaIkutId } from '@/lib/kelompokId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,6 @@ export const fetchCache = 'force-no-store';
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TIADA_UUID = '00000000-0000-0000-0000-000000000000';
 
 interface BarisCabaran {
   id: string;
@@ -106,10 +106,12 @@ export async function GET(
   const idsCabaran = cabaran.map((c) => c.id);
 
   // Semua hantaran kepada cabaran hunt ini.
-  const { data: hantaranData, error: errHantaran } = await svc
+  const { data: hantaranData, error: errHantaran } = await bacaSemuaIkutId(idsCabaran, (k, dari, hingga) => svc
     .from('qm_submissions')
     .select('challenge_id, user_id, status, created_at')
-    .in('challenge_id', idsCabaran.length > 0 ? idsCabaran : [TIADA_UUID]);
+    .in('challenge_id', k)
+    .order('id')
+    .range(dari, hingga));
   if (errHantaran) {
     console.error('hunt results submissions failed');
     return ralatJson('Failed to load results.', 500);
@@ -134,20 +136,22 @@ export async function GET(
   });
 
   // Pelajar: semua ahli kelas, ahli tanpa hantaran = sifar.
-  const { data: ahliData, error: errAhli } = await svc
+  const { data: ahliData, error: errAhli } = await bacaSemua<{ user_id: string }>((dari, hingga) => svc
     .from('qm_class_members')
     .select('user_id')
-    .eq('class_id', params.id);
+    .eq('class_id', params.id)
+    .order('user_id')
+    .range(dari, hingga));
   if (errAhli) {
     console.error('hunt results members failed');
     return ralatJson('Failed to load results.', 500);
   }
   const idsAhli = (ahliData || []).map((a: { user_id: string }) => String(a.user_id));
 
-  const { data: profilData, error: errProfil } = await svc
+  const { data: profilData, error: errProfil } = await bacaIkutId(idsAhli, (k) => svc
     .from('qm_profiles')
     .select('id, display_name')
-    .in('id', idsAhli.length > 0 ? idsAhli : [TIADA_UUID]);
+    .in('id', k));
   if (errProfil) {
     console.error('hunt results profiles failed');
     return ralatJson('Failed to load results.', 500);

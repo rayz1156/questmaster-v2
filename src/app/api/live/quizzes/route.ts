@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/supabase-route';
 import { requireLiveHost } from '@/lib/live-quiz';
 import { ralatJson } from '@/lib/i18n/ralatApi';
-import { bacaIkutId, gabungTerbaru } from '@/lib/kelompokId';
+import { bacaSemua, bacaSemuaIkutId, gabungTerbaru } from '@/lib/kelompokId';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -67,11 +67,13 @@ export async function GET(req: NextRequest) {
     const host = await requireLiveHost(req, classId);
     if (host.response) return host.response;
 
-    const { data: quizzes, error } = await auth.supa
+    const { data: quizzes, error } = await bacaSemua((dari, hingga) => auth.supa
       .from('qm_live_quizzes')
-      .select('id, class_id, owner_id, title, description, created_at')
+      .select('id, class_id, owner_id, title, description, created_at, class:qm_classes(name)')
       .eq('class_id', classId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(dari, hingga));
 
     if (error) return ralatJson(error.message, 500);
     return NextResponse.json({ data: quizzes || [] });
@@ -94,9 +96,10 @@ export async function GET(req: NextRequest) {
   type BarisKuiz = { id: string; created_at: string };
   const lajur = 'id, class_id, owner_id, title, description, created_at, class:qm_classes(name)';
   const [milik, kelas] = await Promise.all([
-    auth.supa.from('qm_live_quizzes').select(lajur).eq('owner_id', auth.user!.id),
-    bacaIkutId<BarisKuiz>(classIds, (k) =>
-      auth.supa.from('qm_live_quizzes').select(lajur).in('class_id', k)),
+    bacaSemua<BarisKuiz>((dari, hingga) =>
+      auth.supa.from('qm_live_quizzes').select(lajur).eq('owner_id', auth.user!.id).order('id').range(dari, hingga)),
+    bacaSemuaIkutId<BarisKuiz>(classIds, (k, dari, hingga) =>
+      auth.supa.from('qm_live_quizzes').select(lajur).in('class_id', k).order('id').range(dari, hingga)),
   ]);
   const error = milik.error || kelas.error;
   if (error) {
@@ -105,7 +108,7 @@ export async function GET(req: NextRequest) {
     return ralatJson('Failed to load quizzes.', 500);
   }
   const quizzes = gabungTerbaru([
-    ...((milik.data || []) as unknown as BarisKuiz[]),
+    ...(milik.data || []),
     ...(kelas.data || []),
   ]);
   return NextResponse.json({ data: quizzes });

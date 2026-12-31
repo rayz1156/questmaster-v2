@@ -22,6 +22,7 @@ import type { McpSession, Role } from "./session";
 import type { ToolDef } from "./tools";
 import { callApi, callApiText } from "./api";
 import { TABLES } from "./schema";
+import { bacaSemua } from "../kelompokId";
 
 const ALL: Role[] = ["admin", "educator", "participant"];
 const STAFF: Role[] = ["admin", "educator"];
@@ -532,18 +533,24 @@ export const TOOLS_TAMBAHAN: ToolDef[] = [
     },
     handler: async (args, s) => {
       if (args.kind === "team") {
-        const res = await s.db
+        const huntId = wajib(args, "hunt_id");
+        const res = await bacaSemua((dari, hingga) => s.db
           .from("qm_score_adjustments")
           .select("*")
-          .eq("hunt_id", wajib(args, "hunt_id"))
-          .order("created_at", { ascending: false });
+          .eq("hunt_id", huntId)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(dari, hingga));
         semakRalat(res, "Senarai pelarasan pasukan");
         return res.data ?? [];
       }
       if (args.kind === "student") {
-        let q = s.db.from("qm_student_score_adjustments").select("*").eq("class_id", wajib(args, "class_id"));
-        if (typeof args.user_id === "string" && args.user_id) q = q.eq("user_id", args.user_id);
-        const res = await q.order("created_at", { ascending: false });
+        const classId = wajib(args, "class_id");
+        const res = await bacaSemua((dari, hingga) => {
+          let q = s.db.from("qm_student_score_adjustments").select("*").eq("class_id", classId);
+          if (typeof args.user_id === "string" && args.user_id) q = q.eq("user_id", args.user_id);
+          return q.order("created_at", { ascending: false }).order("id").range(dari, hingga);
+        });
         semakRalat(res, "Senarai pelarasan pelajar");
         return res.data ?? [];
       }
@@ -653,7 +660,9 @@ export const TOOLS_TAMBAHAN: ToolDef[] = [
     write: false,
     inputSchema: { type: "object", properties: { hunt_id: { type: "string" } }, required: ["hunt_id"] },
     handler: async (args, s) => {
-      const res = await s.db.from("qm_team_quest_completions").select("*").eq("hunt_id", wajib(args, "hunt_id"));
+      const huntId = wajib(args, "hunt_id");
+      const res = await bacaSemua((dari, hingga) =>
+        s.db.from("qm_team_quest_completions").select("*").eq("hunt_id", huntId).order("id").range(dari, hingga));
       semakRalat(res, "Senarai quest selesai");
       return res.data ?? [];
     },
