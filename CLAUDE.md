@@ -380,6 +380,10 @@ sebelum menghantar. Indeks 0082 `qm_cert_email_queue_satu_aktif_nama`
 disempitkan kepada `kind = 'name_request'` dalam 0085; jika tidak, e-mel kajian
 bertembung dengan e-mel pengesahan nama.
 
+Ayat e-mel T3 sama bagi hari 80, 87 dan 97, tanpa "Peringatan" (keputusan Boss
+Hariz, 31 Dis 2026). `namaKursusPaparan()` membuang kod kursus dan "Kursus" di
+awal nama untuk paparan e-mel sahaja; nama kelas tidak diubah.
+
 Pautan e-mel membawa `?titik=T2` atau `T3`. Titik itu hanya dipakai jika
 tetingkap peserta itu terbuka; jika tidak, titik pada kuiz (Fasa 1) dipakai.
 `day_length_sec` di bawah 86400 hanya untuk ujian penerimaan.

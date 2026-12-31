@@ -49,7 +49,7 @@ import {
   UJIAN_HAD_DIJAWAB_MS,
   type RekodPeserta,
 } from '../src/lib/kajian-solo';
-import { binaEmelSusulan } from '../src/lib/kajian-solo-emel';
+import { binaEmelSusulan, namaKursusPaparan } from '../src/lib/kajian-solo-emel';
 import { bolehEksport, bolehEmel } from '../src/lib/kajian-solo-api';
 
 let pass = 0;
@@ -296,10 +296,29 @@ console.log('KZ-UTT Fasa 2: item tinjauan');
     nama: 'Aminah', kursus: 'Latihan AI <b>', titik: 'T3', peringatan: true,
     pautan: 'https://kuizen.fun/solo/ABC123?titik=T3', tutup: '1 Mei 2027', pautanBerhenti: 'https://kuizen.fun/susulan/berhenti/x',
   });
-  check('emel: subjek peringatan T3', e.subject.startsWith('Peringatan: Susulan selepas latihan'));
+  check('emel: subjek T3 tanpa "Peringatan"', e.subject === 'Apa khabar selepas kursus Latihan AI <b>?');
+  const eJemput = binaEmelSusulan({
+    nama: 'Aminah', kursus: 'Latihan AI <b>', titik: 'T3', peringatan: false,
+    pautan: 'https://kuizen.fun/solo/ABC123?titik=T3', tutup: '1 Mei 2027', pautanBerhenti: 'https://kuizen.fun/susulan/berhenti/x',
+  });
+  check('emel: hari 80, 87 dan 97 memakai ayat yang sama', eJemput.subject === e.subject && eJemput.text === e.text);
+  for (const [asal, jangka] of [
+    ['Modul PAIC-M04: Automasi Aliran Kerja AI dan AI Agentik', 'Automasi Aliran Kerja AI dan AI Agentik'],
+    ['Group A A261 DEI3033 Artificial Intelligence', 'Artificial Intelligence'],
+    ['A251 DEI 3033 AI', 'AI'],
+    ['Kursus Lanjutan Kecerdasan Buatan (AI): Automasi dan Analisis Data', 'Lanjutan Kecerdasan Buatan (AI): Automasi dan Analisis Data'],
+    ['KURSUS PEMBANGUNAN LAMAN WEB', 'PEMBANGUNAN LAMAN WEB'],
+    ['Automasi AI (PAIC-M04)', 'Automasi AI'],
+    ['Kursus Literasi AI dan Smart Prompting LPP 2026', 'Literasi AI dan Smart Prompting LPP 2026'],
+    ['Kursus AI Generatif untuk Pentadbiran dan Pemasaran Digital (Siri 2)', 'AI Generatif untuk Pentadbiran dan Pemasaran Digital (Siri 2)'],
+    ['#KamiWiraSenta Digital: Program Guru Bersijil Kecerdasan Buatan (AI)', '#KamiWiraSenta Digital: Program Guru Bersijil Kecerdasan Buatan (AI)'],
+    ['AI Agentic Automation via Office 365 and Copilot 365', 'AI Agentic Automation via Office 365 and Copilot 365'],
+    ['Respons COVID-19 dan Group A', 'Respons COVID-19 dan Group A'],
+    ['DEI3033', 'DEI3033'],
+  ]) check(`emel: nama kursus "${asal}"`, namaKursusPaparan(asal) === jangka);
   check('emel: pautan main dan berhenti dalam teks', e.text.includes('?titik=T3') && e.text.includes('/susulan/berhenti/x'));
   check('emel: HTML di-escape', e.html.includes('Latihan AI &lt;b&gt;') && !e.html.includes('<b>'));
-  check('emel: sebut susulan kepada kursus bernama', e.text.includes('kursus Latihan AI <b>') && e.text.includes('susulan kepada kursus'));
+  check('emel: sebut susulan kepada kursus bernama', e.text.includes('kursus Latihan AI <b>') );
   check('emel: sebut permainan', e.text.includes('permainan lumba'));
   check('emel: tiada em dash', !/—/.test(e.text + e.subject));
   const e2 = binaEmelSusulan({ nama: 'A', kursus: 'K', titik: 'T2', peringatan: false, pautan: 'https://x.y/a', tutup: 't', pautanBerhenti: 'https://x.y/b' });

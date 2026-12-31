@@ -58,28 +58,66 @@ export type IsiSusulan = {
   pautanBerhenti: string;
 };
 
+/**
+ * Nama kursus untuk paparan e-mel T3 sahaja (nama kelas dalam Kuizen kekal).
+ * Kod kursus, modul dan semester dibuang ("Modul PAIC-M04: X" jadi "X",
+ * "Group A A261 DEI3033 X" jadi "X"), begitu juga "Kursus" di awal kerana
+ * ayat e-mel sudah menyebut "kursus". "LPP 2026" ialah tahun, bukan kod.
+ */
+export function namaKursusPaparan(asal: string): string {
+  const semua = asal.replace(/\s+/g, ' ').trim();
+  const kod = '(?:[A-Z]{2,6}-[A-Z]{1,3}\\d{1,3}|A\\d{3}|[A-Z]{3}\\d{4}|[A-Z]{3} (?!(?:19|20)\\d{2}\\b)\\d{4})';
+  const bersih = semua
+    .replace(new RegExp(`\\b(?:(?:Modul|Module|Kod|Group|Kumpulan)(?: [A-Z])? )?${kod}(?![\\w-])`, 'g'), ' ')
+    .replace(/\(\s*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([:,)])/g, '$1')
+    .replace(/^[\s:·|,-]+|[\s:·|,-]+$/g, '')
+    .replace(/^kursus\b[\s:·|,-]*/i, '')
+    .trim();
+  return bersih || semua;
+}
+
+type Isi = { subject: string; perenggan: string[] };
+
+function isiT3(v: IsiSusulan): Isi {
+  const kursus = namaKursusPaparan(v.kursus);
+  return {
+    subject: `Apa khabar selepas kursus ${kursus.slice(0, 170)}?`,
+    perenggan: [
+      `Assalamualaikum dan salam sejahtera ${v.nama},`,
+      `Terima kasih kerana menyertai kursus ${kursus}. Kami ingin tahu sejauh mana kursus itu membantu anda.`,
+      'Jika ada kelapangan, kami berbesar hati menjemput anda menjawab kuiz ringkas dalam bentuk permainan lumba. Ia mengambil masa kira-kira 10 hingga 15 minit, dan jawapan anda membantu kami menambah baik latihan akan datang.',
+      `Mula di sini: ${v.pautan}`,
+      `Kuiz dibuka sehingga ${v.tutup}. Jika anda tidak mahu menerima e-mel ini lagi, anda boleh berhenti melanggan di sini: ${v.pautanBerhenti}`,
+      'Terima kasih atas masa anda.',
+    ],
+  };
+}
+
+function isiT2(v: IsiSusulan): Isi {
+  return {
+    subject: `${v.peringatan ? 'Peringatan: ' : ''}Penilaian selepas latihan: ${v.kursus}`.replace(/[\r\n]+/g, ' ').slice(0, 200),
+    perenggan: [
+      `Assalamualaikum dan salam sejahtera ${v.nama},`,
+      `Terima kasih kerana menyertai kursus ${v.kursus}. Penilaian ini ialah susulan kepada kursus yang anda sertai itu. Kami ingin mengetahui sejauh mana latihan tersebut membantu anda. Jawapan anda akan membantu kami menambah baik latihan ini dan merancang latihan seterusnya yang lebih sesuai dengan keperluan anda.`,
+      'Soalan dijawab dalam bentuk permainan lumba yang ringkas dan menarik. Kenderaan anda berhenti setiap kali soalan muncul, jadi anda boleh menjawab dengan tenang. Ia mengambil masa kira-kira 10 hingga 15 minit dan hanya perlu dijawab sekali.',
+      `Mula di sini (log masuk dengan akaun Kuizen anda):\n${v.pautan}`,
+      `Tarikh tutup: ${v.tutup}`,
+      `Jika anda tidak mahu menerima e-mel susulan ini lagi, klik pautan ini. Akses anda kepada kelas tidak terjejas.\n${v.pautanBerhenti}`,
+      'Sekian, terima kasih.',
+    ],
+  };
+}
+
 /** Kandungan e-mel BM. Tulen supaya diuji oleh skrip ujian kendiri. */
 export function binaEmelSusulan(v: IsiSusulan): { subject: string; text: string; html: string } {
   // Kerangka e-mel: susulan selepas latihan untuk menambah baik dan merancang
   // latihan seterusnya (keputusan Boss Hariz, 28 Nov 2026). Pendedahan
   // penyelidikan berada pada kotak tanda sebelum ujian pertama.
-  const awalan = v.peringatan ? 'Peringatan: ' : '';
-  const subject = `${awalan}${v.titik === 'T2' ? 'Penilaian selepas latihan' : 'Susulan selepas latihan'}: ${v.kursus}`
-    .replace(/[\r\n]+/g, ' ')
-    .slice(0, 200);
-  const pembuka =
-    v.titik === 'T2'
-      ? `Terima kasih kerana menyertai kursus ${v.kursus}. Penilaian ini ialah susulan kepada kursus yang anda sertai itu. Kami ingin mengetahui sejauh mana latihan tersebut membantu anda. Jawapan anda akan membantu kami menambah baik latihan ini dan merancang latihan seterusnya yang lebih sesuai dengan keperluan anda.`
-      : `Sudah beberapa bulan sejak anda menyertai kursus ${v.kursus}. Penilaian ini ialah susulan kepada kursus yang anda sertai itu. Kami ingin mengetahui apa yang masih anda ingat dan gunakan daripada latihan itu. Jawapan anda akan membantu kami merancang latihan susulan dan latihan seterusnya yang lebih bermanfaat.`;
-  const perenggan = [
-    `Assalamualaikum dan salam sejahtera ${v.nama},`,
-    pembuka,
-    'Soalan dijawab dalam bentuk permainan lumba yang ringkas dan menarik. Kenderaan anda berhenti setiap kali soalan muncul, jadi anda boleh menjawab dengan tenang. Ia mengambil masa kira-kira 10 hingga 15 minit dan hanya perlu dijawab sekali.',
-    `Mula di sini (log masuk dengan akaun Kuizen anda):\n${v.pautan}`,
-    `Tarikh tutup: ${v.tutup}`,
-    `Jika anda tidak mahu menerima e-mel susulan ini lagi, klik pautan ini. Akses anda kepada kelas tidak terjejas.\n${v.pautanBerhenti}`,
-    'Sekian, terima kasih.',
-  ];
+  // T3 (hari 80, 87, 97) memakai ayat yang sama tanpa "Peringatan"
+  // (keputusan Boss Hariz, 31 Dis 2026).
+  const { subject, perenggan } = v.titik === 'T3' ? isiT3(v) : isiT2(v);
   const text = perenggan.join('\n\n');
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#f9fafb;">
