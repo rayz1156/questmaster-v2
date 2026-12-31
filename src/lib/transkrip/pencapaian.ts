@@ -18,6 +18,19 @@ export type JawapanKuiz = {
 export type LarianT3 = { quiz_id: string; correct: number; question_ids: string[]; finished_at: string };
 
 const SEHARI = 86_400_000;
+const RE_UPSI = /\b(?:UPSI|Universiti Pendidikan Sultan Idris|Sultan Idris Education University)\b/gi;
+
+/**
+ * Transkrip tidak boleh memaparkan nama UPSI (keputusan Boss Hariz). Nama itu
+ * dibuang daripada medan, atau diganti dalam tajuk supaya ayatnya kekal lengkap.
+ * Nama kelas dan kuiz dalam Kuizen tidak diubah.
+ */
+export function tanpaUpsi(teks: string, ganti = ''): string {
+  if (teks.search(RE_UPSI) < 0) return teks;
+  return teks.replace(RE_UPSI, ganti).replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').replace(/\s+([,:;)])/g, '$1')
+    .replace(/([,:;])(?:\s*[,:;])+/g, '$1').replace(/^[\s,:;|·-]+|[\s,:;|·-]+$/g, '');
+}
+
 export const MAKS_AKTIVITI = 6;
 
 export function peratusBulat(p: { correct: number; total: number }): number {

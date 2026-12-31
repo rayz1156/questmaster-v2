@@ -6,7 +6,7 @@ import { buangKodKelas, namaKursusPaparan } from '../src/lib/kajian-solo-emel';
 import { janaPdfPencapaian } from '../src/lib/transkrip/janaPdfPencapaian';
 import type { DataPencapaian, Penilaian } from '../src/lib/transkrip/jenis';
 import {
-  kadRingkasan, kiraKuiz, kiraSusulan, peratusBulat, peringkat, sesiDikira, type JawapanKuiz, type PemainKuiz, type SesiKuiz,
+  kadRingkasan, kiraKuiz, kiraSusulan, peratusBulat, peringkat, sesiDikira, tanpaUpsi, type JawapanKuiz, type PemainKuiz, type SesiKuiz,
 } from '../src/lib/transkrip/pencapaian';
 
 const KINI = Date.parse('2026-12-01T00:00:00Z');
@@ -26,6 +26,14 @@ const kira = (s: SesiKuiz[], j: JawapanKuiz[], p: PemainKuiz[] = s.map(x => saya
 assert.deepEqual([49, 50, 69, 70, 79, 80].map(peringkat), ['Disertai', 'Memuaskan', 'Memuaskan', 'Baik', 'Baik', 'Cemerlang']);
 assert.equal(peratusBulat({ correct: 97, total: 15 }), 100);
 console.log('PASS peringkat');
+
+assert.equal(tanpaUpsi('Pusat Contoh UPSI, Google Meet'), 'Pusat Contoh, Google Meet');
+assert.equal(tanpaUpsi('UPSI, Google Meet'), 'Google Meet');
+assert.equal(tanpaUpsi('Dewan A (UPSI)'), 'Dewan A');
+assert.equal(tanpaUpsi('Universiti Pendidikan Sultan Idris (UPSI)'), '');
+assert.equal(tanpaUpsi('Tentang UPSI', 'Universiti'), 'Tentang Universiti');
+assert.equal(tanpaUpsi('Kuiz  Modul 1: Asas (AI)'), 'Kuiz  Modul 1: Asas (AI)');
+console.log('PASS tanpa UPSI');
 
 // Penyebut klasik ialah soalan yang dimainkan, walaupun peserta menjawab 4 sahaja.
 assert.deepEqual(kira([sesi('1', 'a')], jawab('1', 'p1', 4, 4)).assessments.map(a => [a.correct, a.total]), [[4, 10]]);

@@ -5,7 +5,7 @@ import { formatJulatTarikhBm, normaliseMedan } from '@/lib/sijil/medan';
 import type { Bahasa, DataPencapaian, SebarangData } from './jenis';
 import { bacaTetapan, hasil, ikutId, kumpulKemahiran, semua } from './kumpul';
 import {
-  kiraKuiz, kiraSusulan, MAKS_AKTIVITI, type JawapanKuiz, type LarianT3, type PemainKuiz, type SesiKuiz,
+  kiraKuiz, kiraSusulan, MAKS_AKTIVITI, tanpaUpsi, type JawapanKuiz, type LarianT3, type PemainKuiz, type SesiKuiz,
 } from './pencapaian';
 
 export type Bahan = { participantId: string; data: SebarangData; certificateId: string | null; logoPath: string | null };
@@ -46,7 +46,7 @@ async function kumpulPencapaian(svc: SupabaseClient, classId: string, peserta: s
       .select('session_id,player_id,question_id,is_correct,attempt,created_at')
       .in('session_id', ids).eq('attempt', 1).order('id').range(a, b)),
   ]);
-  const tajuk = new Map(kuiz.map(k => [k.id, k.title]));
+  const tajuk = new Map(kuiz.map(k => [k.id, tanpaUpsi(k.title, 'Universiti')]));
   const medan = normaliseMedan(templat?.fields);
   const nama = new Map((disahkan ?? []).map(p => [p.id, p.certificate_name?.trim()]));
   const sekarang = Date.now();
@@ -55,12 +55,12 @@ async function kumpulPencapaian(svc: SupabaseClient, classId: string, peserta: s
     const data: DataPencapaian = {
       version: 2, lang: 'ms',
       participantName: nama.get(r.participantId) || r.data.participantName,
-      courseName: medan.course ?? buangKodKelas(r.data.courseName),
+      courseName: tanpaUpsi(medan.course ?? buangKodKelas(r.data.courseName)),
       courseDate: medan.date_start ? formatJulatTarikhBm(medan.date_start, medan.date_end) : '',
-      location: medan.location ?? null, organizer: r.data.organizer,
-      instructors: medan.signer_name ? [medan.signer_name] : r.data.instructors,
+      location: tanpaUpsi(medan.location ?? '') || null, organizer: tanpaUpsi(r.data.organizer ?? '') || null,
+      instructors: (medan.signer_name ? [medan.signer_name] : r.data.instructors).map(n => tanpaUpsi(n)),
       certificateNo: r.certificateCode, refNo: '', issuedDate: tarikh, issuedText: formatJulatTarikhBm(tarikh),
-      assessments, assessmentsHeld: held, activities: r.diluluskan.slice(0, MAKS_AKTIVITI),
+      assessments, assessmentsHeld: held, activities: r.diluluskan.slice(0, MAKS_AKTIVITI).map(a => tanpaUpsi(a, 'Universiti')),
       followup: kiraSusulan(larian.find(l => l.user_id === r.participantId), tajuk, assessments, medan.date_end),
       skills: r.data.skills, frameworkName: r.data.frameworkName, reference: r.data.reference,
     };
