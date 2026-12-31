@@ -62,7 +62,7 @@ peribadi (tanpa class_id) atau dikongsi dengan kelas.
 | list_live_quizzes | Senarai kuiz yang boleh dihoskan pengguna, dengan bilangan soalan. Tanpa limit semua kuiz dipulangkan; tapis dengan class_id atau query, atau baca berperingkat dengan limit dan offset (total, next_offset). |
 | get_live_quiz | Satu kuiz dengan semua soalan, pilihan dan kunci jawapan. |
 | get_live_session | Keadaan penuh sesi dari sudut hos: status, kod, pautan sertai, pautan QR, pemain, soalan semasa, taburan jawapan. |
-| get_live_leaderboard | Kedudukan dan markah sesi (semasa atau selesai), 20 teratas. Untuk senarai penuh semua pemain, guna get_live_session_results. |
+| get_live_leaderboard | Kedudukan dan markah sesi (semasa atau selesai), semua pemain. Untuk pecahan soalan, guna get_live_session_results. |
 
 ### Tulis
 
@@ -95,8 +95,9 @@ sesi dicipta). Ralat daripada had itu dihantar balik seperti sedia ada.
 Semua alat laporan adalah baca sahaja dan untuk educator dan admin (STAFF).
 Setiap alat memanggil route API aplikasi sebagai pengguna, jadi semakan
 pemilik kelas, pendidik yang sudah menerima jemputan dan admin aktif
-dijalankan oleh route. Tiada emel pelajar dalam hasil. Hasil besar dipangkas
-dengan `truncated: true`.
+dijalankan oleh route. Tiada emel pelajar dalam hasil. Tanpa limit,
+semua rekod dipulangkan; `truncated: true` hanya bila limit yang diminta
+meninggalkan baki.
 
 | Alat | Peranan | Kegunaan |
 |---|---|---|
@@ -105,7 +106,7 @@ dengan `truncated: true`.
 | get_class_scores | STAFF | Markah terkumpul kelas: pelajar (rank, task, live, adjustment, total, live_sessions) dan pasukan. sort total/task/live/name; tanpa limit semua pelajar dipulangkan; limit dan offset pilihan (total, next_offset). |
 | get_student_scores | STAFF | Markah terperinci seorang peserta: jumlah, kedudukan, aktiviti, sesi Live Quiz dan pelarasan (laluan V2-013). |
 | get_hunt_results | STAFF | Keputusan satu aktiviti: hantaran setiap cabaran mengikut status dan markah setiap ahli kelas (tiada hantaran = 0). |
-| get_class_insights | STAFF | Insights kelas (V2-014): sections subset daripada pulse, attention, distribution, hard_questions, hard_challenges, progress (maks 50 pelajar), teams; kosong bermakna semua. |
+| get_class_insights | STAFF | Insights kelas (V2-014): sections subset daripada pulse, attention, distribution, hard_questions, hard_challenges, progress, teams; kosong bermakna semua. |
 | export_class_insights_csv | STAFF | Eksport Insights sebagai teks CSV (sections wajib: students, attention, questions, challenges, teams, trend, all). Pulangkan filename dan csv penuh. |
 | get_class_engagement | STAFF | Ringkasan penglibatan satu kelas (class_id pilihan). |
 
