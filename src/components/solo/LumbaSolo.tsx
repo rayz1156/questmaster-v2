@@ -84,7 +84,7 @@ interface InfoSolo {
   testOpen: boolean;
   alreadyDone: boolean;
   /** KZ-UTT Fasa 4: persetujuan kajian (null jika pelan tiada teks). */
-  consent: { required: boolean; text: string | null; version: number } | null;
+  consent: { required: boolean; text: string | null; version: number; transcript: boolean } | null;
   /** KZ-PQ: borang masuk tetamu kuiz tanpa kelas. */
   classQuiz: boolean;
   collectPhone: boolean;
@@ -279,6 +279,7 @@ export default function LumbaSolo({ kod }: { kod: string }) {
                 required: json.consent.required === true,
                 text: typeof json.consent.text === "string" ? json.consent.text : null,
                 version: Number(json.consent.version) || 1,
+                transcript: json.consent.transcript === true,
               }
             : null,
         // KZ-PQ: borang masuk tetamu kuiz tanpa kelas.
@@ -1002,6 +1003,7 @@ export default function LumbaSolo({ kod }: { kod: string }) {
                   />
                   <span className="whitespace-pre-line text-[13px] leading-relaxed text-ink">
                     {info.consent.text || t("solo.consentDefault")}
+                    {info.consent.transcript ? ` ${t("solo.consentTranscript")}` : ""}
                   </span>
                 </label>
                 <p className="text-[12px] text-ink-faint">{t("solo.consentNote")}</p>

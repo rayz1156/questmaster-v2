@@ -10,7 +10,7 @@ import {
 } from '@/lib/lumba-solo-api';
 import { namaBerdaftar } from '@/lib/live-quiz';
 import { topengPapan } from '@/lib/lumba-solo';
-import { muatPersetujuan, perluPersetujuan, ujianBerkesan } from '@/lib/kajian-solo-api';
+import { muatPersetujuan, perluPersetujuan, transkripSelepasT3, ujianBerkesan } from '@/lib/kajian-solo-api';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
   let alreadyDone = false;
   // KZ-UTT Fasa 4: titik berkesan bagi pengguna ini (?titik= daripada e-mel)
   // dan teks persetujuan kajian jika belum diputuskan.
-  let consent: { required: boolean; text: string | null; version: number } | null = null;
+  let consent: { required: boolean; text: string | null; version: number; transcript: boolean } | null = null;
   // KZ-PQ: semak masuk sentiasa dijalankan supaya borang masuk tetamu kuiz
   // tanpa kelas boleh diisi awal dengan nama dan e-mel akaun.
   const masuk = await semakMasukSolo(req, svc, kuiz);
@@ -59,6 +59,7 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
           required: perluPersetujuan(pelan, p),
           text: pelan.consent_text,
           version: pelan.consent_version,
+          transcript: await transkripSelepasT3(svc, kuiz.class_id),
         };
       }
       if (titik) {

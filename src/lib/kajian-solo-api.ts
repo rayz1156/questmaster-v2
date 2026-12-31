@@ -60,6 +60,22 @@ export function perluPersetujuan(pelan: PelanPenuh | null, p: Persetujuan | null
 }
 
 /**
+ * Kelas ini menghantar transkrip selepas T3 (transcript_after_followup).
+ * Menentukan ayat transkrip pada kotak persetujuan dan e-mel T3. Ralat dibaca
+ * sebagai mati: jangan janjikan transkrip yang mungkin tidak dihantar.
+ */
+export async function transkripSelepasT3(svc: SupaService, classId: string | null): Promise<boolean> {
+  if (!classId) return false;
+  const { data, error } = await svc
+    .from('qm_class_transcript_settings')
+    .select('transcript_after_followup')
+    .eq('class_id', classId)
+    .maybeSingle();
+  if (error) console.error('[transkrip-t3] setting lookup failed:', error.message);
+  return data?.transcript_after_followup === true;
+}
+
+/**
  * Data peserta boleh dieksport. Keputusan Boss Hariz (28 Nov 2026): semua
  * peserta dianggap bersetuju secara lalai. Tiada baris persetujuan = setuju.
  * Hanya penolakan eksplisit atau tarik diri mengecualikan peserta.

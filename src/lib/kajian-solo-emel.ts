@@ -15,7 +15,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Transporter } from 'nodemailer';
 import { adalahEmelSintetik } from '@/lib/emelSintetik';
 import { janaToken } from '@/lib/sijil/namaPenuh';
-import { bolehEmel, muatPelan, muatPersetujuan } from '@/lib/kajian-solo-api';
+import { bolehEmel, muatPelan, muatPersetujuan, transkripSelepasT3 } from '@/lib/kajian-solo-api';
 
 export type SebabBatal =
   | 'not_found'
@@ -56,6 +56,8 @@ export type IsiSusulan = {
   pautan: string;
   tutup: string;
   pautanBerhenti: string;
+  /** Kelas menghantar transkrip selepas T3: tambah satu ayat dalam e-mel T3. */
+  transkrip?: boolean;
 };
 
 /**
@@ -94,6 +96,10 @@ function isiT3(v: IsiSusulan): Isi {
       `Assalamualaikum dan salam sejahtera ${v.nama},`,
       `Terima kasih kerana menyertai kursus ${kursus}. Kami ingin tahu sejauh mana kursus itu membantu anda.`,
       'Jika ada kelapangan, kami berbesar hati menjemput anda menjawab kuiz ringkas dalam bentuk permainan lumba. Ia mengambil masa hanya beberapa minit, dan jawapan anda membantu kami menambah baik latihan akan datang.',
+      // Ayat diluluskan Boss Hariz, 31 Dis 2026.
+      ...(v.transkrip
+        ? ['Selepas anda selesai menjawab, kami akan menghantar transkrip pencapaian kursus anda melalui e-mel sebagai tanda penghargaan.']
+        : []),
       `Mula di sini: ${v.pautan}`,
       `Kuiz dibuka sehingga ${v.tutup}. Jika anda tidak mahu menerima e-mel ini lagi, anda boleh berhenti melanggan di sini: ${v.pautanBerhenti}`,
       'Terima kasih atas masa anda.',
@@ -236,6 +242,7 @@ export async function hantarSusulanKajian(
     pautan: `${site}/solo/${encodeURIComponent(kuiz.solo_code)}?titik=${f.point}`,
     tutup: tarikhMasaMy(Date.parse(f.closes_at)),
     pautanBerhenti: `${site}/susulan/berhenti/${token}`,
+    transkrip: f.point === 'T3' && (await transkripSelepasT3(svc, f.class_id)),
   });
   await smtp.t.sendMail({
     from: smtp.dari,

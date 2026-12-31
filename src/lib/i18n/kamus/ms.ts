@@ -3529,6 +3529,7 @@ export const ms: Kamus = {
     consentTitle: 'Persetujuan',
     consentNote: 'Anda boleh menarik diri pada bila-bila masa melalui pautan dalam e-mel daripada Kuizen.',
     consentDefault: 'Saya bersetuju jawapan saya digunakan tanpa nama untuk menilai dan menambah baik latihan ini serta merancang latihan akan datang.',
+    consentTranscript: 'Keputusan saya juga digunakan untuk menyediakan transkrip pencapaian yang dihantar kepada saya sahaja.',
     consentContinue: 'Teruskan',
     consentAgree: 'Saya bersetuju',
     consentDecline: 'Saya tidak bersetuju',

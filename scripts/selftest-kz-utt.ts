@@ -302,6 +302,13 @@ console.log('KZ-UTT Fasa 2: item tinjauan');
     pautan: 'https://kuizen.fun/solo/ABC123?titik=T3', tutup: '1 Mei 2027', pautanBerhenti: 'https://kuizen.fun/susulan/berhenti/x',
   });
   check('emel: hari 80, 87 dan 97 memakai ayat yang sama', eJemput.subject === e.subject && eJemput.text === e.text);
+  const ayatTranskrip = 'Selepas anda selesai menjawab, kami akan menghantar transkrip pencapaian kursus anda melalui e-mel sebagai tanda penghargaan.';
+  const asas = { nama: 'A', kursus: 'K', peringatan: false, pautan: 'https://x.y/a', tutup: 't', pautanBerhenti: 'https://x.y/b' };
+  const tanpa = binaEmelSusulan({ ...asas, titik: 'T3' });
+  const dengan = binaEmelSusulan({ ...asas, titik: 'T3', transkrip: true });
+  check('emel: ayat transkrip hanya bila tetapan kelas hidup', !tanpa.text.includes('transkrip')
+    && dengan.text.replace(ayatTranskrip + '\n\n', '') === tanpa.text && dengan.html.includes(ayatTranskrip));
+  check('emel: T2 tidak menjanjikan transkrip', !binaEmelSusulan({ ...asas, titik: 'T2', transkrip: true }).text.includes('transkrip'));
   for (const [asal, jangka] of [
     ['Modul PAIC-M04: Automasi Aliran Kerja AI dan AI Agentik', 'Automasi Aliran Kerja AI dan AI Agentik'],
     ['Group A A261 DEI3033 Artificial Intelligence', 'Artificial Intelligence'],

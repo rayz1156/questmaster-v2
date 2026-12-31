@@ -3566,6 +3566,7 @@ export const en = {
     consentTitle: 'Consent',
     consentNote: 'You can withdraw at any time using the link in emails from Kuizen.',
     consentDefault: 'I agree that my answers may be used anonymously to evaluate and improve this training and to plan future training.',
+    consentTranscript: 'My results are also used to prepare an achievement transcript that is sent only to me.',
     consentContinue: 'Continue',
     consentAgree: 'I agree',
     consentDecline: 'I do not agree',

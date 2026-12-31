@@ -435,6 +435,8 @@ mengulang soalan); penyebut ialah soalan yang dimainkan dalam sesi; di bawah
 Pencetus 0109 pada `qm_solo_runs` mengisi `qm_transcript_t3_jobs`; pekerja
 `src/lib/transkrip/t3.ts` memprosesnya setiap minit dan mengisi baris gilir
 e-mel KZ-C. Pencetus menelan ralatnya sendiri supaya T3 sentiasa direkodkan.
+Ayat transkrip pada kotak persetujuan dan e-mel T3 (diluluskan Boss Hariz, 31 Dis
+2026) hanya dipaparkan jika `transkripSelepasT3()` benar bagi kelas itu.
 Transkrip mesti kekal tanpa nama atau logo universiti, dan `PENAFIAN` dalam
 `janaPdfPencapaian.ts` wajib dicetak. Uji dengan
 `npx tsx scripts/selftest-transkrip-t3.ts` dan `supabase/tests/KZ-TRK-T3.sql`.
