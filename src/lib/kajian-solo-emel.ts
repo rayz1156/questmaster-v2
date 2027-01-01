@@ -66,9 +66,13 @@ export type IsiSusulan = {
  */
 export function buangKodKelas(asal: string): string {
   const semua = asal.replace(/\s+/g, ' ').trim();
-  const kod = '(?:[A-Z]{2,6}-[A-Z]{1,3}\\d{1,3}|A\\d{3}|[A-Z]{3}\\d{4}|[A-Z]{3} (?!(?:19|20)\\d{2}\\b)\\d{4})';
+  // Literal regex, BUKAN new RegExp(`\\b...`): pemampat SWC Next.js menukar
+  // "\\b" dalam rentetan kepada aksara backspace, jadi kod tidak terbuang di
+  // pelayan walaupun ujian kod sumber lulus (1 Jan 2027).
+  const kod =
+    /\b(?:(?:Modul|Module|Kod|Group|Kumpulan)(?: [A-Z])? )?(?:[A-Z]{2,6}-[A-Z]{1,3}\d{1,3}|A\d{3}|[A-Z]{3}\d{4}|[A-Z]{3} (?!(?:19|20)\d{2}\b)\d{4})(?![\w-])/g;
   const bersih = semua
-    .replace(new RegExp(`\\b(?:(?:Modul|Module|Kod|Group|Kumpulan)(?: [A-Z])? )?${kod}(?![\\w-])`, 'g'), ' ')
+    .replace(kod, ' ')
     .replace(/\(\s*\)/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/\s+([:,)])/g, '$1')

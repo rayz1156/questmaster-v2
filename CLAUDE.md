@@ -384,6 +384,11 @@ Ayat e-mel T3 sama bagi hari 80, 87 dan 97, tanpa "Peringatan" (keputusan Boss
 Hariz, 31 Dis 2026). `namaKursusPaparan()` membuang kod kursus dan "Kursus" di
 awal nama untuk paparan e-mel sahaja; nama kelas tidak diubah.
 
+**Jangan tulis `\\b` dalam rentetan `new RegExp(...)`.** Pemampat SWC Next.js
+menukarnya kepada aksara backspace dalam binaan produksi, sedangkan ujian tsx
+tetap lulus. Guna literal regex. `scripts/selftest-emel-mampat.js` menguji
+fungsi nama kursus selepas dimampatkan.
+
 Pautan e-mel membawa `?titik=T2` atau `T3`. Titik itu hanya dipakai jika
 tetingkap peserta itu terbuka; jika tidak, titik pada kuiz (Fasa 1) dipakai.
 `day_length_sec` di bawah 86400 hanya untuk ujian penerimaan.
